@@ -528,7 +528,7 @@ class _EtapeCommandeState extends ConsumerState<_EtapeCommande> {
                     style: AppText.t(15, c: AppColors.muted),
                   )
                 : Text(
-                    'Commande #${v.cmd!.id} : ${v.cmd!.ht} - ${v.cmd!.liv}',
+                    'Commande ${v.cmd!.id.isEmpty ? ': ' : ''}${v.cmd!.libelle}',
                     style: AppText.gras,
                   ),
           ),

@@ -109,7 +109,7 @@ class ValiderVisiteDialog extends ConsumerWidget {
     }
     AppToast.show(
       ecran,
-      'Visite #${visite.num} validée. Envoi dès que le réseau le permet.',
+      '${visite.num > 0 ? 'Visite #${visite.num}' : 'Visite'} validée. Envoi dès que le réseau le permet.',
     );
     if (envoi.actif) {
       unawaited(envoi.enfilerVisite(terminee));

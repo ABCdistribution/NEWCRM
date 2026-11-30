@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logic/dates.dart';
 import '../../core/state/state.dart';
+import '../../core/sync/catalogue_provider.dart';
 import '../../core/theme/theme.dart';
 import '../../core/ui/ui.dart';
 import 'data/visites_data.dart';
@@ -24,6 +26,9 @@ class KitsSheet extends ConsumerWidget {
     final choisis =
         ref.watch(visiteParIdProvider(visiteId))?.kits ?? const <String>[];
     final actions = ActionsVisite(ref.read(crmProvider.notifier), visiteId);
+    // Le catalogue peut se charger pendant que la feuille est ouverte.
+    if (DemoTemps.reel) ref.watch(catalogueProvider);
+    final kits = kitsProposes();
     return FeuilleBase(
       titre: 'Kits du rayon',
       children: [
@@ -34,7 +39,8 @@ class KitsSheet extends ConsumerWidget {
             style: AppText.t(13, c: AppColors.muted),
           ),
         ),
-        for (final k in kitsDemo)
+        if (kits.isEmpty) const Vide('Aucun kit'),
+        for (final k in kits)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => actions.basculerKit(k.code),

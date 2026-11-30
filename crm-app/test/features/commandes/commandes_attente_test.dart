@@ -287,9 +287,13 @@ void main() {
         expect(c.read(attentesCrmProvider).map((x) => x.id), ['c2']);
         expect(find.text('Panier'), findsNothing);
         expect(find.textContaining('validée'), findsOneWidget);
-        // Elle apparaît dans le suivi comme une commande de l'appli.
+        // Elle apparaît dans le suivi comme une commande de l'appli, sans numéro inventé tant que le CRM n'a pas donné le sien.
         await toucher(tester, find.text('Suivi'));
-        expect(idsCartes(tester).any((id) => id.startsWith('CDE-')), isTrue);
+        expect(idsCartes(tester).any((id) => id.startsWith('CDE-')), isFalse);
+        expect(
+          idsCartes(tester).any((id) => id.startsWith(Commande.prefixeLocal)),
+          isTrue,
+        );
         await tester.pump(const Duration(seconds: 3));
       },
     );

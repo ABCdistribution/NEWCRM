@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logic/dates.dart';
 import '../../core/theme/theme.dart';
 import '../../core/ui/ui.dart';
 import 'logic/visites_logique.dart';
@@ -78,9 +79,11 @@ class _KilometrageDialogState extends ConsumerState<KilometrageDialog> {
 
   @override
   Widget build(BuildContext context) {
+    // Session réelle : aucun relevé connu au départ, on n'affiche pas de valeur d'exemple.
     final reference = _depart
-        ? _dernierReleve
-        : (ref.watch(kilometrageProvider).depart ?? _dernierReleve);
+        ? (DemoTemps.reel ? null : _dernierReleve)
+        : (ref.watch(kilometrageProvider).depart ??
+              (DemoTemps.reel ? null : _dernierReleve));
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
       backgroundColor: Colors.white,
@@ -131,7 +134,9 @@ class _KilometrageDialogState extends ConsumerState<KilometrageDialog> {
             ChampTexte(
               label: 'Kilométrage (km)',
               controller: _saisie,
-              hint: 'Dernier relevé : ${milliersEspaces(reference)} km',
+              hint: reference == null
+                  ? null
+                  : 'Dernier relevé : ${milliersEspaces(reference)} km',
               clavier: TextInputType.number,
             ),
             Rangee(

@@ -108,6 +108,9 @@ class CommandeLiee {
 
   /// Date de livraison « jj/mm/aaaa ».
   final String liv;
+
+  /// « #2041 : 2 340,00 € - 06/11/2026 » ; sans numéro (le CRM ne l'a pas encore donné) : « 2 340,00 € - 06/11/2026 ».
+  String get libelle => '${id.isEmpty ? '' : '#$id : '}$ht - $liv';
 }
 
 class Visite {

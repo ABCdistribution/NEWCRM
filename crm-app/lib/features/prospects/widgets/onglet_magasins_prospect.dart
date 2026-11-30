@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/data/data.dart';
+import '../../../core/logic/dates.dart';
 import '../../../core/models/models.dart';
 import '../../../core/nav/nav.dart';
 import '../../../core/state/state.dart';
@@ -57,22 +58,26 @@ class OngletMagasinsProspect extends ConsumerWidget {
                   text: '${compter(TypeMagasinEnseigne.prospect)}',
                   style: gras,
                 ),
-                const TextSpan(text: ' prospects · '),
-                TextSpan(
-                  text: '${compter(TypeMagasinEnseigne.aProspecter)}',
-                  style: gras,
-                ),
-                const TextSpan(text: ' à prospecter'),
+                TextSpan(text: DemoTemps.reel ? ' prospects' : ' prospects · '),
+                if (!DemoTemps.reel) ...[
+                  TextSpan(
+                    text: '${compter(TypeMagasinEnseigne.aProspecter)}',
+                    style: gras,
+                  ),
+                  const TextSpan(text: ' à prospecter'),
+                ],
               ],
             ),
           ),
         ),
+        if (lignes.isEmpty) const Vide("Aucun autre magasin de l'enseigne."),
         for (final x in lignes) _CarteMagasin(ligne: x),
-        const Pied(
-          "Liste fournie par l'API · aucune action possible sur les magasins pour l'instant.",
-          centre: true,
-          margeHaut: 0,
-        ),
+        if (!DemoTemps.reel)
+          const Pied(
+            "Liste fournie par l'API · aucune action possible sur les magasins pour l'instant.",
+            centre: true,
+            margeHaut: 0,
+          ),
       ],
     );
   }

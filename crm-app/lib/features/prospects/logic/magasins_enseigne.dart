@@ -6,6 +6,7 @@ library;
 import 'dart:math' as math;
 
 import '../../../core/logic/classes.dart';
+import '../../../core/logic/dates.dart';
 import '../../../core/models/models.dart';
 import '../data/villes_a_prospecter.dart';
 import 'vue_prospects.dart';
@@ -82,6 +83,8 @@ List<MagasinEnseigne> magasinsDeLEnseigne(
         ),
       )
       .toList();
+  // Session réelle : seulement les vrais clients et prospects de l'enseigne, aucun point de vente inventé.
+  if (DemoTemps.reel) return [...clientsEnseigne, ...autresProspects];
   final nb = math.max(3, 8 - autresProspects.length - clientsEnseigne.length);
   final prefixe = p.nom.split(' – ').first;
   final aProspecter = List.generate(nb, (i) {

@@ -153,7 +153,8 @@ class CrmNotifier extends Notifier<CrmEtat> {
     final num = state.prochainNumVisite;
     final visite = Visite(
       id: 'v$num',
-      num: num,
+      // Session réelle : pas de numéro tant que le CRM n'a pas donné le sien (`num` ne sert ensuite qu'à l'identité locale).
+      num: DemoTemps.reel ? 0 : num,
       magasinId: magasinId,
       par: state.nomProfil,
       etat: EtatVisite.brouillon,

@@ -80,4 +80,14 @@ class Commande {
   final String? note;
 
   bool get estEdi => src == 'EDI';
+
+  /// Préfixe de l'identifiant interne d'une commande saisie sur le téléphone en session réelle : le CRM n'a pas encore
+  /// donné son numéro, on ne l'invente pas.
+  static const String prefixeLocal = 'LOCAL-';
+
+  /// Vrai quand le CRM n'a pas encore donné de numéro à cette commande.
+  bool get numeroInconnu => id.startsWith(prefixeLocal);
+
+  /// Numéro à afficher : vide tant que le CRM n'a pas donné le sien.
+  String get numero => numeroInconnu ? '' : id;
 }

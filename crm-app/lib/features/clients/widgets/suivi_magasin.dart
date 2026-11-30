@@ -144,7 +144,7 @@ class OngletSuivi extends StatelessWidget {
       if (c != null)
         TimelineItem(
           icone: '🛒',
-          titre: 'Commande ${c.id}',
+          titre: 'Commande ${c.numero}'.trim(),
           date: c.date,
           detail: '${c.ht} HT · ${c.statut.libelle}',
         ),
@@ -236,7 +236,7 @@ class _LigneCommande extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
-            '${c.id} · ${c.date}${c.estEdi ? ' · EDI' : ''}',
+            '${c.numero.isEmpty ? '' : '${c.numero} · '}${c.date}${c.estEdi ? ' · EDI' : ''}',
             style: AppText.t(12.5, c: AppColors.muted),
           ),
         ),
@@ -359,7 +359,7 @@ class OngletSuiviReel extends StatelessWidget {
       for (final c in commandes.take(5))
         TimelineItem(
           icone: '🛒',
-          titre: 'Commande ${c.id}',
+          titre: 'Commande ${c.numero}'.trim(),
           date: c.date,
           detail: '${c.ht} HT · ${c.statut.libelle}',
         ),

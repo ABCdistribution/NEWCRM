@@ -11,15 +11,33 @@ import 'dates.dart';
 import 'formats.dart';
 import 'tri.dart';
 
+/// Âge en jours d'une visite du profil. Session réelle : jours écoulés depuis le début de la visite (date de
+/// `chrono[debut]`, « 04/11/2026 14h23 »), à défaut son `age`. Démonstration : 0 (maquette, tout se passe le jour même).
+int ageDeVisite(Visite v) {
+  if (!DemoTemps.reel) return 0;
+  final m = RegExp(
+    r'^(\d{2})/(\d{2})/(\d{4})',
+  ).firstMatch(v.chrono[EtapeDph.debut] ?? '');
+  if (m == null) return v.age;
+  final debut = DateTime.utc(
+    int.parse(m.group(3)!),
+    int.parse(m.group(2)!),
+    int.parse(m.group(1)!),
+  );
+  final j = DemoTemps.aujourdhui;
+  final jours = DateTime.utc(j.year, j.month, j.day).difference(debut).inDays;
+  return jours < 0 ? 0 : jours;
+}
+
 /// Jours écoulés depuis la dernière visite d'un client, nul si jamais visité.
-/// Les visites du profil comptent pour 0 jour (maquette), celles des autres pour leur âge.
+/// Les visites du profil comptent pour leur âge réel (0 en démonstration), celles des autres pour leur âge.
 int? joursDepuisVisite(
   String magasinId, {
   required List<Visite> visites,
   required List<Visite> visitesAutres,
 }) {
   final ages = <int>[
-    ...visites.where((v) => v.magasinId == magasinId).map((_) => 0),
+    ...visites.where((v) => v.magasinId == magasinId).map(ageDeVisite),
     ...visitesAutres.where((v) => v.magasinId == magasinId).map((v) => v.age),
   ];
   return ages.isEmpty ? null : ages.reduce(math.min);
@@ -166,7 +184,7 @@ List<Alerte> calculerAlertes({
         titre: m.nom,
         classe: m.classe,
         detail:
-            "Commande ${c.id} : livraison prévue aujourd'hui, pas encore livrée",
+            "${c.numero.isEmpty ? 'Commande' : 'Commande ${c.numero}'} : livraison prévue aujourd'hui, pas encore livrée",
         rang: 50,
       ),
     );

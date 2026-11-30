@@ -25,7 +25,10 @@ class DetailLivraisonSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = ref.watch(commandeParIdProvider(commandeId));
     final m = c == null ? null : ref.watch(magasinParIdProvider(c.magasinId));
-    final titre = '$commandeId${m != null ? ' · ${m.nom}' : ''}';
+    final numero = c == null ? commandeId : c.numero;
+    final titre = numero.isEmpty
+        ? (m?.nom ?? 'Commande')
+        : '$numero${m != null ? ' · ${m.nom}' : ''}';
     if (c == null) return FeuilleBase(titre: titre, children: const []);
     final u = context.univers;
     final livree = c.statut == StatutLivraison.livree;

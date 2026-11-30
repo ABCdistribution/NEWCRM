@@ -220,7 +220,11 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
   }
 
   final store = c.read(crmProvider.notifier);
-  final num = store.prochainIdCommande;
+  // Session réelle : le CRM donnera son numéro à la commande, on n'en invente pas (identifiant interne seulement).
+  final num = DemoTemps.reel
+      ? '${Commande.prefixeLocal}${idApkEnvoi ?? DateTime.now().microsecondsSinceEpoch}'
+      : store.prochainIdCommande;
+  final designation = DemoTemps.reel ? 'Commande' : 'Commande $num';
   final total = eurD(courante.total);
   store.ajouterCommande(
     Commande(
@@ -258,7 +262,7 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
       visiteId,
       (v) => v.copyWith(
         cmd: CommandeLiee(
-          id: num.replaceFirst('CDE-', ''),
+          id: DemoTemps.reel ? '' : num.replaceFirst('CDE-', ''),
           ht: total,
           liv: DemoTemps.livraisonPrevueNumerique,
           idApk: idApkEnvoi,
@@ -269,7 +273,7 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
   c.read(commandeEnCoursProvider.notifier).terminer();
   AppToast.show(
     context,
-    'Commande $num ${auCrm ? 'validée' : 'enregistrée'}'
+    '$designation ${auCrm ? 'validée' : 'enregistrée'}'
     '${courante.pas ? ' · livraison à partir du ${dateFr(courante.dateMin)}' : ''}.'
     '${auCrm ? '' : ' Envoi dès que le réseau le permet.'}',
   );

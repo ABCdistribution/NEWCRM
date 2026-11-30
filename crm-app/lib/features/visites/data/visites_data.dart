@@ -98,6 +98,16 @@ Kit kitDe(String code) {
   return Kit(code: code, nom: code, marque: '', refs: 0);
 }
 
+/// Kits proposés dans la feuille « Kits du rayon » : ceux de la démonstration, ou, en session réelle, les articles du
+/// catalogue du CRM dont le code ou le libellé commence par « KIT » (aucun tant que le catalogue n'est pas téléchargé).
+List<Kit> kitsProposes() {
+  if (!DemoTemps.reel) return kitsDemo;
+  return [
+    for (final p in tousProduits())
+      if (p.kit) Kit(code: p.code, nom: p.nom, marque: p.marque, refs: 0),
+  ];
+}
+
 /// Raisons proposées quand la visite PEM n'a pas eu lieu (`RAISONS_PEM`, l.380).
 const List<String> raisonsPem = [
   'Pas de rayon PEM',

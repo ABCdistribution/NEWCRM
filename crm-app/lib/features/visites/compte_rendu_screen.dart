@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/auth/session.dart';
 import '../../core/data/referentiels_visite.dart';
 import '../../core/logic/classes.dart';
 import '../../core/models/models.dart';
@@ -33,7 +34,17 @@ class CompteRenduScreen extends ConsumerWidget {
       );
     }
     final bleu = context.univers.bleu;
-    final moi = ref.watch(profilActifProvider).nom;
+    // Le nom du profil de démo n'est pas celui de l'utilisateur connecté : on compare l'identifiant de l'auteur quand le
+    // CRM le donne, sinon le nom réel de la session.
+    final moi = ref.watch(crmProvider.select((e) => e.nomProfil));
+    final monId = ref.watch(sessionProvider.select((u) => u?.id));
+    // Un promoteur (COMMERCIAL) ne reçoit du CRM que ses propres visites : elles sont toutes les siennes.
+    final promoteur = ref.watch(
+      sessionProvider.select((u) => u?.roleApi == 'COMMERCIAL'),
+    );
+    final estMienne =
+        promoteur ||
+        (v.parId != null && monId != null ? v.parId == monId : v.par == moi);
     final m = ref.watch(magasinParIdProvider(v.magasinId));
     final liste = v.indispensables.isEmpty
         ? const <ProduitIndispensable>[]
@@ -112,7 +123,7 @@ class CompteRenduScreen extends ConsumerWidget {
         ] else ...[
           SectionTitre('Commande liée à la visite', couleur: bleu),
           if (v.cmd != null)
-            LigneCle('Commande', '#${v.cmd!.id} : ${v.cmd!.ht} - ${v.cmd!.liv}')
+            LigneCle('Commande', v.cmd!.libelle)
           else
             const LigneCle('Aucune commande liée', ''),
           if (v.cmd == null && v.raisonAbsence.isNotEmpty)
@@ -148,9 +159,9 @@ class CompteRenduScreen extends ConsumerWidget {
             ),
         if (v.etat != EtatVisite.brouillon)
           Pied(
-            v.par != moi
-                ? "Lecture seule : cette visite n'est pas la vôtre."
-                : "Visite validée : elle n'est plus modifiable.",
+            estMienne
+                ? "Visite validée : elle n'est plus modifiable."
+                : "Lecture seule : cette visite n'est pas la vôtre.",
             margeHaut: 10,
           ),
       ],

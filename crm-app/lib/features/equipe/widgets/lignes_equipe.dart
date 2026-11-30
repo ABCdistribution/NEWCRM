@@ -155,7 +155,9 @@ class LignePromoteur extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
                       child: Text(
-                        '${p.mag} clients · ${p.v}/${p.p} visites cette semaine',
+                        p.reel
+                            ? '${p.mag} clients · ${p.v} visite${p.v > 1 ? 's' : ''} ce mois'
+                            : '${p.mag} clients · ${p.v}/${p.p} visites cette semaine',
                         style: AppText.sousCarte,
                       ),
                     ),
@@ -394,7 +396,9 @@ class _CarteLecture extends StatelessWidget {
 
 /// Pastille d'état d'une semaine de rapport : « En cours », « Non validé », « Validé auto » ou « Validé ».
 Pastille pastilleSemaine(SemaineCs w) {
-  if (w.enCours) return const Pastille('En cours', variante: VariantePastille.jaune);
+  if (w.enCours) {
+    return const Pastille('En cours', variante: VariantePastille.jaune);
+  }
   if (w.nonValide) {
     return const Pastille('Non validé', variante: VariantePastille.jaune);
   }

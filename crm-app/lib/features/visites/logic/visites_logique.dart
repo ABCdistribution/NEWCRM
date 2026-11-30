@@ -50,7 +50,7 @@ List<LigneVisite> visitesFiltrees(CrmEtat e, FiltresVisites f) {
         magasinId: v.magasinId,
         par: me,
         date: v.date,
-        age: 0,
+        age: ageDeVisite(v),
         etat: v.etat,
         propre: true,
         pem: v.estPem,
