@@ -171,8 +171,17 @@ export class CommandesService {
     if (!commande) {
       throw new NotFoundException(`Commande ${id} introuvable`);
     }
+    // Auteur : l'utilisateur dont le code représentant correspond (variantes « 68 » / « 068 »).
+    const variantes = commande.idRepr?.trim() ? idReprVariants(commande.idRepr.trim()) : [];
+    const auteur = variantes.length
+      ? await this.prisma.user.findFirst({
+          where: { idRepr: { in: variantes } },
+          select: { id: true, displayName: true },
+        })
+      : null;
     return {
       ...commande,
+      auteur,
       viaMobile: commande.idCommandeApk !== null,
       annulee: commande.dateAnnulation !== null,
       total: commande.lignes.reduce((s, l) => s + Number(l.montant), 0),

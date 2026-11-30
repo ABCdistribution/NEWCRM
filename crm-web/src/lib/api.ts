@@ -169,6 +169,8 @@ export type CommandeDetail = {
   commentaireLivraison: string | null;
   raisonSocialeCmd: string | null;
   idRepr: string | null;
+  /** Promoteur dont le code représentant correspond ; null si aucun utilisateur n'y est rattaché. */
+  auteur?: { id: string; displayName: string } | null;
   idCommandeApk: string | null;
   client: { id: string; codeAs400: string; enseigne: string; ville: string | null; niveauClass?: string | null } | null;
   lignes: {

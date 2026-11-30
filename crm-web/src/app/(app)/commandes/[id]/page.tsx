@@ -67,7 +67,8 @@ export default async function CommandeDetail({ params }: { params: Promise<{ id:
               {commande.dateCommande ? DATE_FMT.format(new Date(commande.dateCommande)) : 'Date inconnue'}
               {commande.idRepr ? (
                 <span className="normal-case">
-                  {' '}· représentant <span className="font-mono">{commande.idRepr}</span>
+                  {' '}· {commande.auteur ? <>{commande.auteur.displayName} </> : 'représentant '}
+                  <span className="font-mono">{commande.auteur ? `(${commande.idRepr})` : commande.idRepr}</span>
                 </span>
               ) : null}
             </p>
