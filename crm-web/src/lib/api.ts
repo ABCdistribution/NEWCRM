@@ -213,6 +213,44 @@ export function listCommandes(params: {
   ) as Promise<CommandesResult>;
 }
 
+/** Commande saisie sur l'appli mobile (`GET /commandes/apk`). */
+export type CommandeApkRow = {
+  id: string;
+  idCommandeApk: string;
+  dateCommande: string;
+  statut: 'EN_ATTENTE' | 'VALIDEE';
+  commentaire: string | null;
+  emailValidation: string | null;
+  emailEnvoyeLe: string | null;
+  valideeLe: string | null;
+  nePasLivrerAvant: string | null;
+  motifNePasLivrerAvant: string | null;
+  client: { id: string; codeAs400: string; enseigne: string; ville: string | null; niveauClass: string | null };
+  promoteur: { id: string; displayName: string };
+  integree: boolean;
+  /** Commande ERP correspondante, une fois intégrée. */
+  commandeErp?: { id: string; numero: string } | null;
+  nbLignes: number;
+  /** Total indicatif (non contractuel) calculé à la saisie. */
+  totalIndicatif: number;
+};
+
+/** Commandes saisies sur l'appli mobile, paginées (périmètre appliqué par l'API). */
+export function listCommandesApk(params: {
+  search?: string;
+  page?: number;
+  statut?: 'EN_ATTENTE' | 'VALIDEE';
+}) {
+  return list<CommandeApkRow>(
+    `/commandes/apk${qs({
+      search: params.search,
+      page: params.page,
+      statut: params.statut,
+      limit: 20,
+    })}`,
+  );
+}
+
 /**
  * Détail d'une commande (lignes incluses), ou null si introuvable (404) ou hors accès (403).
  * Session expirée (401) : redirection vers /login ; API en panne (5xx, réseau, délai) : lève
