@@ -369,13 +369,13 @@ export function MaTourneeBoard({
       )}
 
       {/* Semaine (lundi → vendredi) */}
-      <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid min-w-0 flex-1 grid-cols-1 items-start gap-3 sm:grid-cols-2 xl:grid-cols-5">
       {days.map((day) => (
         <section
           key={day.date}
           onDragOver={(e) => e.preventDefault()}
           onDrop={() => drop(day.date)}
-          className={`flex min-h-40 flex-col rounded-2xl bg-white p-2.5 shadow-card ${
+          className={`flex min-h-24 flex-col rounded-2xl bg-white p-2.5 shadow-card ${
             day.date === aujourdhui ? 'ring-2 ring-brand/40 dark:ring-accent/40' : ''
           }`}
         >
