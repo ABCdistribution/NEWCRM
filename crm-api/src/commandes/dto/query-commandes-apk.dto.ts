@@ -1,7 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { StatutCommandeApk } from '@crm/database';
-import { IsEnum, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { ModifieDepuisQuery } from '../../common/modifie-depuis';
 
 export class QueryCommandesApkDto extends ModifieDepuisQuery {
@@ -29,4 +29,28 @@ export class QueryCommandesApkDto extends ModifieDepuisQuery {
   @IsOptional()
   @IsEnum(StatutCommandeApk)
   statut?: StatutCommandeApk;
+
+  @ApiPropertyOptional({
+    description: 'Recherche sur le magasin (enseigne, ville, code), le nom du promoteur ou l\'identifiant mobile de la commande',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  search?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "mes=1 : mes commandes (promoteur : les siennes, comportement par défaut) ; chef de secteur et directeur régional restent bornés à leur périmètre dans tous les cas ; sans effet pour ADMIN, DIRECTION, ADV",
+  })
+  @IsOptional()
+  @IsIn(['1'])
+  mes?: '1';
+
+  @ApiPropertyOptional({
+    description:
+      "tous=1 : un promoteur lit toutes les commandes mobiles (bascule « Mes commandes / Toutes », lecture seule) ; sans effet pour les autres rôles",
+  })
+  @IsOptional()
+  @IsIn(['1'])
+  tous?: '1';
 }

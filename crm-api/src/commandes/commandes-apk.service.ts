@@ -7,8 +7,9 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
-import { StatutCommandeApk } from '@crm/database';
+import { Prisma, StatutCommandeApk } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
+import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { MailService } from '../mail/mail.service';
 import { CreateCommandeApkDto } from './dto/create-commande-apk.dto';
 import { UpdateCommandeApkDto } from './dto/update-commande-apk.dto';
@@ -63,6 +64,49 @@ function resoudreNePasLivrer(
   if (date && !motif) throw new BadRequestException('Un motif est obligatoire quand « ne pas livrer avant » est renseigné');
   if (!date && motif) throw new BadRequestException('Le motif de « ne pas livrer avant » exige une date');
   return { nePasLivrerAvant: date, motifNePasLivrerAvant: motif };
+}
+
+/**
+ * Condition Prisma de la liste des commandes mobiles (voir `CommandesApkService.findAll` pour la règle de périmètre).
+ * `codes` : codes représentants du périmètre pour CHEF_SECTEUR / DIRECTEUR_REGIONAL (`[]` = périmètre vide).
+ * Fonction pure, exportée pour être vérifiable sans base.
+ */
+export function construireWhereApk(
+  user: { id: string; role: string },
+  query: { clientId?: string; statut?: StatutCommandeApk; search?: string; mes?: '1'; tous?: '1' },
+  depuis: Date | undefined,
+  codes: string[] | null,
+): Prisma.CommandeApkWhereInput {
+  let perimetre: Prisma.CommandeApkWhereInput = {};
+  if (user.role === 'COMMERCIAL') {
+    // Par défaut les siennes ; la bascule « Toutes » est une lecture élargie voulue (décision du 2026-11-10).
+    if (query.tous !== '1') perimetre = { promoteurId: user.id };
+  } else if (user.role === 'CHEF_SECTEUR' || user.role === 'DIRECTEUR_REGIONAL') {
+    // Jamais de repli sur « tout » : sans code de périmètre, aucune commande.
+    perimetre =
+      codes && codes.length > 0 ? { promoteur: { idRepr: { in: codes } } } : { id: { in: [] } };
+  } else if (user.role !== 'ADMIN' && user.role !== 'DIRECTION' && user.role !== 'ADV') {
+    // Rôle inattendu (le contrôleur ne devrait pas le laisser passer) : refus par défaut.
+    perimetre = { id: { in: [] } };
+  }
+  const recherche = query.search?.trim();
+  return {
+    ...filtreModifieDepuis(depuis),
+    ...perimetre,
+    ...(query.clientId ? { clientId: query.clientId } : {}),
+    ...(query.statut ? { statut: query.statut } : {}),
+    ...(recherche
+      ? {
+          OR: [
+            { idCommandeApk: { contains: recherche, mode: 'insensitive' } },
+            { client: { enseigne: { contains: recherche, mode: 'insensitive' } } },
+            { client: { ville: { contains: recherche, mode: 'insensitive' } } },
+            { client: { codeAs400: { contains: recherche, mode: 'insensitive' } } },
+            { promoteur: { displayName: { contains: recherche, mode: 'insensitive' } } },
+          ],
+        }
+      : {}),
+  };
 }
 
 /**
@@ -231,27 +275,40 @@ export class CommandesApkService {
     };
   }
 
-  /** Commandes mobiles du promoteur connecté (la direction voit tout). */
+  /**
+   * Commandes mobiles dans le périmètre de l'appelant :
+   *  - COMMERCIAL : les siennes par défaut (comportement de l'app mobile) ; `tous=1` lève la restriction (lecture) ;
+   *  - CHEF_SECTEUR / DIRECTEUR_REGIONAL : toujours bornés aux promoteurs de leur périmètre (mêmes codes représentants
+   *    que `GET /commandes?mes=1`, `tous` sans effet) ; périmètre vide = aucune commande ;
+   *  - ADMIN / DIRECTION / ADV : tout.
+   */
   async findAll(
-    user: { id: string; role: string },
+    user: { id: string; role: string; idRepr?: string | null; regionId?: string | null },
     query: {
       page?: number;
       limit?: number;
       clientId?: string;
       statut?: StatutCommandeApk;
       modifieDepuis?: string;
+      search?: string;
+      mes?: '1';
+      tous?: '1';
     },
   ) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     // Synchro incrémentale : commandes mobiles modifiées depuis l'instant donné (pas de suppression logique ici).
     const depuis = lireModifieDepuis(query.modifieDepuis);
-    const where = {
-      ...filtreModifieDepuis(depuis),
-      ...(user.role === 'COMMERCIAL' ? { promoteurId: user.id } : {}),
-      ...(query.clientId ? { clientId: query.clientId } : {}),
-      ...(query.statut ? { statut: query.statut } : {}),
-    };
+    const codes =
+      user.role === 'CHEF_SECTEUR' || user.role === 'DIRECTEUR_REGIONAL'
+        ? await codesRepresentantsDuPerimetre(this.prisma, {
+            id: user.id,
+            role: user.role,
+            idRepr: user.idRepr ?? null,
+            regionId: user.regionId ?? null,
+          })
+        : null;
+    const where = construireWhereApk(user, query, depuis, codes);
 
     const [rows, total] = await Promise.all([
       this.prisma.commandeApk.findMany({
@@ -283,22 +340,26 @@ export class CommandesApkService {
     // commande ERP portant son IDCRM — aucun statut à maintenir, on croise.
     // Seules les commandes VALIDEES peuvent l'être.
     const validees = rows.filter((r) => r.statut === StatutCommandeApk.VALIDEE);
-    const integrees = validees.length
-      ? new Set(
-          (
-            await this.prisma.commande.findMany({
-              where: { idCommandeApk: { in: validees.map((r) => r.idCommandeApk) } },
-              select: { idCommandeApk: true },
-            })
-          ).map((c) => c.idCommandeApk),
-        )
-      : new Set<string | null>();
+    const commandesErp = validees.length
+      ? await this.prisma.commande.findMany({
+          where: { idCommandeApk: { in: validees.map((r) => r.idCommandeApk) } },
+          select: { id: true, numero: true, idCommandeApk: true },
+        })
+      : [];
+    const erpParIdApk = new Map<string, { id: string; numero: string }>();
+    for (const c of commandesErp) {
+      if (c.idCommandeApk && !erpParIdApk.has(c.idCommandeApk)) {
+        erpParIdApk.set(c.idCommandeApk, { id: c.id, numero: c.numero });
+      }
+    }
 
     return {
       data: rows.map(({ lignes, ...r }) => ({
         ...r,
         nePasLivrerAvant: jourTexte(r.nePasLivrerAvant),
-        integree: r.statut === StatutCommandeApk.VALIDEE && integrees.has(r.idCommandeApk),
+        integree: r.statut === StatutCommandeApk.VALIDEE && erpParIdApk.has(r.idCommandeApk),
+        // Commande ERP portant le même idCommandeApk (lien vers /commandes/[id] côté web), null tant que non intégrée.
+        commandeErp: r.statut === StatutCommandeApk.VALIDEE ? (erpParIdApk.get(r.idCommandeApk) ?? null) : null,
         nbLignes: lignes.length,
         totalIndicatif: lignes.reduce((s, l) => s + l.quantite * Number(l.prixIndicatif ?? 0), 0),
       })),

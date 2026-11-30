@@ -37,7 +37,7 @@ export class CommandesController {
 
   // Déclarée avant GET :id pour ne pas être happée par le ParseUUIDPipe.
   @Get('apk')
-  @ApiOperation({ summary: 'Commandes mobiles du promoteur connecté (la direction voit tout)' })
+  @ApiOperation({ summary: 'Commandes mobiles : le promoteur voit les siennes (tous=1 : toutes), le chef de secteur / directeur régional leur périmètre, ADMIN · DIRECTION · ADV tout' })
   findAllApk(@Query() query: QueryCommandesApkDto, @CurrentUser() me: User) {
     return this.commandesApk.findAll(me, query);
   }
