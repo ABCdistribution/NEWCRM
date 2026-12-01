@@ -11,10 +11,14 @@ import {
   TRI_MODIFIE_DEPUIS,
 } from '../common/modifie-depuis';
 import { UpdateLivraisonDto } from './dto/update-livraison.dto';
+import { LogistiqueService } from '../logistique/logistique.service';
 
 @Injectable()
 export class CommandesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly logistique: LogistiqueService,
+  ) {}
 
   async findAll(
     query: QueryCommandesDto,
@@ -120,9 +124,13 @@ export class CommandesService {
       for (const v of idReprVariants(u.idRepr!.trim())) auteurParCode.set(v, { id: u.id, displayName: u.displayName });
     }
 
+    // Livraisons DeliveryFlow : une seule requête pour toute la page (jamais d'appel par ligne).
+    const livraisons = await this.logistique.livraisonsParNumeros(rows.map((r) => r.numero));
+
     return {
       data: rows.map(({ idCommandeApk, ...r }) => ({
         ...r,
+        livraison: livraisons.get(r.numero) ?? null,
         auteur: (r.idRepr && auteurParCode.get(r.idRepr.trim())) || null,
         viaMobile: idCommandeApk !== null,
         annulee: r.dateAnnulation !== null,
@@ -181,6 +189,8 @@ export class CommandesService {
       : null;
     return {
       ...commande,
+      // `livraison` (résumé + fraîcheur, null sans OL liée), `livraisons` (détail par OL, 50 au plus), `livraisonsTotal`.
+      ...(await this.logistique.livraisonsDeLaCommande(commande.numero)),
       auteur,
       viaMobile: commande.idCommandeApk !== null,
       annulee: commande.dateAnnulation !== null,

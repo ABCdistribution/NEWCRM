@@ -11,6 +11,7 @@ import { Prisma, StatutCommandeApk } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { MailService } from '../mail/mail.service';
+import { LogistiqueService } from '../logistique/logistique.service';
 import { CreateCommandeApkDto } from './dto/create-commande-apk.dto';
 import { UpdateCommandeApkDto } from './dto/update-commande-apk.dto';
 import { construireMailCommande } from './commande-mail';
@@ -121,6 +122,7 @@ export class CommandesApkService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly logistique: LogistiqueService,
   ) {}
 
   /** Les articles de toutes les lignes doivent exister (même contrôle à la création et à la modification). */
@@ -353,9 +355,17 @@ export class CommandesApkService {
       }
     }
 
+    // Livraisons DeliveryFlow des commandes mobiles intégrées (via le numéro de la commande ERP) : une seule requête.
+    const livraisons = await this.logistique.livraisonsParNumeros([...erpParIdApk.values()].map((c) => c.numero));
+    const livraisonDe = (r: { statut: StatutCommandeApk; idCommandeApk: string }) => {
+      const erp = r.statut === StatutCommandeApk.VALIDEE ? erpParIdApk.get(r.idCommandeApk) : undefined;
+      return (erp && livraisons.get(erp.numero)) || null;
+    };
+
     return {
       data: rows.map(({ lignes, ...r }) => ({
         ...r,
+        livraison: livraisonDe(r),
         nePasLivrerAvant: jourTexte(r.nePasLivrerAvant),
         integree: r.statut === StatutCommandeApk.VALIDEE && erpParIdApk.has(r.idCommandeApk),
         // Commande ERP portant le même idCommandeApk (lien vers /commandes/[id] côté web), null tant que non intégrée.

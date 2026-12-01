@@ -354,6 +354,9 @@ model Client {
   commandes    Commande[]
   commandesApk CommandeApk[]
 
+  // Livraisons DeliveryFlow (lecture seule) rattachées via la commande.
+  suivisLogistiques SuiviLogistique[]
+
   // Visites PEM proposées au magasin.
   propositionsPem PropositionPem[]
 
@@ -1207,6 +1210,9 @@ model Commande {
 
   lignes CommandeLigne[]
 
+  // Livraisons (OL) DeliveryFlow rattachées par erpOrderNumber = numero (voir crm-api/src/logistique/logistique.liaison.ts).
+  suivisLogistiques SuiviLogistique[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -1619,4 +1625,80 @@ model News {
   @@index([deletedAt])
   @@index([auteurId])
   @@map("news")
+}
+
+// --- Suivi logistique DeliveryFlow (lecture seule) -------------------
+
+/// Livraison (OL) synchronisée depuis l'API DeliveryFlow, une ligne par OL.
+/// Distincte de `Commande.statutLivraison` (saisi par l'ADV, jamais écrasé par cette synchro).
+/// Clé = olNumber : chaîne de 12 caractères, ne jamais convertir en nombre (zéros initiaux).
+/// Jamais supprimée : un OL qui sort du périmètre de l'API reçoit `horsPerimetreAt`.
+/// Ne stocke volontairement ni le nom du client livré, ni la ville, ni le code postal.
+model SuiviLogistique {
+  ol String @id // olNumber, 12 caractères
+
+  flow             String // messaging | chartering (le flux web n'est jamais stocké)
+  commercialType   String? // CLIENT, IMPL, ENTREPOT, ALLO…
+  commandeInitiale String? // initialOrder (12 car. finissant par 001)
+  numeroErp        String? // erpOrderNumber = Commande.numero (9 car. avec zéros initiaux)
+  codeClient       String? // customerCode
+  referenceClient  String? // customerReference
+
+  statut       String? // libellé DeliveryFlow (liste ouverte)
+  groupeStatut String // statusGroup : DELIVERED, IN_TRANSIT, LATE, ANOMALY, DISPUTE, RETURNED, CANCELLED, NOT_SHIPPED, UNKNOWN
+  transporteur String?
+
+  dateExpedition      DateTime? @db.Date
+  dateLivraisonPrevue DateTime? @db.Date
+  dateRendezVous      DateTime? @db.Date
+  dateLivraison       DateTime? @db.Date
+
+  nbColis           Float?
+  nbPalettes        Float?
+  poids             Float?
+  colisLivres       Int? // dpdDeliveredParcels
+  colisTotal        Int? // dpdTotalParcels
+  retardJoursOuvres Int? // deliveryDelayBusinessDays
+
+  // Synchronisation
+  horsPerimetreAt DateTime? // sorti du périmètre de l'API (remove / réconciliation) ; null = dans le périmètre
+  synchroId       String? // identifiant du dernier instantané complet qui a vu cet OL (réconciliation)
+  liaisonTenteeAt DateTime? // dernière tentative de rattachement à une commande sans succès
+
+  // Liens facultatifs, résolus par numeroErp = Commande.numero (un OL sans lien est stocké quand même)
+  commandeId String?   @db.Uuid
+  commande   Commande? @relation(fields: [commandeId], references: [id])
+  clientId   String?   @db.Uuid
+  client     Client?   @relation(fields: [clientId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([numeroErp])
+  @@index([commandeId])
+  @@index([clientId])
+  @@index([flow, groupeStatut])
+  @@index([horsPerimetreAt])
+  @@map("suivi_logistique")
+}
+
+/// État de la synchronisation DeliveryFlow (une seule ligne, id = "deliveryflow").
+model SynchroLogistique {
+  id                      String    @id
+  checkpoint              String? // dernier point valide, posé seulement après traitement durable
+  derniereSynchroOkAt     DateTime?
+  dernierSnapshotAt       DateTime? // dernière lecture complète
+  fluxLus                 String? // flux de la dernière lecture complète (« messaging,chartering ») : un changement de configuration force une relecture
+  derniereTentativeAt     DateTime?
+  publishedAt             DateTime? // fraîcheur de la projection DeliveryFlow
+  stale                   Boolean   @default(false)
+  derniereErreur          String?
+  derniereErreurAt        DateTime?
+  erreursConsecutives     Int       @default(0)
+  prochaineTentativeApres DateTime?
+  verrouJusqua            DateTime? // verrou d'exécution (bail) : une seule synchro à la fois, même multi-processus
+
+  updatedAt DateTime @updatedAt
+
+  @@map("synchro_logistique")
 }

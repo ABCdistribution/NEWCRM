@@ -812,6 +812,53 @@ VALIDEE VALIDEE
     DateTime deletedAt "❓"
     }
   
+
+  "suivi_logistique" {
+    String ol "🗝️"
+    String flow 
+    String commercialType "❓"
+    String commandeInitiale "❓"
+    String numeroErp "❓"
+    String codeClient "❓"
+    String referenceClient "❓"
+    String statut "❓"
+    String groupeStatut 
+    String transporteur "❓"
+    DateTime dateExpedition "❓"
+    DateTime dateLivraisonPrevue "❓"
+    DateTime dateRendezVous "❓"
+    DateTime dateLivraison "❓"
+    Float nbColis "❓"
+    Float nbPalettes "❓"
+    Float poids "❓"
+    Int colisLivres "❓"
+    Int colisTotal "❓"
+    Int retardJoursOuvres "❓"
+    DateTime horsPerimetreAt "❓"
+    String synchroId "❓"
+    DateTime liaisonTenteeAt "❓"
+    DateTime createdAt 
+    DateTime updatedAt 
+    }
+  
+
+  "synchro_logistique" {
+    String id "🗝️"
+    String checkpoint "❓"
+    DateTime derniereSynchroOkAt "❓"
+    DateTime dernierSnapshotAt "❓"
+    String fluxLus "❓"
+    DateTime derniereTentativeAt "❓"
+    DateTime publishedAt "❓"
+    Boolean stale 
+    String derniereErreur "❓"
+    DateTime derniereErreurAt "❓"
+    Int erreursConsecutives 
+    DateTime prochaineTentativeApres "❓"
+    DateTime verrouJusqua "❓"
+    DateTime updatedAt 
+    }
+  
     "users" |o--|| "Role" : "enum:role"
     "users" }o--|o secteurs : "secteur"
     "users" }o--|o regions : "region"
@@ -935,4 +982,6 @@ VALIDEE VALIDEE
     "notifications" }o--|o users : "emetteur"
     "notifications" }o--|o clients : "client"
     "news" }o--|| users : "auteur"
+    "suivi_logistique" }o--|o commandes : "commande"
+    "suivi_logistique" }o--|o clients : "client"
 ```
