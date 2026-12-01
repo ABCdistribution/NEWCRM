@@ -22,6 +22,7 @@ import { KpiTile } from '@/components/kpi-tile';
 import { MesToggle } from '@/components/mes-toggle';
 import { aUnPerimetre } from '@/lib/clients-liste';
 import { LivraisonBadge, LIVRAISON } from '@/components/livraison-badge';
+import { LivraisonLogistique } from '@/components/livraison-logistique';
 import { ClassBadge } from '@/components/class-badge';
 import { SearchBar } from '@/components/search-bar';
 import { Pagination } from '@/components/pagination';
@@ -102,6 +103,11 @@ function ListeApk({ result }: { result: Paginated<CommandeApkRow> }) {
               <span>{DATE_FMT.format(new Date(c.dateCommande))}</span>
               <span>{c.nbLignes} ligne{c.nbLignes > 1 ? 's' : ''}</span>
             </div>
+            {c.statut === 'VALIDEE' && c.livraison ? (
+              <div className="mt-2">
+                <LivraisonLogistique livraison={c.livraison} />
+              </div>
+            ) : null}
           </li>
         ))}
         {result.data.length === 0 ? (
@@ -123,6 +129,7 @@ function ListeApk({ result }: { result: Paginated<CommandeApkRow> }) {
               <th className="px-4 py-2.5 text-right font-medium">Lignes</th>
               <th className="px-4 py-2.5 text-right font-medium">Total indicatif</th>
               <th className="px-4 py-2.5 font-medium">Statut</th>
+              <th className="px-4 py-2.5 font-medium">Livraison</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100 dark:divide-navy-700">
@@ -149,11 +156,14 @@ function ListeApk({ result }: { result: Paginated<CommandeApkRow> }) {
                 <td className="px-4 py-2.5">
                   <StatutApkBadge statut={c.statut} />
                 </td>
+                <td className="px-4 py-2.5">
+                  <LivraisonLogistique livraison={c.statut === 'VALIDEE' ? c.livraison : null} />
+                </td>
               </tr>
             ))}
             {result.data.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-neutral-400">
+                <td colSpan={8}className="px-4 py-8 text-center text-neutral-400">
                   Aucune commande trouvée.
                 </td>
               </tr>
@@ -421,7 +431,11 @@ export default async function CommandesPage({
                   </div>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <StatutBadge annulee={c.annulee} />
-                    <LivraisonBadge statut={c.statutLivraison} annulee={c.annulee} />
+                    {c.livraison && !c.annulee ? (
+                      <LivraisonLogistique livraison={c.livraison} />
+                    ) : (
+                      <LivraisonBadge statut={c.statutLivraison} annulee={c.annulee} />
+                    )}
                   </span>
                 </div>
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
@@ -492,7 +506,11 @@ export default async function CommandesPage({
                       <StatutBadge annulee={c.annulee} />
                     </td>
                     <td className="px-4 py-2.5">
-                      <LivraisonBadge statut={c.statutLivraison} annulee={c.annulee} />
+                      {c.livraison && !c.annulee ? (
+                        <LivraisonLogistique livraison={c.livraison} />
+                      ) : (
+                        <LivraisonBadge statut={c.statutLivraison} annulee={c.annulee} />
+                      )}
                     </td>
                   </tr>
                 ))}

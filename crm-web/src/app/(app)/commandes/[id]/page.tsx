@@ -7,6 +7,8 @@ import { ROLES_LIVRAISON } from '@/lib/commande-roles';
 import { ClassBadge } from '@/components/class-badge';
 import { LivraisonBadge } from '@/components/livraison-badge';
 import { LivraisonEditor } from '@/components/livraison-editor';
+import { LivraisonLogistique } from '@/components/livraison-logistique';
+import { groupeLivraison, jourMoisAnnee } from '@/lib/livraison-logistique';
 
 export const metadata = { title: 'Commande' };
 
@@ -24,6 +26,8 @@ export default async function CommandeDetail({ params }: { params: Promise<{ id:
   if (!commande) notFound();
   // L'ADV (et direction/admin) tient le suivi de livraison à jour ; l'API reste juge.
   const peutEditerLivraison = ROLES_LIVRAISON.includes(acces.me.role);
+  const ordres = commande.livraisons ?? [];
+  const autres = Math.max(0, (commande.livraisonsTotal ?? ordres.length) - ordres.length);
 
   return (
     <div className="flex flex-col gap-5">
@@ -47,7 +51,11 @@ export default async function CommandeDetail({ params }: { params: Promise<{ id:
               ) : (
                 <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600">Validée</span>
               )}
-              <LivraisonBadge statut={commande.statutLivraison} annulee={commande.annulee} />
+              {commande.livraison && !commande.annulee ? (
+                <LivraisonLogistique livraison={commande.livraison} />
+              ) : (
+                <LivraisonBadge statut={commande.statutLivraison} annulee={commande.annulee} />
+              )}
               {commande.typeCmd ? (
                 <span className="rounded bg-neutral-100 px-2 py-0.5 font-mono text-xs text-neutral-500 dark:bg-navy-800">
                   Type {commande.typeCmd}
@@ -104,9 +112,54 @@ export default async function CommandeDetail({ params }: { params: Promise<{ id:
           <h2 className="flex items-center gap-2 border-b border-neutral-100 px-5 py-3 font-semibold dark:border-navy-700">
             <Truck size={17} className="text-brand" />
             Livraison
-            <LivraisonBadge statut={commande.statutLivraison} />
+            {commande.livraison ? (
+              <LivraisonLogistique livraison={commande.livraison} />
+            ) : (
+              <LivraisonBadge statut={commande.statutLivraison} />
+            )}
           </h2>
           <div className="flex flex-col gap-4 px-5 py-4">
+            {ordres.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <caption className="sr-only">Livraisons</caption>
+                  <thead className="text-left text-xs text-neutral-400">
+                    <tr className="border-b border-neutral-100 dark:border-navy-700">
+                      <th scope="col" className="py-2 pr-3 font-medium">OL</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Transporteur</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Statut</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Expédition</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Prévue</th>
+                      <th scope="col" className="px-3 py-2 font-medium">Livrée</th>
+                      <th scope="col" className="py-2 pl-3 text-right font-medium">Colis</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100 dark:divide-navy-700">
+                    {ordres.map((o) => (
+                      <tr key={`${o.flow}-${o.olNumber}`}>
+                        <td className="py-2 pr-3 font-mono text-xs">{o.olNumber}</td>
+                        <td className="px-3 py-2 text-neutral-500">{o.transporteur ?? '—'}</td>
+                        <td className="px-3 py-2">
+                          <span
+                            title={o.statut}
+                            className={`inline-flex whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${groupeLivraison(o.groupe).classes}`}
+                          >
+                            {groupeLivraison(o.groupe).label}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-neutral-500">{jourMoisAnnee(o.dateExpedition) ?? '—'}</td>
+                        <td className="px-3 py-2 text-neutral-500">{jourMoisAnnee(o.datePrevue) ?? '—'}</td>
+                        <td className="px-3 py-2 text-neutral-500">{jourMoisAnnee(o.dateLivraison) ?? '—'}</td>
+                        <td className="py-2 pl-3 text-right text-neutral-500">
+                          {o.colisTotal != null ? `${o.colisLivres ?? 0}/${o.colisTotal}` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {autres > 0 ? <p className="mt-2 text-xs text-neutral-500">+ {autres} autre{autres > 1 ? 's' : ''}</p> : null}
+              </div>
+            ) : null}
             <div className="flex flex-wrap gap-x-8 gap-y-1.5 text-sm">
               <span className="text-neutral-500">
                 Expédiée : <span className="font-medium text-neutral-800 dark:text-neutral-100">{commande.dateExpedition ? DATE_COURT.format(new Date(commande.dateExpedition)) : '—'}</span>

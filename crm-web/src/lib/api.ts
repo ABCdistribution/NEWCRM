@@ -138,8 +138,52 @@ export type ClientDetail = {
   _count?: { visites: number; commandes: number };
 };
 
+/** Groupe de suivi logistique (DeliveryFlow, synchronisé côté serveur). */
+export type GroupeLivraison =
+  | 'DELIVERED'
+  | 'IN_TRANSIT'
+  | 'LATE'
+  | 'ANOMALY'
+  | 'DISPUTE'
+  | 'RETURNED'
+  | 'CANCELLED'
+  | 'NOT_SHIPPED'
+  | 'UNKNOWN';
+
+/** Résumé logistique d'une commande ; absent ou null = pas de suivi. */
+export type LivraisonLogistiqueResume = {
+  statut: string;
+  groupe: GroupeLivraison;
+  transporteur: string | null;
+  datePrevue: string | null;
+  dateLivraison: string | null;
+  colisLivres: number | null;
+  colisTotal: number | null;
+  nbOl: number;
+  partielle: boolean;
+  fraicheur: { publishedAt: string | null; stale: boolean };
+};
+
+/** Ordre de livraison (OL) du détail d'une commande. */
+export type OrdreLivraison = {
+  olNumber: string;
+  flow: string;
+  statut: string;
+  groupe: GroupeLivraison;
+  transporteur: string | null;
+  dateExpedition: string | null;
+  datePrevue: string | null;
+  dateLivraison: string | null;
+  dateRendezVous: string | null;
+  colisLivres: number | null;
+  colisTotal: number | null;
+  retardJoursOuvres: number | null;
+};
+
 export type CommandeRow = {
   id: string;
+  /** Suivi logistique ; optionnel tant que l'API n'est pas à jour. */
+  livraison?: LivraisonLogistiqueResume | null;
   numero: string;
   typeCmd: string | null;
   dateCommande: string | null;
@@ -157,6 +201,9 @@ export type CommandeRow = {
 
 export type CommandeDetail = {
   id: string;
+  livraison?: LivraisonLogistiqueResume | null;
+  livraisons?: OrdreLivraison[];
+  livraisonsTotal?: number;
   numero: string;
   typeCmd: string | null;
   dateCommande: string | null;
@@ -216,6 +263,8 @@ export function listCommandes(params: {
 /** Commande saisie sur l'appli mobile (`GET /commandes/apk`). */
 export type CommandeApkRow = {
   id: string;
+  /** Suivi logistique de la commande ERP liée ; optionnel tant que l'API n'est pas à jour. */
+  livraison?: LivraisonLogistiqueResume | null;
   idCommandeApk: string;
   dateCommande: string;
   statut: 'EN_ATTENTE' | 'VALIDEE';
