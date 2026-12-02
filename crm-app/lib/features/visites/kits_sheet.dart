@@ -14,23 +14,77 @@ import 'state/actions_visite.dart';
 Future<void> ouvrirKitsDuRayon(BuildContext context, String visiteId) =>
     showAppSheet<void>(context, builder: (_) => KitsSheet(visiteId: visiteId));
 
-/// Feuille « Kits du rayon » : cases à cocher des kits constatés en rayon, « Tout décocher » et « Valider (N) ».
-class KitsSheet extends ConsumerWidget {
+/// Minuscules, sans accents, espaces réduits : pour comparer la recherche au nom, à la marque et à la référence.
+String _simplifier(String s) {
+  const de = 'àâäáãçéèêëíìîïñóòôöõúùûüýÿœ';
+  const vers = 'aaaaaceeeeiiiinooooouuuuyyo';
+  final b = StringBuffer();
+  for (final c in s.toLowerCase().split('')) {
+    final i = de.indexOf(c);
+    b.write(i < 0 ? c : vers[i]);
+  }
+  return b.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+/// Les kits dont le nom, la marque ou la référence contient chaque mot de la recherche.
+List<Kit> kitsFiltres(List<Kit> kits, String recherche) {
+  final mots = _simplifier(recherche).split(' ').where((m) => m.isNotEmpty);
+  if (mots.isEmpty) return kits;
+  return [
+    for (final k in kits)
+      if (mots.every(
+        (m) => _simplifier('${k.nom} ${k.marque} ${k.code}').contains(m),
+      ))
+        k,
+  ];
+}
+
+/// Feuille « Kits du rayon » : recherche, cases à cocher des kits constatés en rayon ; « Tout décocher » et
+/// « Valider (N) » restent visibles en bas pendant que la liste défile.
+class KitsSheet extends ConsumerStatefulWidget {
   const KitsSheet({super.key, required this.visiteId});
 
   /// Visite en cours.
   final String visiteId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<KitsSheet> createState() => _KitsSheetState();
+}
+
+class _KitsSheetState extends ConsumerState<KitsSheet> {
+  String _recherche = '';
+
+  @override
+  Widget build(BuildContext context) {
     final choisis =
-        ref.watch(visiteParIdProvider(visiteId))?.kits ?? const <String>[];
-    final actions = ActionsVisite(ref.read(crmProvider.notifier), visiteId);
+        ref.watch(visiteParIdProvider(widget.visiteId))?.kits ??
+        const <String>[];
+    final actions = ActionsVisite(
+      ref.read(crmProvider.notifier),
+      widget.visiteId,
+    );
     // Le catalogue peut se charger pendant que la feuille est ouverte.
     if (DemoTemps.reel) ref.watch(catalogueProvider);
-    final kits = kitsProposes();
+    final tous = kitsProposes();
+    final kits = kitsFiltres(tous, _recherche);
     return FeuilleBase(
       titre: 'Kits du rayon',
+      entete: ChampRecherche(
+        hint: 'Rechercher un kit…',
+        onChanged: (q) => setState(() => _recherche = q),
+      ),
+      pied: Rangee(
+        margeHaut: 10,
+        children: [
+          AppBouton('Tout décocher', petit: true, onPressed: actions.viderKits),
+          AppBouton(
+            'Valider (${choisis.length})',
+            petit: true,
+            variante: VarianteBouton.plein,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+        ],
+      ),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 6),
@@ -39,7 +93,10 @@ class KitsSheet extends ConsumerWidget {
             style: AppText.t(13, c: AppColors.muted),
           ),
         ),
-        if (kits.isEmpty) const Vide('Aucun kit'),
+        if (tous.isEmpty)
+          const Vide('Aucun kit')
+        else if (kits.isEmpty)
+          const Vide('Aucun kit trouvé'),
         for (final k in kits)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -80,22 +137,6 @@ class KitsSheet extends ConsumerWidget {
               ),
             ),
           ),
-        Rangee(
-          margeHaut: 14,
-          children: [
-            AppBouton(
-              'Tout décocher',
-              petit: true,
-              onPressed: actions.viderKits,
-            ),
-            AppBouton(
-              'Valider (${choisis.length})',
-              petit: true,
-              variante: VarianteBouton.plein,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-          ],
-        ),
       ],
     );
   }

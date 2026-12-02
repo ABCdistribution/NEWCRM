@@ -32,6 +32,8 @@ class FeuilleBase extends StatelessWidget {
     super.key,
     this.titre,
     this.titreDroite,
+    this.entete,
+    this.pied,
     required this.children,
   });
 
@@ -40,6 +42,12 @@ class FeuilleBase extends StatelessWidget {
 
   /// Élément à droite du titre (pastille de compteur…).
   final Widget? titreDroite;
+
+  /// Sous le titre, toujours visible (champ de recherche) : le reste défile dessous.
+  final Widget? entete;
+
+  /// En bas de la feuille, toujours visible (boutons) : le reste défile au-dessus.
+  final Widget? pied;
   final List<Widget> children;
 
   /// Marge basse du titre (`.feuille h3{margin:0 0 10px}`), fusionnée avec la marge haute du premier élément quand
@@ -54,9 +62,72 @@ class FeuilleBase extends StatelessWidget {
     return haute >= 10 ? 0 : 10 - haute;
   }
 
+  /// Variante à zones fixes : poignée, titre et `entete` en haut, `pied` en bas, `children` défilent entre les deux.
+  Widget _avecZonesFixes(MediaQueryData mq) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: mq.size.height * 0.92),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.fromLTRB(
+          16,
+          10,
+          16,
+          12 + mq.viewInsets.bottom + mq.padding.bottom,
+        ),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD1D5DB),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            if (titre != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Row(
+                  children: [
+                    Flexible(child: Text(titre!, style: AppText.titreFeuille)),
+                    if (titreDroite != null) ...[
+                      const SizedBox(width: 8),
+                      titreDroite!,
+                    ],
+                  ],
+                ),
+              ),
+            if (entete != null)
+              Padding(padding: const EdgeInsets.only(bottom: 6), child: entete),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: children,
+                ),
+              ),
+            ),
+            ?pied,
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
+    if (entete != null || pied != null) return _avecZonesFixes(mq);
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: mq.size.height * 0.92),
       child: Container(

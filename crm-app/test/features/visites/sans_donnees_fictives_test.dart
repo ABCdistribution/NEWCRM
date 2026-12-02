@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:crm_app/core/auth/session.dart';
 import 'package:crm_app/core/auth/utilisateur.dart';
 import 'package:crm_app/core/data/data.dart';
@@ -77,7 +78,7 @@ void main() {
       definirCatalogueServeur([_article('a2', '900', 'Shampooing')]);
       await pumpEcran(
         tester,
-        const KitsSheet(visiteId: 'v1'),
+        const Material(child: KitsSheet(visiteId: 'v1')),
         overrides: <Override>[
           sessionProvider.overrideWith(() => SessionNotifier(_moi)),
         ],
@@ -94,7 +95,7 @@ void main() {
       ]);
       await pumpEcran(
         tester,
-        const KitsSheet(visiteId: 'v1'),
+        const Material(child: KitsSheet(visiteId: 'v1')),
         overrides: <Override>[
           sessionProvider.overrideWith(() => SessionNotifier(_moi)),
         ],

@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:crm_app/core/models/models.dart';
 import 'package:crm_app/core/nav/nav.dart';
 import 'package:crm_app/core/ui/ui.dart';
@@ -98,6 +99,54 @@ void main() {
       await tester.tap(find.textContaining('FP-KIT 0,66M GB'));
       await tester.pumpAndSettle();
       expect(d0(tester).kits.last, 'KIT91267');
+    });
+
+    testWidgets('la recherche filtre par nom, marque ou référence', (
+      tester,
+    ) async {
+      await lancerApp(tester, Role.promoteur);
+      AppRoutes.kitsDuRayon(contexteCoquille(tester), 'd0');
+      await tester.pumpAndSettle();
+      expect(find.byType(CaseCoche), findsNWidgets(4));
+
+      await tester.enterText(find.byType(TextFormField), 'racines');
+      await tester.pumpAndSettle();
+      expect(find.byType(CaseCoche), findsNWidgets(1));
+      expect(find.textContaining('Kit racines brun'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'kit91265');
+      await tester.pumpAndSettle();
+      expect(find.byType(CaseCoche), findsNWidgets(1));
+      expect(find.textContaining('HP-KIT 0,50M GH'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'jean louis');
+      await tester.pumpAndSettle();
+      expect(find.byType(CaseCoche), findsNWidgets(1));
+
+      await tester.enterText(find.byType(TextFormField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.byType(CaseCoche), findsNothing);
+      expect(find.text('Aucun kit trouvé'), findsOneWidget);
+      // Les boutons restent visibles quand la liste est vide.
+      expect(find.text('Tout décocher'), findsOneWidget);
+      expect(find.text('Valider (2)'), findsOneWidget);
+    });
+
+    testWidgets('« Valider » reste visible quand la liste défile', (
+      tester,
+    ) async {
+      await lancerApp(tester, Role.promoteur);
+      AppRoutes.kitsDuRayon(contexteCoquille(tester), 'd0');
+      await tester.pumpAndSettle();
+      final ecran = tester.view.physicalSize / tester.view.devicePixelRatio;
+      final valider = tester.getRect(find.text('Valider (2)'));
+      expect(valider.bottom, lessThanOrEqualTo(ecran.height));
+      await tester.drag(
+        find.byType(SingleChildScrollView).last,
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Valider (2)')), valider);
     });
   });
 
