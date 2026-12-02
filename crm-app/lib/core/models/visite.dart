@@ -48,6 +48,16 @@ enum EtapeDph {
   bool get estPhoto =>
       this == arrivee || this == rayonArrivee || this == rayonFin;
 
+  /// Nombre maximal de photos de l'étape : une seule (une reprise remplace l'ancienne), jusqu'à 10 pour le rayon.
+  int get maxPhotos => this == rayonArrivee || this == rayonFin ? 10 : 1;
+
+  /// L'étape accepte plusieurs photos (celles du rayon).
+  bool get plusieursPhotos => maxPhotos > 1;
+
+  /// Étape portant cette clé, ou null.
+  static EtapeDph? depuisCle(String cle) =>
+      values.where((e) => e.cle == cle).firstOrNull;
+
   /// Étapes du parcours commercial « Précédent / Suivant » (toutes sauf le début et la vérification PEM).
   static List<EtapeDph> get parcours => [
     for (final e in values)

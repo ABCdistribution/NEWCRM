@@ -35,6 +35,40 @@ void main() {
     return c;
   }
 
+  group("photos du rayon : jusqu'à 10", () {
+    test("elles s'ajoutent, la 11e est refusée", () async {
+      final c = conteneur();
+      final n = c.read(photosVisiteProvider('v1').notifier);
+      for (var i = 1; i <= 10; i++) {
+        expect(await n.enregistrer('rayonArrivee', [i]), isTrue);
+      }
+      expect(n.nombre('rayonArrivee'), 10);
+      expect(await n.enregistrer('rayonArrivee', [11]), isFalse);
+      expect(await base.photosDeVisite('v1'), hasLength(10));
+      // Les autres étapes restent à une photo.
+      expect(await n.enregistrer('arrivee', [1]), isTrue);
+      expect(await n.enregistrer('arrivee', [2]), isTrue);
+      expect(n.nombre('arrivee'), 1);
+    });
+
+    test(
+      'supprimer une photo libère une place sans toucher aux autres',
+      () async {
+        final c = conteneur();
+        final n = c.read(photosVisiteProvider('v1').notifier);
+        for (var i = 1; i <= 3; i++) {
+          await n.enregistrer('rayonFin', [i]);
+        }
+        final deuxieme = c.read(photosVisiteProvider('v1'))[1];
+        await n.supprimerPhoto(deuxieme.id);
+        expect(c.read(photosVisiteProvider('v1')).map((p) => p.octets.first), [
+          1,
+          3,
+        ]);
+      },
+    );
+  });
+
   group('une seule photo par étape', () {
     test('reprendre remplace l\'ancienne photo de l\'étape', () async {
       final c = conteneur();

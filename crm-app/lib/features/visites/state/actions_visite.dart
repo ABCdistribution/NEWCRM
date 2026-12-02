@@ -15,10 +15,12 @@ class ActionsVisite {
   Map<EtapeDph, String> _horodater(Visite v, EtapeDph e) =>
       v.etapeFaite(e) ? v.chrono : {...v.chrono, e: prochainHorodatage(v)};
 
-  /// L'étape photo porte une photo (une seule : une reprise remplace l'ancienne, le compteur reste à 1) ; la première
+  /// L'étape photo porte `nombre` photos (une seule en général : une reprise remplace l'ancienne ; jusqu'à 10 pour le
+  /// rayon) ; la première
   /// horodate l'étape (`v-etape`).
-  void ajouterPhoto(EtapeDph e) => _maj(
-    (v) => v.copyWith(photos: {...v.photos, e: 1}, chrono: _horodater(v, e)),
+  void ajouterPhoto(EtapeDph e, {int nombre = 1}) => _maj(
+    (v) =>
+        v.copyWith(photos: {...v.photos, e: nombre}, chrono: _horodater(v, e)),
   );
 
   /// Plus de photo à l'étape (la photo supprimée de l'appareil) : l'étape redevient bloquante.

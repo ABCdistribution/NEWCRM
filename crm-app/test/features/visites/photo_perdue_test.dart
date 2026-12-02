@@ -90,15 +90,39 @@ void main() {
     test('ne remplace que la photo de l\'étape mémorisée', () async {
       await base.ajouterPhotoVisite('v1', 'arrivee', [1]);
       await base.ajouterPhotoVisite('v1', 'rayonFin', [2]);
-      await base.memoriserPhotoEnCours('v1', 'rayonFin');
+      await base.memoriserPhotoEnCours('v1', 'arrivee');
       await recuperation(
         _Captureur(perdue: [9]),
       ).recuperer(visiteExiste: (_) => true);
       final lignes = await base.photosDeVisite('v1');
       expect(lignes.map((p) => '${p.etape}:${p.octets.toList()}').toSet(), {
-        'arrivee:[1]',
-        'rayonFin:[9]',
+        'arrivee:[9]',
+        'rayonFin:[2]',
       });
+    });
+
+    test("photo du rayon : s'ajoute aux autres, 10 au plus", () async {
+      await base.ajouterPhotoVisite('v1', 'rayonFin', [2]);
+      await base.memoriserPhotoEnCours('v1', 'rayonFin');
+      final r = await recuperation(
+        _Captureur(perdue: [9]),
+      ).recuperer(visiteExiste: (_) => true);
+      expect(r?.nombre, 2);
+      expect((await base.photosDeVisite('v1')).map((p) => p.octets.toList()), [
+        [2],
+        [9],
+      ]);
+
+      for (var i = 3; i <= 10; i++) {
+        await base.ajouterPhotoVisite('v1', 'rayonFin', [i]);
+      }
+      await base.memoriserPhotoEnCours('v1', 'rayonFin');
+      final pleine = await recuperation(
+        _Captureur(perdue: [99]),
+      ).recuperer(visiteExiste: (_) => true);
+      expect(pleine?.message, contains('non rattachée'));
+      expect(await base.photosDeVisite('v1'), hasLength(10));
+      expect(await base.photoEnCours(), isNull);
     });
 
     test(

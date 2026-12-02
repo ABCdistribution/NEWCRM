@@ -137,7 +137,7 @@ class _ParcoursVisiteState extends ConsumerState<_ParcoursVisite> {
       AppToast.show(context, photo.message ?? '');
       return;
     }
-    ActionsVisite(crm, visiteId).ajouterPhoto(etape);
+    ActionsVisite(crm, visiteId).ajouterPhoto(etape, nombre: photo.nombre);
     if (visiteId == widget.visite.id) {
       if (_etapes.contains(etape)) setState(() => _etape = etape);
     } else {

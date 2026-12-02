@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/data/referentiels_visite.dart';
+import '../../core/db/app_database.dart' show PhotoVisiteLocale;
 import '../../core/models/models.dart';
 import '../../core/nav/nav.dart';
 import '../../core/state/state.dart';
@@ -51,8 +52,8 @@ class CorpsEtape extends ConsumerWidget {
 
 // ---- Photos ------------------------------------------------------------------
 
-/// Photo d'une étape (une seule) : miniature, « Prendre une photo » puis « Reprendre la photo » (remplace l'ancienne,
-/// appareil photo du téléphone), suppression.
+/// Photos d'une étape : « Prendre une photo », miniatures, suppression. Une seule photo par étape (« Reprendre la
+/// photo » remplace l'ancienne) ; jusqu'à 10 pour les photos du rayon (« Ajouter une photo »).
 class PhotosEtape extends ConsumerStatefulWidget {
   const PhotosEtape({super.key, required this.visite, required this.etape});
 
@@ -69,27 +70,36 @@ class _PhotosEtapeState extends ConsumerState<PhotosEtape> {
   ActionsVisite get _actions =>
       ActionsVisite(ref.read(crmProvider.notifier), widget.visite.id);
 
+  PhotosVisiteNotifier get _photos =>
+      ref.read(photosVisiteProvider(widget.visite.id).notifier);
+
   Future<void> _enregistrer(List<int> octets) async {
-    final ok = await ref
-        .read(photosVisiteProvider(widget.visite.id).notifier)
-        .remplacer(widget.etape.cle, octets);
+    final ok = await _photos.enregistrer(widget.etape.cle, octets);
     if (!mounted) return;
     if (!ok) {
-      AppToast.show(context, 'Photo non enregistrée : base locale absente.');
+      AppToast.show(
+        context,
+        _photos.nombre(widget.etape.cle) >= widget.etape.maxPhotos
+            ? '${widget.etape.maxPhotos} photos au maximum.'
+            : 'Photo non enregistrée : base locale absente.',
+      );
       return;
     }
-    _actions.ajouterPhoto(widget.etape);
+    _actions.ajouterPhoto(
+      widget.etape,
+      nombre: _photos.nombre(widget.etape.cle),
+    );
   }
 
   Future<void> _prendre() async {
     if (_occupe) return;
     setState(() => _occupe = true);
-    final photos = ref.read(photosVisiteProvider(widget.visite.id).notifier);
+    final photos = _photos;
     // L'étape est mémorisée avant l'appareil photo : si Android ferme l'application, la photo retrouvée y sera
     // rattachée (voir `RecuperationPhoto`).
     await photos.memoriserPriseEnCours(widget.etape.cle);
     try {
-      // Prise annulée ou en échec : l'ancienne photo est conservée (rien n'est touché avant d'avoir la nouvelle).
+      // Prise annulée ou en échec : les photos déjà prises sont conservées (rien n'est touché avant d'avoir la nouvelle).
       final octets = await ref.read(captureurPhotoProvider).prendre();
       if (octets != null) await _enregistrer(octets);
     } catch (_) {
@@ -102,34 +112,49 @@ class _PhotosEtapeState extends ConsumerState<PhotosEtape> {
     }
   }
 
-  Future<void> _supprimer() async {
-    await ref
-        .read(photosVisiteProvider(widget.visite.id).notifier)
-        .supprimer(widget.etape.cle);
-    if (mounted) _actions.retirerPhoto(widget.etape);
+  Future<void> _supprimer(PhotoVisiteLocale p) async {
+    final photos = _photos;
+    await photos.supprimerPhoto(p.id);
+    if (!mounted) return;
+    final reste = photos.nombre(widget.etape.cle);
+    if (reste == 0) {
+      _actions.retirerPhoto(widget.etape);
+    } else {
+      _actions.ajouterPhoto(widget.etape, nombre: reste);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    // Une étape ne porte qu'une photo : la plus récente.
-    final photo = ref
+    final etape = widget.etape;
+    // Une étape à photo unique ne montre que la plus récente.
+    final toutes = ref
         .watch(photosVisiteProvider(widget.visite.id))
-        .where((p) => p.etape == widget.etape.cle)
-        .lastOrNull;
+        .where((p) => p.etape == etape.cle)
+        .toList();
+    final photos = etape.plusieursPhotos
+        ? toutes
+        : toutes.reversed.take(1).toList();
+    final pleine = photos.length >= etape.maxPhotos;
+    final libelle = _occupe
+        ? 'Ouverture…'
+        : photos.isEmpty
+        ? '📷 Prendre une photo'
+        : !etape.plusieursPhotos
+        ? '📷 Reprendre la photo'
+        : pleine
+        ? '${photos.length}/${etape.maxPhotos} photos'
+        : '📷 Ajouter une photo (${photos.length}/${etape.maxPhotos})';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AppBouton(
-          _occupe
-              ? 'Ouverture…'
-              : photo == null
-              ? '📷 Prendre une photo'
-              : '📷 Reprendre la photo',
+          libelle,
           variante: VarianteBouton.plein,
-          onPressed: _prendre,
+          onPressed: pleine && etape.plusieursPhotos ? null : _prendre,
         ),
         const SizedBox(height: 12),
-        if (photo == null)
+        if (photos.isEmpty)
           const Vide('Aucune photo pour cette étape.')
         else
           GridView.count(
@@ -139,7 +164,12 @@ class _PhotosEtapeState extends ConsumerState<PhotosEtape> {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             children: [
-              _Miniature(octets: photo.octets, onSupprimer: _supprimer),
+              for (final p in photos)
+                _Miniature(
+                  key: ValueKey(p.id),
+                  octets: p.octets,
+                  onSupprimer: () => _supprimer(p),
+                ),
             ],
           ),
       ],
@@ -148,7 +178,11 @@ class _PhotosEtapeState extends ConsumerState<PhotosEtape> {
 }
 
 class _Miniature extends StatelessWidget {
-  const _Miniature({required this.octets, required this.onSupprimer});
+  const _Miniature({
+    super.key,
+    required this.octets,
+    required this.onSupprimer,
+  });
 
   final List<int> octets;
   final VoidCallback onSupprimer;

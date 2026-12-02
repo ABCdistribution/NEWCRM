@@ -78,6 +78,33 @@ class PhotosVisiteNotifier extends Notifier<List<PhotoVisiteLocale>> {
     return true;
   }
 
+  /// Enregistre une photo de l'étape : elle remplace l'ancienne pour une étape à photo unique, elle s'ajoute aux autres
+  /// (10 au plus) pour le rayon. Faux si la base n'est pas disponible ou si l'étape est pleine.
+  Future<bool> enregistrer(String etape, List<int> octets) async {
+    final base = _base;
+    if (base == null) return false;
+    final max = EtapeDph.depuisCle(etape)?.maxPhotos ?? 1;
+    if (max <= 1) return remplacer(etape, octets);
+    final deja = (await base.photosDeVisite(
+      visiteId,
+    )).where((p) => p.etape == etape).length;
+    if (deja >= max) return false;
+    await base.ajouterPhotoVisite(visiteId, etape, octets);
+    await _charger();
+    return true;
+  }
+
+  /// Nombre de photos de l'étape en base.
+  int nombre(String etape) => state.where((p) => p.etape == etape).length;
+
+  /// Supprime une photo.
+  Future<void> supprimerPhoto(int id) async {
+    final base = _base;
+    if (base == null) return;
+    await base.supprimerPhotoVisite(id);
+    await _charger();
+  }
+
   /// Mémorise, avant d'ouvrir l'appareil photo, l'étape de la photo qui va être prise.
   Future<void> memoriserPriseEnCours(String etape) async {
     try {
@@ -110,17 +137,24 @@ final photosVisiteProvider =
 
 /// Issue de la récupération d'une photo retrouvée après la fermeture d'Android.
 class PhotoRecuperee {
-  const PhotoRecuperee.rattachee(String this.visiteId, EtapeDph this.etape)
-    : message = null;
+  const PhotoRecuperee.rattachee(
+    String this.visiteId,
+    EtapeDph this.etape, {
+    this.nombre = 1,
+  }) : message = null;
 
   /// Photo retrouvée mais rattachée à aucune étape : `message` est à montrer à l'utilisateur.
   const PhotoRecuperee.perdue(String this.message)
     : visiteId = null,
-      etape = null;
+      etape = null,
+      nombre = 0;
 
   final String? visiteId;
   final EtapeDph? etape;
   final String? message;
+
+  /// Nombre de photos de l'étape après le rattachement.
+  final int nombre;
 }
 
 /// Récupère la photo prise juste avant qu'Android ferme l'application et la rattache à l'étape mémorisée avant
@@ -167,16 +201,30 @@ class RecuperationPhoto {
         'Photo retrouvée, visite introuvable : non rattachée.',
       );
     }
-    final ok = await _ref
-        .read(photosVisiteProvider(intention.visiteId).notifier)
-        .remplacer(etape.cle, octets);
+    final photos = _ref.read(photosVisiteProvider(intention.visiteId).notifier);
+    if (etape.plusieursPhotos) {
+      final deja = (await base?.photosDeVisite(intention.visiteId) ?? const [])
+          .where((p) => p.etape == etape.cle)
+          .length;
+      if (deja >= etape.maxPhotos) {
+        await _effacer(base);
+        return PhotoRecuperee.perdue(
+          'Photo retrouvée non rattachée : ${etape.maxPhotos} photos déjà prises.',
+        );
+      }
+    }
+    final ok = await photos.enregistrer(etape.cle, octets);
     if (!ok) {
       return const PhotoRecuperee.perdue(
         'Photo retrouvée non enregistrée : base locale absente.',
       );
     }
     await _effacer(base);
-    return PhotoRecuperee.rattachee(intention.visiteId, etape);
+    return PhotoRecuperee.rattachee(
+      intention.visiteId,
+      etape,
+      nombre: photos.nombre(etape.cle),
+    );
   }
 
   Future<void> _effacer(AppDatabase? base) async {

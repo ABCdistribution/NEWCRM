@@ -232,7 +232,8 @@ void main() {
         expect(visite(tester, id).photos[EtapeDph.rayonArrivee], 1);
         expect(visite(tester, id).photos[EtapeDph.arrivee], isNot(1));
         // L'écran affiche l'étape de la photo récupérée.
-        expect(find.text('📷 Reprendre la photo'), findsOneWidget);
+        // Le rayon accepte plusieurs photos : le bouton les ajoute.
+        expect(find.text('📷 Ajouter une photo (1/10)'), findsOneWidget);
         expect(find.text(EtapeDph.rayonArrivee.libelle), findsWidgets);
       },
     );
