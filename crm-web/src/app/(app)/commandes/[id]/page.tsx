@@ -3,10 +3,8 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, Store, ShoppingCart, Smartphone, Truck } from 'lucide-react';
 import { getCommande } from '@/lib/api';
 import { ROLES_COMMANDES_VISITES, requireRole } from '@/lib/roles';
-import { ROLES_LIVRAISON } from '@/lib/commande-roles';
 import { ClassBadge } from '@/components/class-badge';
 import { LivraisonBadge } from '@/components/livraison-badge';
-import { LivraisonEditor } from '@/components/livraison-editor';
 import { LivraisonLogistique } from '@/components/livraison-logistique';
 import { groupeLivraison, jourMoisAnnee } from '@/lib/livraison-logistique';
 
@@ -15,7 +13,6 @@ export const metadata = { title: 'Commande' };
 const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 2 });
 const QTE = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-const DATE_COURT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
 export default async function CommandeDetail({ params }: { params: Promise<{ id: string }> }) {
   const acces = await requireRole(ROLES_COMMANDES_VISITES);
@@ -24,8 +21,6 @@ export default async function CommandeDetail({ params }: { params: Promise<{ id:
   // getCommande valide l'UUID (idSur → 404). Le périmètre est tranché par l'API.
   const commande = await getCommande(id);
   if (!commande) notFound();
-  // L'ADV (et direction/admin) tient le suivi de livraison à jour ; l'API reste juge.
-  const peutEditerLivraison = ROLES_LIVRAISON.includes(acces.me.role);
   const ordres = commande.livraisons ?? [];
   const autres = Math.max(0, (commande.livraisonsTotal ?? ordres.length) - ordres.length);
 
@@ -118,6 +113,7 @@ export default async function CommandeDetail({ params }: { params: Promise<{ id:
               <LivraisonBadge statut={commande.statutLivraison} />
             )}
           </h2>
+          {ordres.length > 0 ? (
           <div className="flex flex-col gap-4 px-5 py-4">
             {ordres.length > 0 ? (
               <div className="overflow-x-auto">
@@ -160,37 +156,8 @@ export default async function CommandeDetail({ params }: { params: Promise<{ id:
                 {autres > 0 ? <p className="mt-2 text-xs text-neutral-500">+ {autres} autre{autres > 1 ? 's' : ''}</p> : null}
               </div>
             ) : null}
-            <div className="flex flex-wrap gap-x-8 gap-y-1.5 text-sm">
-              <span className="text-neutral-500">
-                Expédiée : <span className="font-medium text-neutral-800 dark:text-neutral-100">{commande.dateExpedition ? DATE_COURT.format(new Date(commande.dateExpedition)) : '—'}</span>
-              </span>
-              <span className="text-neutral-500">
-                Livrée : <span className="font-medium text-neutral-800 dark:text-neutral-100">{commande.dateLivraison ? DATE_COURT.format(new Date(commande.dateLivraison)) : '—'}</span>
-              </span>
-              {commande.transporteur ? (
-                <span className="text-neutral-500">
-                  Transporteur : <span className="font-medium text-neutral-800 dark:text-neutral-100">{commande.transporteur}</span>
-                </span>
-              ) : null}
-              {commande.noSuivi ? (
-                <span className="text-neutral-500">
-                  Suivi : <span className="font-mono text-xs font-medium text-neutral-800 dark:text-neutral-100">{commande.noSuivi}</span>
-                </span>
-              ) : null}
-            </div>
-            {commande.commentaireLivraison && !peutEditerLivraison ? (
-              <p className="text-sm text-neutral-500">{commande.commentaireLivraison}</p>
-            ) : null}
-            {peutEditerLivraison ? (
-              <LivraisonEditor
-                commandeId={commande.id}
-                statut={commande.statutLivraison}
-                transporteur={commande.transporteur}
-                noSuivi={commande.noSuivi}
-                commentaire={commande.commentaireLivraison}
-              />
-            ) : null}
           </div>
+          ) : null}
         </section>
       ) : null}
 
