@@ -72,12 +72,21 @@ services:
       ADMIN_USERNAMES: ${ADMIN_USERNAMES}
       # Répertoire des fichiers déposés par l'AS400 (vu depuis le conteneur).
       IMPORT_DIR: /imports
+      # Suivi logistique DeliveryFlow (lecture seule). Désactivé tant que LOGISTIQUE_API_ACTIVE n'est pas « true ».
+      LOGISTIQUE_API_URL: ${LOGISTIQUE_API_URL:-}
+      LOGISTIQUE_API_TOKEN: ${LOGISTIQUE_API_TOKEN:-}
+      LOGISTIQUE_API_ACTIVE: ${LOGISTIQUE_API_ACTIVE:-false}
+      LOGISTIQUE_FLUX: ${LOGISTIQUE_FLUX:-messaging}
+      # Le certificat d'abcflow est signé par l'autorité interne : son certificat racine (.pem) se dépose dans
+      # /var/www/certs/ca-interne.pem. Absent, Node l'ignore et la vérification TLS échoue (jamais désactivée).
+      NODE_EXTRA_CA_CERTS: /certs/ca-interne.pem
     ports:
       - "4000:4000"
     volumes:
       # Zone de dépôt AS400 : /var/www/imports/as400 sera le point de montage
       # (CIFS/NFS vers le serveur 192.168.10.3) ; /traites reçoit les fichiers importés.
       - /var/www/imports:/imports
+      - /var/www/certs:/certs:ro
 
 volumes:
   pgdata:
