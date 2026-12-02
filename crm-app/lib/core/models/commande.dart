@@ -21,6 +21,52 @@ class EvenementTransport {
   final String detail;
 }
 
+/// Suivi de livraison donné par la logistique (DeliveryFlow) pour une commande : résumé de ses ordres de livraison.
+class LivraisonLogistique {
+  const LivraisonLogistique({
+    required this.groupe,
+    this.transporteur,
+    this.datePrevue,
+    this.dateLivraison,
+    this.colisLivres,
+    this.colisTotal,
+    this.partielle = false,
+    this.perime = false,
+  });
+
+  /// DELIVERED, IN_TRANSIT, LATE, ANOMALY, DISPUTE, RETURNED, CANCELLED, NOT_SHIPPED ou UNKNOWN.
+  final String groupe;
+  final String? transporteur;
+  final DateTime? datePrevue;
+  final DateTime? dateLivraison;
+  final int? colisLivres;
+  final int? colisTotal;
+
+  /// Une partie seulement des ordres de livraison est au statut affiché.
+  final bool partielle;
+
+  /// Les données de la logistique sont en retard de mise à jour.
+  final bool perime;
+
+  bool get livree => groupe == 'DELIVERED';
+
+  /// Libellé français du groupe (« En transit · partielle »).
+  String get libelle {
+    final base = switch (groupe) {
+      'DELIVERED' => 'Livrée',
+      'IN_TRANSIT' => 'En transit',
+      'LATE' => 'En retard',
+      'ANOMALY' => 'Anomalie',
+      'DISPUTE' => 'Litige',
+      'RETURNED' => 'Retournée',
+      'CANCELLED' => 'Annulée',
+      'NOT_SHIPPED' => 'En préparation',
+      _ => 'En cours',
+    };
+    return partielle ? '$base · partielle' : base;
+  }
+}
+
 class Commande {
   const Commande({
     required this.id,
@@ -41,6 +87,7 @@ class Commande {
     this.pasAvant,
     this.motifPas,
     this.note,
+    this.logistique,
   });
 
   /// « CDE-2041 ».
@@ -78,6 +125,12 @@ class Commande {
   final String? pasAvant;
   final String? motifPas;
   final String? note;
+
+  /// Suivi de la logistique, quand le CRM le connaît (nul sinon : seul le statut saisi à la main existe).
+  final LivraisonLogistique? logistique;
+
+  /// Statut à afficher : celui de la logistique, sinon « Pas livrée » / « Livrée ».
+  String get libelleStatut => logistique?.libelle ?? statut.libelle;
 
   bool get estEdi => src == 'EDI';
 

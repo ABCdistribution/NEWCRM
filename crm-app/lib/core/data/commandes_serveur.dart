@@ -20,6 +20,26 @@ DateTime? _date(Object? v) =>
 String? _texte(Object? v) =>
     v is String && v.trim().isNotEmpty ? v.trim() : null;
 
+int? _entier(Object? v) => v is num ? v.toInt() : null;
+
+/// Suivi logistique (`livraison` d'une commande de l'API) ; null s'il manque ou n'a pas de groupe.
+LivraisonLogistique? livraisonLogistiqueDepuisJson(Object? v) {
+  if (v is! Map) return null;
+  final groupe = _texte(v['groupe']);
+  if (groupe == null) return null;
+  final fraicheur = v['fraicheur'];
+  return LivraisonLogistique(
+    groupe: groupe,
+    transporteur: _texte(v['transporteur']),
+    datePrevue: _date(v['datePrevue']),
+    dateLivraison: _date(v['dateLivraison']),
+    colisLivres: _entier(v['colisLivres']),
+    colisTotal: _entier(v['colisTotal']),
+    partielle: v['partielle'] == true,
+    perime: fraicheur is Map && fraicheur['stale'] == true,
+  );
+}
+
 /// Commande de l'app à partir d'une commande de l'API (`GET /commandes`) ; null si elle est annulée ou sans numéro.
 ///
 /// L'API ne donne pas le nombre de colis : il reste à 0 et l'écran ne l'affiche pas.
@@ -30,9 +50,13 @@ Commande? commandeDepuisJson(Map<String, dynamic> j) {
   final clientId = client is Map ? client['id'] : null;
   final dateCmd = _date(j['dateCommande']);
   final expediee = _date(j['dateExpedition']);
-  final livraison = _date(j['dateLivraison']);
-  final livree = j['statutLivraison'] == 'LIVREE';
-  final transporteur = _texte(j['transporteur']);
+  // La logistique (DeliveryFlow) fait foi quand elle connaît la commande ; sinon le suivi saisi à la main.
+  final log = livraisonLogistiqueDepuisJson(j['livraison']);
+  final livraison = log != null
+      ? (log.dateLivraison ?? log.datePrevue)
+      : _date(j['dateLivraison']);
+  final livree = log != null ? log.livree : j['statutLivraison'] == 'LIVREE';
+  final transporteur = log?.transporteur ?? _texte(j['transporteur']);
   final auteur = j['auteur'];
   final total = (j['total'] as num?)?.toDouble() ?? 0;
   return Commande(
@@ -45,7 +69,7 @@ Commande? commandeDepuisJson(Map<String, dynamic> j) {
     eta: livraison == null
         ? 'à confirmer'
         : (livree ? 'livrée le ${_jourMois(livraison)}' : _jourMois(livraison)),
-    colis: 0,
+    colis: log?.colisTotal ?? 0,
     evenements: [
       if (dateCmd != null)
         EvenementTransport(
@@ -56,7 +80,11 @@ Commande? commandeDepuisJson(Map<String, dynamic> j) {
         EvenementTransport(
           'Expédiée',
           '${_jourMois(expediee)}${transporteur == null ? '' : ' · $transporteur'}',
-        ),
+        )
+      else if (log != null &&
+          log.groupe != 'NOT_SHIPPED' &&
+          log.groupe != 'CANCELLED')
+        EvenementTransport('Expédiée', transporteur ?? '—'),
       if (livree && livraison != null)
         EvenementTransport('Livrée', _jourMois(livraison)),
     ],
@@ -65,5 +93,6 @@ Commande? commandeDepuisJson(Map<String, dynamic> j) {
     suivi: _texte(j['noSuivi']),
     auteurId: auteur is Map ? _texte(auteur['id']) : null,
     auteurNom: auteur is Map ? _texte(auteur['displayName']) : null,
+    logistique: log,
   );
 }

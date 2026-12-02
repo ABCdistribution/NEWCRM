@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { NiveauClass, Prisma } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
+import { LogistiqueService } from '../logistique/logistique.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
 import { QueryClientsDto } from './dto/query-clients.dto';
@@ -55,7 +56,10 @@ type EnrichInput = {
 
 @Injectable()
 export class ClientsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly logistique: LogistiqueService,
+  ) {}
 
   async findAll(
     query: QueryClientsDto,
@@ -463,6 +467,9 @@ export class ClientsService {
       `,
     ]);
 
+    // Livraisons DeliveryFlow des commandes affichées : une seule requête.
+    const livraisons = await this.logistique.livraisonsParNumeros(commandes.map((c) => c.numero));
+
     // CA par mois sur 12 colonnes, pour N et N-1.
     const caN = Array<number>(12).fill(0);
     const caN1 = Array<number>(12).fill(0);
@@ -487,6 +494,7 @@ export class ClientsService {
         dateLivraison: c.dateLivraison,
         transporteur: c.transporteur,
         noSuivi: c.noSuivi,
+        livraison: livraisons.get(c.numero) ?? null,
       })),
       visites,
       ca: { anneeN, courbeN: caN, courbeN1: caN1 },

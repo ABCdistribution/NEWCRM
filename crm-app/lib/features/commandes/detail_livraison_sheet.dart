@@ -43,10 +43,7 @@ class DetailLivraisonSheet extends ConsumerWidget {
         // Sa marge basse (10 px) se fusionne avec celle de « SUIVI DU TRANSPORT » (14 px), comme en CSS.
         Row(
           children: [
-            Pastille(
-              c.statut.libelle,
-              variante: livree ? VariantePastille.vert : VariantePastille.jaune,
-            ),
+            PastilleLivraison(c),
             if (classeValide(m?.classe).isNotEmpty) ...[
               const SizedBox(width: 6),
               PastilleClasse(m?.classe),
@@ -80,6 +77,11 @@ class DetailLivraisonSheet extends ConsumerWidget {
         _LigneFeuille('Transporteur', c.transporteur ?? 'Pas encore attribué'),
         _LigneFeuille('N° de suivi', c.suivi ?? '—'),
         _LigneFeuille('Livraison', c.eta),
+        if (c.logistique?.colisTotal != null && c.logistique!.colisTotal! > 0)
+          _LigneFeuille(
+            'Colis',
+            '${c.logistique!.colisLivres ?? 0}/${c.logistique!.colisTotal} livrés',
+          ),
         if (c.pasAvant != null) ...[
           _LigneFeuille('Ne pas livrer avant', dateFr(c.pasAvant!)),
           if (c.motifPas != null && c.motifPas!.isNotEmpty)

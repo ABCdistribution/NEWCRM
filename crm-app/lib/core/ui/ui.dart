@@ -13,6 +13,7 @@ export 'feuilles.dart';
 export 'formulaires.dart';
 export 'lanceur_externe.dart';
 export 'liste_paginee.dart';
+export 'pastille_livraison.dart';
 export 'page_univers.dart';
 export 'progression.dart';
 export 'recherche.dart';

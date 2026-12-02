@@ -233,11 +233,16 @@ FicheClient ficheClientDepuisJson(
       });
       if (cmd != null) commandes.add(cmd);
       final numero = _texte(c['numero']);
-      if (numero != null &&
-          c['annulee'] != true &&
-          c['statutLivraison'] != 'LIVREE') {
+      final log = livraisonLogistiqueDepuisJson(c['livraison']);
+      final livree = log != null
+          ? log.livree
+          : c['statutLivraison'] == 'LIVREE';
+      if (numero != null && c['annulee'] != true && !livree) {
         livraisons.add(
-          LivraisonAttendue(numero: numero, prevue: _date(c['dateLivraison'])),
+          LivraisonAttendue(
+            numero: numero,
+            prevue: log != null ? log.datePrevue : _date(c['dateLivraison']),
+          ),
         );
       }
     }

@@ -8,6 +8,7 @@ import '../nav/app_routes.dart';
 import '../state/state.dart';
 import '../theme/theme.dart';
 import 'cartes.dart';
+import 'pastille_livraison.dart';
 import 'progression.dart';
 
 /// Carte de suivi de livraison d'une commande (`carteLivraison`), partagée par l'accueil et le lot commandes.
@@ -81,12 +82,7 @@ class CarteLivraison extends ConsumerWidget {
                   ],
                 ),
               ),
-              Pastille(
-                c.statut.libelle,
-                variante: c.statut == StatutLivraison.livree
-                    ? VariantePastille.vert
-                    : VariantePastille.jaune,
-              ),
+              PastilleLivraison(c),
             ],
           ),
           BarreLivraison(
