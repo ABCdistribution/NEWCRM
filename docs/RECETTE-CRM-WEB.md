@@ -51,7 +51,7 @@ Avant chaque série : se connecter, regarder le libellé sous le nom, en haut à
 
 ### 1.3 Précautions
 
-- **Base locale uniquement.** Les jeux de démonstration (`seed.cjs`, `seed-prospection.cjs`, base LOCALE seulement) ou une copie non productive suffisent. Ne jamais lancer d'import ni de seed contre la production, ne rien tester en production.
+- **Base locale uniquement.** Une copie non productive suffit. Ne jamais lancer d'import ni de seed contre la production, ne rien tester en production.
 - Des écrans **écrivent vraiment** : notes et contacts de clients, périodicité, planning de l'équipe, relances (une notification part chez le promoteur), prospects (étape, conversion en client), news, promos/PEM, administration (rôle, activation, secteur, synchro AD, synchro Minos). Les faire sur des données de test.
 - **Valider un rapport d'activité verrouille la semaine** (irréversible, boutons « Valider le rapport »). Le faire sur une semaine sans enjeu.
 - **Ne pas multiplier les mauvais mots de passe** : l'API ne limite pas encore les tentatives de connexion (BACKLOG 1.4), un verrouillage du compte AD est possible.

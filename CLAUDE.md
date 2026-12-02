@@ -6,7 +6,7 @@ Monorepo CRM : une API NestJS, une base Postgres (Prisma) et un front Next.js (`
 | Dossier | Rôle |
 |---|---|
 | `crm-api` | API NestJS 11 (port 4000), Swagger sur `/docs`. Auth LDAP/AD puis JWT. |
-| `packages/database` | Schéma Prisma 7 (`prisma/schema.prisma`, ~46 modèles), migrations, seed. Package `@crm/database`. |
+| `packages/database` | Schéma Prisma 7 (`prisma/schema.prisma`, ~46 modèles), migrations. Package `@crm/database`. |
 | `crm-web` | **Front unique** (Next 15, React 19, Tailwind 4, port 3001) : remplace `crm-promoteur` et `crm-helios`. Deux groupes de routes `(promoteurs)` / `(direction)`, thème bleu/violet posé par `data-espace` selon le rôle, une page = une URL (sans préfixe `/pilotage`), garde de rôle dans chaque page et chaque Server Action (`src/lib/roles.ts`, table `src/lib/routes.ts`). Fiche de recette : `docs/RECETTE-CRM-WEB.md`. |
 | `scripts/` | Imports AS400, copie de l'ancien CRM, diagnostic AD. |
 
@@ -17,7 +17,6 @@ Le front n'est **pas** dans le workspace pnpm (`pnpm-workspace.yaml` = `crm-api`
 ## Commandes
 - Installer : `pnpm install` à la racine (API + database), puis `pnpm install --ignore-workspace` dans `crm-web`.
 - Base locale : `docker compose up -d db`, puis `set -a; . crm-api/.env; set +a; pnpm --filter @crm/database exec prisma migrate deploy` et `pnpm --filter @crm/database run db:generate` (à refaire après un changement de schéma).
-- Données de démo (base LOCALE uniquement, les scripts refusent toute autre base), depuis `packages/database` : `node --env-file=../../crm-api/.env prisma/seed-dev-users.cjs` (comptes fictifs `[DÉMO]`), puis `prisma/seed.cjs` (clients, catalogue, commandes, visites…), puis `prisma/seed-prospection.cjs` (prospects et commandes du mois pour les graphiques de pilotage). Les trois sont ré-exécutables.
 - API : `cd crm-api && pnpm start:dev`. Front : `pnpm dev` dans `crm-web` (port 3001).
 - Typage : `npx tsc --noEmit` dans `crm-web` et dans `crm-api` (passe aujourd'hui). Build : `pnpm build` dans `crm-web` (ne pas builder pendant qu'un `pnpm dev` ou un autre build tourne dans le même dossier : ils partagent `.next`).
 - Tests : `pnpm test` dans `crm-web` (Vitest, ~720 tests sur chemins sûrs, rôles, table des routes, redirections, validation d'ids, gardes des pages). Aucun test dans `crm-api`. Lint : **non configuré** (`next lint` est cassé).

@@ -13,7 +13,6 @@
   "scripts": {
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:seed": "node prisma/seed.cjs",
     "db:studio": "prisma studio"
   },
   "dependencies": {
