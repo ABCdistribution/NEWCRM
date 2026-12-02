@@ -5,7 +5,7 @@
 # - Table `user` : colonnes token / token_expires non lisibles par crm_ro -> structure complète,
 #   données copiées sans ces deux colonnes (elles restent NULL).
 # Exclue : la table de sauvegarde `TABLE 129_sauvegarde_20261016` (inutile en staging).
-# Planifié chaque jour à 19h (cron de admininfo) ; un verrou empêche deux copies simultanées.
+# Planifié chaque jour à 19h (cron de admininfo), suivi de migrate-commandes-staging.sh ; un verrou empêche deux copies simultanées.
 # Usage : ./scripts/copy-old-crm-to-staging.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -43,3 +43,6 @@ dst mysql --local-infile=1 "$DST_DB" -e "LOAD DATA LOCAL INFILE \"/tmp/user.tsv\
 
 echo "== terminé"
 '
+
+echo "== commandes vers Postgres de staging"
+./scripts/migrate-commandes-staging.sh || echo "migration des commandes en échec (la copie MySQL est faite)"
