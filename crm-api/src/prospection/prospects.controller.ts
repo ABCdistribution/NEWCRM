@@ -21,6 +21,8 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ProspectsService } from './prospects.service';
 import { CreateContactDto, UpdateContactDto } from '../clients/dto/contact.dto';
 import {
+  AddPieceJointeProspectDto,
+  DnConcurrenceDto,
   CreateAppelDto,
   CreateEmailDto,
   CreateNoteProspectDto,
@@ -111,10 +113,11 @@ export class ProspectsController {
   addPieceJointe(
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() fichier: { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    @Body() dto: AddPieceJointeProspectDto,
     @CurrentUser() user: User,
   ) {
     if (!fichier) throw new BadRequestException('Aucun fichier reçu (champ « fichier »).');
-    return this.prospects.addPieceJointe(user, id, fichier);
+    return this.prospects.addPieceJointe(user, id, fichier, dto.idApk);
   }
 
   @Get(':id/pieces-jointes/:pjId')
@@ -182,6 +185,19 @@ export class ProspectsController {
     @CurrentUser() user: User,
   ) {
     return this.prospects.addNote(user, id, dto.remarque, dto.idApk);
+  }
+
+  @Post(':id/dn')
+  @Roles(Role.CHEF_SECTEUR, Role.DIRECTEUR_REGIONAL, Role.DIRECTION, Role.ADMIN)
+  @ApiOperation({
+    summary: 'Enregistre la DN concurrence du prospect (app mobile) — 404 hors périmètre, rejeu sans effet de bord',
+  })
+  setDnConcurrence(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DnConcurrenceDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.prospects.setDnConcurrence(user, id, dto.dnConcurrence);
   }
 
   @Post(':id/appels')

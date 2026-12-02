@@ -1,7 +1,11 @@
 import '../../core/auth/session.dart';
+import '../../core/data/detail_prospect.dart';
 import '../../core/envoi/corps_activite.dart';
+import '../../core/envoi/corps_visite.dart' show estUuid;
+import '../../core/envoi/envoi_provider.dart';
 import '../../core/envoi/journal_contact.dart';
 import '../../core/sync/detail_prospect_provider.dart';
+import '../../core/sync/photos_visite_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -158,6 +162,11 @@ class _FicheProspectScreenState extends ConsumerState<FicheProspectScreen> {
       ),
       enfants: [
         _CarteEtape(prospect: p, noms: _noms),
+        // Relevés de terrain : seulement sur un prospect du CRM, pour les rôles qui écrivent sur la fiche.
+        if (DemoTemps.reel && estUuid(id) && peutNoter) ...[
+          const SizedBox(height: 10),
+          _CarteTerrain(prospectId: id, detail: detail),
+        ],
         const SizedBox(height: 16),
         Segment(
           libelles: const ['Timeline', 'Magasins'],
@@ -233,6 +242,94 @@ class _FicheProspectScreenState extends ConsumerState<FicheProspectScreen> {
         if (!(prochaine != null && e.titre == 'RDV de négociation prévu'))
           item(e.icone, e.couleur, e.titre, e.date, e.detail),
     ];
+  }
+}
+
+/// Carte « DN concurrence » du prospect : la valeur relevée (nombre de références, date, auteur), « Renseigner » ou
+/// « Modifier », et « Photo » qui ouvre l'appareil photo (la photo part en pièce jointe du prospect par la file d'envoi).
+class _CarteTerrain extends ConsumerStatefulWidget {
+  const _CarteTerrain({required this.prospectId, required this.detail});
+
+  final String prospectId;
+  final DetailProspect? detail;
+
+  @override
+  ConsumerState<_CarteTerrain> createState() => _CarteTerrainState();
+}
+
+class _CarteTerrainState extends ConsumerState<_CarteTerrain> {
+  bool _occupe = false;
+
+  Future<void> _photo() async {
+    if (_occupe) return;
+    setState(() => _occupe = true);
+    try {
+      final octets = await ref.read(captureurPhotoProvider).prendre();
+      if (octets == null || !mounted) return;
+      final ok = await ref
+          .read(envoiProvider.notifier)
+          .enfilerPhotoProspect(widget.prospectId, octets);
+      if (!mounted) return;
+      AppToast.show(
+        context,
+        ok
+            ? 'Photo enregistrée. Envoi dès que le réseau le permet.'
+            : 'Photo non enregistrée : base locale absente.',
+      );
+    } catch (_) {
+      if (mounted) {
+        AppToast.show(context, "L'appareil photo n'est pas disponible.");
+      }
+    } finally {
+      if (mounted) setState(() => _occupe = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.detail;
+    final dn = d?.dnConcurrence;
+    final le = d?.dnConcurrenceLe;
+    final par = d?.dnConcurrencePar;
+    final detail = dn == null
+        ? 'Non renseignée'
+        : [
+            '$dn référence${dn > 1 ? 's' : ''}',
+            if (le != null) '${le.day} ${moisCourts[le.month - 1]}',
+            ?par,
+          ].join(' · ');
+    return AppCarte(
+      margeBas: 0,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('DN concurrence', style: AppText.t(16, w: FontWeight.w800)),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 10),
+            child: Text(detail, style: AppText.t(13, c: AppColors.muted)),
+          ),
+          Rangee(
+            children: [
+              AppBouton(
+                dn == null ? 'Renseigner' : 'Modifier',
+                petit: true,
+                onPressed: () => AppRoutes.dnProspect(
+                  context,
+                  widget.prospectId,
+                  dnActuelle: dn,
+                ),
+              ),
+              AppBouton(
+                _occupe ? 'Ouverture…' : '📷 Photo',
+                petit: true,
+                variante: VarianteBouton.plein,
+                onPressed: _photo,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 }
 

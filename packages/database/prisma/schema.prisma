@@ -207,6 +207,7 @@ model User {
   // Prospection
   prospectsAssignes      Prospect[]            @relation("ProspectsAssignes")
   prospectsCrees         Prospect[]            @relation("ProspectsCrees")
+  prospectsDnSaisis      Prospect[]            @relation("ProspectDnPar")
   opportunitesAssignees  Opportunite[]         @relation("OpportunitesAssignees")
   appelsProspects        ProspectAppel[]       @relation("AppelsProspect")
   emailsProspects        ProspectEmail[]       @relation("EmailsProspect")
@@ -1342,6 +1343,12 @@ model Prospect {
 
   idApk String? @unique // clé d'idempotence de la création offline (mobile)
 
+  // DN concurrence : nombre de références concurrentes relevé sur place (dernière saisie mobile).
+  dnConcurrence      Int?
+  dnConcurrenceLe    DateTime?
+  dnConcurrenceParId String?   @db.Uuid
+  dnConcurrencePar   User?     @relation("ProspectDnPar", fields: [dnConcurrenceParId], references: [id])
+
   // Satellites réutilisés du modèle client (contact/note : client OU prospect).
   contacts      ClientContact[]
   notes         ClientNote[]
@@ -1446,6 +1453,8 @@ model ProspectPieceJointe {
   mime    String
   taille  Int // octets
   donnees Bytes
+
+  idApk String? @unique // identifiant généré côté mobile — idempotence de la file d'envoi
 
   createdAt DateTime  @default(now())
   deletedAt DateTime?

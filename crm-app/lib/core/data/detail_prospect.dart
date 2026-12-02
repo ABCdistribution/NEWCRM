@@ -9,6 +9,9 @@ class DetailProspect {
     this.telephone,
     this.mail,
     this.adresse,
+    this.dnConcurrence,
+    this.dnConcurrenceLe,
+    this.dnConcurrencePar,
   });
 
   /// Premier contact de la fiche (nom, poste), nul s'il n'y en a pas.
@@ -23,6 +26,12 @@ class DetailProspect {
 
   /// Adresse postale complète de la fiche (rue, code postal, ville), nulle si elle manque.
   final String? adresse;
+
+  /// DN concurrence relevée sur le terrain (nombre de références), sa date et son auteur ; nulles tant qu'elle n'a pas
+  /// été saisie.
+  final int? dnConcurrence;
+  final DateTime? dnConcurrenceLe;
+  final String? dnConcurrencePar;
 }
 
 String? _texte(Object? v) =>
@@ -168,6 +177,11 @@ DetailProspect detailProspectDepuisJson(
     telephone: _texte(detail['telephone']) ?? telContact,
     mail: _texte(detail['email']) ?? mailContact,
     adresse: adresse.isEmpty ? null : adresse,
+    dnConcurrence: detail['dnConcurrence'] is num
+        ? (detail['dnConcurrence'] as num).toInt()
+        : null,
+    dnConcurrenceLe: _date(detail['dnConcurrenceLe']),
+    dnConcurrencePar: _auteur(detail['dnConcurrencePar']),
     timeline: [
       if (historique != null && historique['data'] is List)
         for (final l in (historique['data'] as List))

@@ -71,6 +71,22 @@ RequeteActivite requeteNote(
   );
 }
 
+/// Plus grande DN concurrence acceptée par l'API.
+const int maxDnConcurrence = 99999;
+
+/// `POST /prospects/:id/dn` : la DN concurrence relevée chez le prospect (nombre de références, 0 à
+/// [maxDnConcurrence]). Rejouer la même requête donne la même valeur.
+RequeteActivite requeteDnProspect(String id, int dn, {String? idApk}) {
+  final cle = idApk ?? genererIdApkUuid();
+  return RequeteActivite(
+    idApk: cle,
+    chemin: _chemin(CibleActivite.prospect, id, 'dn'),
+    corps: {'dnConcurrence': dn.clamp(0, maxDnConcurrence), 'idApk': cle},
+    cible: '${CibleActivite.prospect.prefixe}:$id',
+    libelle: 'DN concurrence prospect',
+  );
+}
+
 /// Résultat d'un appel (`resultat` de l'API, identique pour un client et un prospect).
 enum ResultatAppel {
   repondu('REPONDU', 'Répondu'),

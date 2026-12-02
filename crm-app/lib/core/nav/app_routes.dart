@@ -28,6 +28,7 @@ import '../../features/planning/rapport_detail_sheet.dart';
 import '../../features/prospects/changer_etape_sheet.dart';
 import '../../features/prospects/fiche_prospect_screen.dart';
 import '../../features/prospects/filtres_prospects_sheet.dart';
+import '../../features/prospects/dn_prospect_dialog.dart';
 import '../../features/prospects/note_prospect_dialog.dart';
 import '../../features/prospects/nouveau_prospect_screen.dart';
 import '../../features/prospects/passer_en_client_dialog.dart';
@@ -145,6 +146,13 @@ class AppRoutes {
   /// Dialogue « Nouvelle note » sur un prospect (`note`, depuis une fiche prospect).
   static Future<void> noteProspect(BuildContext context, String prospectId) =>
       ouvrirNoteProspect(context, prospectId);
+
+  /// Dialogue « DN concurrence » d'un prospect (valeur déjà enregistrée proposée à la modification).
+  static Future<void> dnProspect(
+    BuildContext context,
+    String prospectId, {
+    int? dnActuelle,
+  }) => ouvrirDnProspect(context, prospectId, dnActuelle: dnActuelle);
 
   /// Feuille de filtres des prospects du directeur (`pv-filtres`).
   static Future<void> filtresProspects(BuildContext context) =>

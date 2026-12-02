@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../models/models.dart';
 import 'app_database.dart';
 
 /// États d'une entrée de la file d'envoi.
@@ -25,6 +26,10 @@ abstract final class TypeEnvoi {
   /// Écriture rejouable sur une route du CRM (note, journal d'appel ou d'e-mail) : `payload` porte la méthode, le
   /// chemin, le corps et un libellé ; la clé est l'`idApk` du corps.
   static const ecriture = 'ecriture';
+
+  /// Photo prise sur la fiche d'un prospect : `POST /prospects/:id/pieces-jointes` (champ « fichier »). `payload`
+  /// porte le chemin et un libellé ; la clé est l'`idApk` de la photo.
+  static const photoProspect = 'photo_prospect';
 }
 
 /// Préfixe de l'identifiant de visite sous lequel les photos d'une visite en file sont rangées : elles ne se
@@ -59,13 +64,20 @@ extension EnvoisBase on AppDatabase {
       ),
     );
     if (photosDe != null) {
-      // Une photo par étape : la plus récente part ; les autres (brouillon ancien) restent sur le téléphone, rangées
-      // avec elle, et sont effacées à la purge de l'entrée.
-      final recentes = <String, PhotoVisiteLocale>{};
+      // Une photo par étape, les plus récentes jusqu'au maximum de l'étape (10 pour le rayon) : les autres (brouillon
+      // ancien) restent sur le téléphone, rangées avec elles, et sont effacées à la purge de l'entrée.
+      final parEtape = <String, List<PhotoVisiteLocale>>{};
       for (final p in await photosDeVisite(photosDe)) {
-        recentes[p.etape] = p;
+        (parEtape[p.etape] ??= []).add(p);
       }
-      for (final p in recentes.values.toList()..sort((a, b) => a.id - b.id)) {
+      final aEnvoyer = <PhotoVisiteLocale>[
+        for (final e in parEtape.entries)
+          ...e.value.skip(
+            (e.value.length - (EtapeDph.depuisCle(e.key)?.maxPhotos ?? 1))
+                .clamp(0, e.value.length),
+          ),
+      ]..sort((a, b) => a.id - b.id);
+      for (final p in aEnvoyer) {
         await into(envoisFichiers).insert(
           EnvoisFichiersCompanion.insert(
             envoiId: id,

@@ -13,6 +13,7 @@ import {
   Footprints,
   Sparkles,
   CheckCircle2,
+  Store,
 } from 'lucide-react';
 import { ENCADREMENT, requireRole } from '@/lib/roles';
 import { peutEcrireProspects } from '@/lib/prospect-roles';
@@ -37,6 +38,7 @@ import {
 import { ProspectCoordonnees } from '@/components/prospect-coordonnees';
 import { ProspectPiecesJointes } from '@/components/prospect-pieces-jointes';
 import { listPiecesJointes } from '@/lib/prospect-actions';
+import { dnConcurrenceAffichage } from '@/lib/prospect-fiche';
 
 export const metadata = { title: 'Fiche prospect — Direction commerciale' };
 
@@ -128,6 +130,7 @@ export default async function ProspectDetailPage({
   const id = idSur(idBrut);
   const [p, timeline, pieces] = await Promise.all([getProspect(id), getProspectTimeline(id), listPiecesJointes(id)]);
   if (!p) notFound();
+  const dn = dnConcurrenceAffichage(p);
 
   // Écriture (étape, coordonnées, conversion) : ADMIN, DR et CS seulement, comme l'API ; DIRECTION consulte.
   // Notes, appels, emails et pièces jointes restent ouverts à tout l'encadrement.
@@ -195,7 +198,7 @@ export default async function ProspectDetailPage({
       <ProspectEtapesStepper prospectId={p.id} statut={p.statut} lectureSeule={!peutEcrire} />
 
       {/* KPIs */}
-      <section className="grid grid-cols-2 gap-4">
+      <section className={`grid grid-cols-2 gap-4 ${dn ? 'lg:grid-cols-3' : ''}`}>
         <div className={`${card} p-5`}>
           <div className="flex items-center justify-between">
             <span className="text-sm text-neutral-500">Potentiel CA/an</span>
@@ -214,6 +217,20 @@ export default async function ProspectDetailPage({
             {p.probabilite != null ? `${p.probabilite}%` : '—'}
           </p>
         </div>
+        {dn ? (
+          <div className={`${card} col-span-2 p-5 lg:col-span-1`}>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-neutral-500">DN concurrence</span>
+              <Store size={17} className="text-brand/70" aria-hidden />
+            </div>
+            <p className="mt-2 text-2xl font-bold text-brand dark:text-accent">{dn.valeur}</p>
+            {dn.date || dn.par ? (
+              <p className="mt-1 text-xs text-neutral-400">
+                {[dn.date, dn.par ? `par ${dn.par}` : ''].filter(Boolean).join(' · ')}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">

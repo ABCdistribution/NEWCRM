@@ -9,6 +9,7 @@ import '../auth/session.dart';
 import '../db/app_database.dart';
 import '../db/base_provider.dart';
 import '../db/envois_base.dart';
+import '../logic/id_apk.dart';
 import '../models/models.dart';
 import '../nav/nav.dart';
 import '../state/state.dart';
@@ -213,6 +214,28 @@ class EnvoiNotifier extends Notifier<EtatFileEnvoi> {
       corps: r.corps,
       cible: r.cible,
       libelle: r.libelle,
+    );
+    await _actualiser();
+    unawaited(declencher());
+    return true;
+  }
+
+  /// Range une photo prise sur la fiche d'un prospect : elle est gardée dans la base du téléphone, puis envoyée en pièce
+  /// jointe du prospect (`POST /prospects/:id/pieces-jointes`, idempotent par `idApk`). Renvoie faux si la file n'est
+  /// pas utilisable (démonstration, pas de base) : rien n'est gardé.
+  Future<bool> enfilerPhotoProspect(String prospectId, List<int> octets) async {
+    final base = _base;
+    final utilisateur = _utilisateur;
+    if (base == null || utilisateur == null) return false;
+    // Un identifiant local propre à cette photo : la file range une seule photo avec son entrée.
+    final idApk = genererIdApkUuid();
+    final photoLocale = 'prospect-photo:$idApk';
+    await base.ajouterPhotoVisite(photoLocale, 'prospect', octets);
+    await _file(base).enfilerPhotoProspect(
+      utilisateurId: utilisateur,
+      idApk: idApk,
+      prospectId: prospectId,
+      photoLocaleId: photoLocale,
     );
     await _actualiser();
     unawaited(declencher());

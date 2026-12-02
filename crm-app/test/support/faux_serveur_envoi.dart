@@ -239,6 +239,12 @@ class FauxServeurEnvoi implements ApiLecture, ApiEcriture, ApiFichiers {
   /// Notes, appels et e-mails reçus (`POST /clients|prospects/:id/notes|appels|emails`), par `idApk`.
   final Map<String, Map<String, Object?>> activites = {};
 
+  /// DN concurrence reçues, par prospect (`POST /prospects/:id/dn`).
+  final Map<String, int> dnProspects = {};
+
+  /// Photos de prospect reçues (`POST /prospects/:id/pieces-jointes`), par `idApk`.
+  final Map<String, Map<String, Object?>> photosProspects = {};
+
   /// Vrai : tout appel échoue comme une coupure réseau.
   bool horsLigne = false;
 
@@ -364,6 +370,16 @@ class FauxServeurEnvoi implements ApiLecture, ApiEcriture, ApiFichiers {
       activites[idApk ?? id] = {'id': id, 'chemin': chemin, 'corps': c};
       return {'id': id, 'dejaSynchronise': false};
     }
+    final dn = RegExp(r'^/prospects/([^/]+)/dn$').firstMatch(chemin);
+    if (methode == 'POST' && dn != null) {
+      final c = Map<String, Object?>.from(corps! as Map);
+      final v = c['dnConcurrence'];
+      if (v is! int || v < 0 || v > 99999) {
+        throw _invalide('dnConcurrence doit être un entier de 0 à 99999');
+      }
+      dnProspects[dn.group(1)!] = v;
+      return {'dnConcurrence': v};
+    }
     final valider = RegExp(
       r'^/commandes/apk/([^/]+)/valider$',
     ).firstMatch(chemin);
@@ -386,6 +402,28 @@ class FauxServeurEnvoi implements ApiLecture, ApiEcriture, ApiFichiers {
     Map<String, String> champs,
   ) async {
     _preparer('POST $chemin');
+    final pj = RegExp(
+      r'^/prospects/([^/]+)/pieces-jointes$',
+    ).firstMatch(chemin);
+    if (pj != null) {
+      if (champ != 'fichier') {
+        throw erreurHttp(400, 'Aucun fichier reçu (champ « fichier »).');
+      }
+      if (!typeMime.startsWith('image/')) {
+        throw erreurHttp(400, 'Le fichier doit être une image.');
+      }
+      final idApk = champs['idApk'];
+      if (idApk != null && photosProspects.containsKey(idApk)) {
+        return {'id': photosProspects[idApk]!['id']};
+      }
+      final id = _uuidDe(_suivant++);
+      photosProspects[idApk ?? id] = {
+        'id': id,
+        'prospectId': pj.group(1),
+        'taille': octets.length,
+      };
+      return {'id': id};
+    }
     final m = RegExp(r'^/visites/([^/]+)/photos$').firstMatch(chemin);
     if (m == null) throw erreurHttp(404, 'Route inconnue $chemin');
     final visite = visites.values

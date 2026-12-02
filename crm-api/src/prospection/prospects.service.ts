@@ -61,6 +61,9 @@ const prospectListSelect = {
   createdAt: true,
   secteur: { select: { id: true, code: true, nom: true } },
   assignedTo: { select: { id: true, displayName: true } },
+  dnConcurrence: true,
+  dnConcurrenceLe: true,
+  dnConcurrencePar: { select: { id: true, displayName: true } },
 } satisfies Prisma.ProspectSelect;
 
 /**
@@ -165,6 +168,7 @@ export class ProspectsService {
         secteur: { select: { id: true, code: true, nom: true } },
         assignedTo: { select: { id: true, displayName: true } },
         createdBy: { select: { id: true, displayName: true } },
+        dnConcurrencePar: { select: { id: true, displayName: true } },
         client: { select: { id: true, codeAs400: true, enseigne: true, niveauClass: true } },
         contacts: { where: { deletedAt: null }, orderBy: { createdAt: 'desc' } },
         notes: {
@@ -290,24 +294,78 @@ export class ProspectsService {
     user: User,
     prospectId: string,
     fichier: { originalname: string; mimetype: string; size: number; buffer: Buffer },
+    idApk?: string,
   ) {
-    await this.findOne(user, prospectId);
+    await this.findOne(user, prospectId); // existence + périmètre (404 hors périmètre)
+    const select = { id: true, nom: true, taille: true, createdAt: true } as const;
+
+    // Rejeu de la file d'envoi mobile : la pièce jointe existe déjà → on la renvoie sans en créer une autre.
+    if (idApk) {
+      const existante = await this.prisma.prospectPieceJointe.findUnique({
+        where: { idApk },
+        select: { ...select, prospectId: true },
+      });
+      if (existante) return this.reponseRejeuPieceJointe(existante, prospectId);
+    }
+
     if (fichier.size > 10 * 1024 * 1024) {
       throw new BadRequestException('Pièce jointe trop volumineuse (10 Mo maximum).');
     }
-    const pj = await this.prisma.prospectPieceJointe.create({
-      data: {
-        prospectId,
-        auteurId: user.id,
-        nom: fichier.originalname,
-        mime: fichier.mimetype || 'application/octet-stream',
-        taille: fichier.size,
-        donnees: Uint8Array.from(fichier.buffer),
-      },
-      select: { id: true, nom: true, taille: true, createdAt: true },
-    });
+    // Tout type est accepté (dont les images image/jpeg, image/png, image/webp envoyées par le mobile).
+    let pj: { id: string; nom: string; taille: number; createdAt: Date };
+    try {
+      pj = await this.prisma.prospectPieceJointe.create({
+        data: {
+          prospectId,
+          auteurId: user.id,
+          nom: fichier.originalname,
+          mime: fichier.mimetype || 'application/octet-stream',
+          taille: fichier.size,
+          donnees: Uint8Array.from(fichier.buffer),
+          idApk: idApk ?? null,
+        },
+        select,
+      });
+    } catch (e) {
+      // Deux envois simultanés du même idApk : le second perd la course, on renvoie la pièce du premier.
+      if (idApk && e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        const existante = await this.prisma.prospectPieceJointe.findUnique({
+          where: { idApk },
+          select: { ...select, prospectId: true },
+        });
+        if (existante) return this.reponseRejeuPieceJointe(existante, prospectId);
+      }
+      throw e;
+    }
     await this.prisma.prospect.update({ where: { id: prospectId }, data: { lastActivityAt: pj.createdAt } });
     return pj;
+  }
+
+  /** Rejeu d'un idApk de pièce jointe : même forme qu'une création ; 400 si l'idApk appartient à un autre prospect. */
+  private reponseRejeuPieceJointe(
+    existante: { id: string; nom: string; taille: number; createdAt: Date; prospectId: string },
+    prospectId: string,
+  ) {
+    if (existante.prospectId !== prospectId) {
+      throw new BadRequestException('Cet identifiant idApk est déjà utilisé pour un autre prospect.');
+    }
+    const { prospectId: _p, ...reponse } = existante;
+    return reponse;
+  }
+
+  /** Enregistre la DN concurrence du prospect (dernière saisie) — 404 hors périmètre ; rejouer = même valeur. */
+  async setDnConcurrence(user: User, prospectId: string, dnConcurrence: number) {
+    await this.findOne(user, prospectId); // existence + périmètre du rôle
+    const p = await this.prisma.prospect.update({
+      where: { id: prospectId },
+      data: { dnConcurrence, dnConcurrenceLe: new Date(), dnConcurrenceParId: user.id },
+      select: {
+        dnConcurrence: true,
+        dnConcurrenceLe: true,
+        dnConcurrencePar: { select: { id: true, displayName: true } },
+      },
+    });
+    return { dnConcurrence: p.dnConcurrence, dnConcurrenceLe: p.dnConcurrenceLe, par: p.dnConcurrencePar };
   }
 
   /** Binaire d'une pièce jointe (pour le téléchargement). */

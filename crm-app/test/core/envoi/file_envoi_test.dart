@@ -4,6 +4,7 @@ import 'package:crm_app/core/api/erreur_api.dart';
 import 'package:crm_app/core/db/app_database.dart';
 import 'package:crm_app/core/db/envois_base.dart';
 import 'package:crm_app/core/db/ouverture_base.dart';
+import 'package:crm_app/core/envoi/corps_activite.dart';
 import 'package:crm_app/core/envoi/file_envoi.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -81,6 +82,80 @@ void main() {
       visiteLocaleId: locale,
     );
   }
+
+  group('prospect : DN concurrence et photo', () {
+    const prospect = '22222222-2222-4222-8222-222222222222';
+
+    test(
+      'la DN concurrence part sur /prospects/:id/dn et se rejoue sans effet',
+      () async {
+        final r = requeteDnProspect(prospect, 12, idApk: 'D1');
+        expect(r.chemin, '/prospects/$prospect/dn');
+        expect(r.corps, {'dnConcurrence': 12, 'idApk': 'D1'});
+        await file.enfilerEcriture(
+          utilisateurId: 'u',
+          idApk: r.idApk,
+          methode: 'POST',
+          chemin: r.chemin,
+          corps: r.corps,
+          cible: r.cible,
+          libelle: r.libelle,
+        );
+        expect((await file.vider('u')).issue, IssueVidage.termine);
+        expect(serveur.dnProspects, {prospect: 12});
+        expect((await base.envoisDe('u')).single.etat, EtatEnvoi.envoye);
+      },
+    );
+
+    test('une DN hors bornes est ramenée dans 0 à 99999', () {
+      expect(requeteDnProspect(prospect, -3).corps['dnConcurrence'], 0);
+      expect(
+        requeteDnProspect(prospect, 1000000).corps['dnConcurrence'],
+        99999,
+      );
+    });
+
+    test('la photo part en pièce jointe du prospect', () async {
+      await base.ajouterPhotoVisite('prospect-photo:P1', 'prospect', [
+        ..._jpeg,
+        9,
+      ]);
+      await file.enfilerPhotoProspect(
+        utilisateurId: 'u',
+        idApk: 'P1',
+        prospectId: prospect,
+        photoLocaleId: 'prospect-photo:P1',
+      );
+      expect((await file.vider('u')).issue, IssueVidage.termine);
+      expect(serveur.photosProspects, hasLength(1));
+      final recue = serveur.photosProspects.values.single;
+      expect(recue['prospectId'], prospect);
+      expect(recue['taille'], _jpeg.length + 1);
+      final e = (await base.envoisDe('u')).single;
+      expect(e.etat, EtatEnvoi.envoye);
+      expect(e.refLocale, 'prospect:$prospect');
+    });
+
+    test('réseau coupé : la photo reste sur le téléphone puis part', () async {
+      await base.ajouterPhotoVisite('prospect-photo:P2', 'prospect', [
+        ..._jpeg,
+        1,
+      ]);
+      await file.enfilerPhotoProspect(
+        utilisateurId: 'u',
+        idApk: 'P2',
+        prospectId: prospect,
+        photoLocaleId: 'prospect-photo:P2',
+      );
+      serveur.horsLigne = true;
+      expect((await file.vider('u')).issue, IssueVidage.reseau);
+      expect((await base.envoisDe('u')).single.etat, EtatEnvoi.aEnvoyer);
+      expect(serveur.photosProspects, isEmpty);
+      serveur.horsLigne = false;
+      expect((await file.vider('u')).issue, IssueVidage.termine);
+      expect(serveur.photosProspects, hasLength(1));
+    });
+  });
 
   group('écritures d\'activité (note, appel, e-mail)', () {
     const prospect = '22222222-2222-4222-8222-222222222222';
@@ -252,6 +327,21 @@ void main() {
         );
       },
     );
+
+    test("photos du rayon : jusqu'à 10 partent, les plus récentes", () async {
+      for (var i = 1; i <= 12; i++) {
+        await base.ajouterPhotoVisite('v218093', 'rayonArrivee', [..._jpeg, i]);
+      }
+      final e = await file.enfilerVisite(
+        utilisateurId: 'u',
+        idApk: 'Vabc',
+        corps: _visite('Vabc'),
+        visiteLocaleId: 'v218093',
+      );
+      final fichiers = await base.fichiersDeEnvoi(e.id);
+      expect(fichiers, hasLength(10));
+      expect(fichiers.every((f) => f.etape == 'rayonArrivee'), isTrue);
+    });
 
     test(
       'plusieurs photos pour une étape (ancien brouillon) : seule la plus récente part',

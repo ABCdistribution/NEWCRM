@@ -41,6 +41,7 @@ final List<_Cas> _cas = [
     'Passer en client ?',
   ),
   _Cas('note', (c) => AppRoutes.noteProspect(c, 'p1'), 'Nouvelle note'),
+  _Cas('dn', (c) => AppRoutes.dnProspect(c, 'p1'), 'DN concurrence'),
   _Cas('pv-filtres', AppRoutes.filtresProspects, 'Filtres'),
   _Cas(
     'rapport-detail',

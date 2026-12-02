@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from 'react';
 import { Download, FileText, Paperclip, Trash2 } from 'lucide-react';
 import { uploadPieceJointe, deletePieceJointe, type PieceJointe } from '@/lib/prospect-actions';
+import { estImageAffichable } from '@/lib/prospect-fiche';
 
 const DT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -53,7 +54,21 @@ export function ProspectPiecesJointes({ prospectId, pieces }: { prospectId: stri
         <ul className="flex flex-col gap-1.5">
           {pieces.map((pj) => (
             <li key={pj.id} className="group flex items-center gap-2.5 rounded-lg border border-neutral-100 px-3 py-2 dark:border-navy-700">
-              <FileText size={15} className="shrink-0 text-brand/70" aria-hidden />
+              {estImageAffichable(pj.mime) ? (
+                <a
+                  href={`/pj/${prospectId}/${pj.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block h-14 w-14 shrink-0 overflow-hidden rounded-md bg-neutral-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                  aria-label={`Ouvrir la photo ${pj.nom}`}
+                >
+                  {/* Relais authentifié : next/image ne transmettrait pas le cookie de session. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/pj/${prospectId}/${pj.id}`} alt={pj.nom} loading="lazy" className="h-full w-full object-cover" />
+                </a>
+              ) : (
+                <FileText size={15} className="shrink-0 text-brand/70" aria-hidden />
+              )}
               <div className="min-w-0 flex-1">
                 <a
                   href={`/pj/${prospectId}/${pj.id}`}

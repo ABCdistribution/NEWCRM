@@ -166,6 +166,25 @@ class FileEnvoi {
     refLocale: cible,
   );
 
+  /// Range une photo de prospect (déjà enregistrée dans la base du téléphone sous `photoLocaleId`) dans la file. `idApk`
+  /// est la clé d'idempotence de la pièce jointe ; `prospectId` est la fiche à relire une fois la photo partie.
+  Future<EnvoiLocal> enfilerPhotoProspect({
+    required String utilisateurId,
+    required String idApk,
+    required String prospectId,
+    required String photoLocaleId,
+  }) => base.enfilerEnvoi(
+    utilisateurId: utilisateurId,
+    type: TypeEnvoi.photoProspect,
+    cle: idApk,
+    payload: jsonEncode({
+      'chemin': '/prospects/${Uri.encodeComponent(prospectId)}/pieces-jointes',
+      'libelle': 'Photo prospect',
+    }),
+    refLocale: 'prospect:$prospectId',
+    photosDe: photoLocaleId,
+  );
+
   /// Envoie les entrées de l'utilisateur, une à la fois, de la plus ancienne à la plus récente. S'arrête au premier
   /// manque de réseau ou de session ; une entrée refusée par l'API passe en erreur et la file continue.
   Future<ResultatVidage> vider(String utilisateurId) async {
@@ -200,6 +219,8 @@ class FileEnvoi {
           await _envoyerCommande(e);
         case TypeEnvoi.ecriture:
           await _envoyerEcriture(e);
+        case TypeEnvoi.photoProspect:
+          await _envoyerPhotoProspect(e);
         default:
           throw _Refus("Type d'envoi inconnu : ${e.type}.");
       }
@@ -343,11 +364,53 @@ class FileEnvoi {
     if (methode != 'POST' ||
         chemin is! String ||
         !RegExp(
-          r'^/(clients|prospects)/[^/]+/(notes|appels|emails)$',
+          r'^/((clients|prospects)/[^/]+/(notes|appels|emails)|prospects/[^/]+/dn)$',
         ).hasMatch(chemin)) {
       throw const _Refus('Envoi illisible.');
     }
     await ecriture.envoyer('POST', chemin, corps: corps);
+    await _termine(e.id);
+  }
+
+  /// `POST /prospects/:id/pieces-jointes` pour la photo rangée avec l'entrée (idempotent par `idApk`). Une photo refusée
+  /// par l'API passe l'entrée en erreur.
+  Future<void> _envoyerPhotoProspect(EnvoiLocal e) async {
+    final chemin = _corps(e)['chemin'];
+    if (chemin is! String ||
+        !RegExp(r'^/prospects/[^/]+/pieces-jointes$').hasMatch(chemin)) {
+      throw const _Refus('Envoi illisible.');
+    }
+    for (final f in await base.fichiersDeEnvoi(e.id)) {
+      if (f.etat == EtatFichierEnvoi.envoye) continue;
+      final octets = f.photoId == null
+          ? null
+          : await base.octetsPhotoVisite(f.photoId!);
+      if (octets == null || octets.isEmpty) {
+        await base.fichierRefuse(f, 'Photo introuvable sur le téléphone.');
+        throw const _Refus('Photo introuvable sur le téléphone.');
+      }
+      final mime = typeMimeImage(octets);
+      try {
+        await fichiers.televerser(
+          chemin,
+          champ: 'fichier',
+          nomFichier: 'photo-${f.idApk}.${_extension(mime)}',
+          typeMime: mime,
+          octets: octets,
+          champs: {'idApk': f.idApk},
+        );
+        await base.fichierEnvoye(f);
+      } on ErreurApi catch (err) {
+        if (conflitDejaRecu(err)) {
+          await base.fichierEnvoye(f);
+        } else {
+          if (classerErreur(err) == NatureErreur.definitive) {
+            await base.fichierRefuse(f, err.message);
+          }
+          rethrow;
+        }
+      }
+    }
     await _termine(e.id);
   }
 }

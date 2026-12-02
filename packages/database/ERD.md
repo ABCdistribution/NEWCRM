@@ -673,6 +673,8 @@ VALIDEE VALIDEE
     MotifPerteProspect motifPerte "❓"
     NiveauClass niveauClass "❓"
     String idApk "❓"
+    Int dnConcurrence "❓"
+    DateTime dnConcurrenceLe "❓"
     DateTime lastActivityAt 
     DateTime createdAt 
     DateTime updatedAt 
@@ -719,6 +721,7 @@ VALIDEE VALIDEE
     String mime 
     Int taille 
     Bytes donnees 
+    String idApk "❓"
     DateTime createdAt 
     DateTime deletedAt "❓"
     }
@@ -953,6 +956,7 @@ VALIDEE VALIDEE
     "prospects" |o--|o "MotifPerteProspect" : "enum:motifPerte"
     "prospects" |o--|o "NiveauClass" : "enum:niveauClass"
     "prospects" |o--|o clients : "client"
+    "prospects" }o--|o users : "dnConcurrencePar"
     "prospect_appels" }o--|| prospects : "prospect"
     "prospect_appels" }o--|o users : "auteur"
     "prospect_appels" |o--|| "ResultatAppel" : "enum:resultat"

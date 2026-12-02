@@ -12,6 +12,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
 } from 'class-validator';
 import { MotifPerteProspect, NiveauClass, PipelineEtape, ResultatAppel, SourceProspect } from '@crm/database';
 import { ModifieDepuisQuery } from '../../common/modifie-depuis';
@@ -213,6 +214,31 @@ export class CreateEmailDto {
   @ApiPropertyOptional({ description: 'Clé d’idempotence générée côté mobile' })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
+  idApk?: string;
+}
+
+/** DN concurrence relevée sur place (app mobile). */
+export class DnConcurrenceDto {
+  @ApiProperty({ description: 'Nombre de références concurrentes (0 à 99999)', minimum: 0, maximum: 99999 })
+  @IsInt()
+  @Min(0)
+  @Max(99999)
+  dnConcurrence!: number;
+
+  @ApiPropertyOptional({ description: "Identifiant généré côté mobile (rejeu de la file d'envoi)" })
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  idApk?: string;
+}
+
+/** Champ texte facultatif du dépôt multipart d'une pièce jointe de prospect. */
+export class AddPieceJointeProspectDto {
+  @ApiPropertyOptional({ description: "Clé d'idempotence générée côté mobile (1 à 64 caractères)" })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
   @MaxLength(64)
   idApk?: string;
 }
