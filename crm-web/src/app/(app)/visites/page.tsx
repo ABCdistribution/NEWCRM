@@ -68,9 +68,7 @@ export default async function VisitesPage({
           <ul className="flex flex-col gap-2.5 md:hidden">
             {result!.data.map((v) => (
               <li key={v.id} className="relative rounded-2xl bg-white p-4 shadow-card">
-                {v.client ? (
-                  <Link href={`/clients/${encodeURIComponent(v.client.id)}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-brand dark:focus-visible:outline-accent" aria-label={`Fiche ${v.client.enseigne}`} />
-                ) : null}
+                <Link href={`/visites/${encodeURIComponent(v.id)}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-brand dark:focus-visible:outline-accent" aria-label={`Visite ${v.client?.enseigne ?? ''}`.trim()} />
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="flex items-center gap-1.5 font-medium text-brand dark:text-accent">
@@ -122,9 +120,7 @@ export default async function VisitesPage({
                 {result!.data.map((v) => (
                   <tr key={v.id} className="relative hover:bg-neutral-50 dark:hover:bg-navy-800/50">
                     <td className="px-4 py-3">
-                      {v.client ? (
-                        <Link href={`/clients/${encodeURIComponent(v.client.id)}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-brand dark:focus-visible:outline-accent" aria-label={`Fiche ${v.client.enseigne}`} />
-                      ) : null}
+                      <Link href={`/visites/${encodeURIComponent(v.id)}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-brand dark:focus-visible:outline-accent" aria-label={`Visite ${v.client?.enseigne ?? ''}`.trim()} />
                       <div className="flex items-center gap-1.5 font-medium text-brand dark:text-accent">
                         {v.client?.enseigne ?? '—'}
                         <ClassBadge value={v.client?.niveauClass} size="xs" />

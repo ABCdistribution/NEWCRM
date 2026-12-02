@@ -304,6 +304,12 @@ export class VisitesController {
     return this.visites.create(me, dto);
   }
 
+  @Get(':id')
+  @ApiOperation({ summary: "Détail d'une visite (compte rendu complet) — même périmètre que la liste, 404 hors périmètre" })
+  findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() me: User) {
+    return this.visites.findOne(me, id);
+  }
+
   @Post(':id/photos')
   @UseInterceptors(FileInterceptor('photo', { limits: { fileSize: 10 * 1024 * 1024 } }))
   @ApiOperation({

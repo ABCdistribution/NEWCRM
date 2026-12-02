@@ -69,6 +69,8 @@ const INCHANGEES = [
   '/login',
   `/avatar/${ID}`,
   `/pj/${ID}/${ID_EXEMPLE_2}`,
+  `/visite-photo/${ID}/${ID_EXEMPLE_2}`,
+  `/visites/${ID}`,
 ];
 
 describe('structure de la table REDIRECTIONS', () => {

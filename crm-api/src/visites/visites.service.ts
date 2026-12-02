@@ -13,6 +13,10 @@ export function auteursDeVisitesVisibles(me: { id: string; role: string; regionI
 
 /** Étapes du parcours de visite de l'app mobile (clés de `VisiteStep.etape`). */
 export const ETAPES_VISITE = ['debut', 'arrivee', 'rayonArrivee', 'colis', 'dn', 'indispensables', 'articlesPem', 'commande', 'questionnaire', 'op', 'rayonFin'] as const;
+/** Étapes du rayon : jusqu'à MAX_PHOTOS_RAYON photos chacune (les autres étapes n'en gardent qu'une). */
+export const ETAPES_PLUSIEURS_PHOTOS: readonly string[] = ['rayonArrivee', 'rayonFin'];
+export const MAX_PHOTOS_RAYON = 10;
+
 /** Étapes qui portent des photos (`VisitePhoto.etape`). */
 export const ETAPES_PHOTO = ['arrivee', 'rayonArrivee', 'rayonFin'] as const;
 
@@ -154,6 +158,92 @@ export class VisitesService {
       page,
       limit,
       scope: promoteurId ? ({ type: 'mine' } as const) : ({ type: 'global' } as const),
+    };
+  }
+
+  /**
+   * Détail d'une visite (compte rendu complet) : mêmes règles de périmètre que `GET /visites` (404 hors périmètre).
+   * Les photos sont des métadonnées ; le contenu se télécharge par `GET /visites/:id/photos/:photoId`.
+   */
+  async findOne(me: { id: string; role: string; regionId?: string | null }, id: string) {
+    await this.visiteAccessible(me, id);
+    const v = await this.prisma.visite.findFirst({
+      where: { id, deletedAt: null },
+      select: {
+        id: true,
+        createdAt: true,
+        motif: true,
+        typeVisite: true,
+        pem: true,
+        dnAbc: true,
+        dnConcurrence: true,
+        dnGondoleHaute: true,
+        dnGondoleBasse: true,
+        pmcEtat: true,
+        pmcCommentaire: true,
+        commandeEnRayon: true,
+        idCommandeApk: true,
+        raisonAbsenceCommande: { select: { id: true, libelle: true } },
+        client: { select: { id: true, codeAs400: true, enseigne: true, ville: true, niveauClass: true } },
+        prospect: { select: { id: true, enseigne: true, ville: true } },
+        promoteur: { select: { id: true, displayName: true } },
+        colis: { select: { code: true }, orderBy: { createdAt: 'asc' } },
+        kits: { select: { code: true, nbReferences: true }, orderBy: { createdAt: 'asc' } },
+        steps: { select: { etape: true, horodatage: true }, orderBy: { horodatage: 'asc' } },
+        promos: {
+          where: { promoId: { not: null } },
+          select: { promoId: true, presente: true, promo: { select: { libelle: true, article: { select: { libelle: true } } } } },
+        },
+        indispensables: {
+          select: { present: true, article: { select: { libelle: true, codeAs400: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+        pemArticles: {
+          select: { present: true, misEnAvant: true, article: { select: { libelle: true, codeAs400: true } } },
+          orderBy: { createdAt: 'asc' },
+        },
+        reponses: {
+          select: { valeur: true, question: { select: { libelle: true, type: true, ordre: true } } },
+        },
+        photos: { select: { id: true, etape: true, createdAt: true }, orderBy: { createdAt: 'asc' } },
+      },
+    });
+    if (!v) throw new NotFoundException(`Visite ${id} introuvable`);
+
+    // Libellé des kits (leur code est un code article) et commande de la visite (le promoteur voit les siennes).
+    const codesKits = v.kits.map((k) => k.code);
+    const [articlesKits, commande] = await Promise.all([
+      codesKits.length
+        ? this.prisma.article.findMany({ where: { codeAs400: { in: codesKits } }, select: { codeAs400: true, libelle: true } })
+        : Promise.resolve([]),
+      v.idCommandeApk
+        ? this.prisma.commandeApk.findUnique({
+            where: { idCommandeApk: v.idCommandeApk },
+            select: { id: true, idCommandeApk: true, statut: true, dateCommande: true, _count: { select: { lignes: true } } },
+          })
+        : Promise.resolve(null),
+    ]);
+    const libelleKit = new Map(articlesKits.map((a) => [a.codeAs400, a.libelle]));
+
+    const { colis, kits, promos, pemArticles, reponses, indispensables, ...reste } = v;
+    return {
+      ...reste,
+      colis: colis.map((c) => c.code),
+      kits: kits.map((k) => ({ code: k.code, libelle: libelleKit.get(k.code) ?? null, references: k.nbReferences })),
+      promosOp: promos.map((p) => ({ presente: p.presente, libelle: p.promo?.libelle ?? p.promo?.article?.libelle ?? null })),
+      indispensables: indispensables.map((i) => ({ present: i.present, libelle: i.article.libelle, code: i.article.codeAs400 })),
+      articlesPem: pemArticles.map((a) => ({
+        present: a.present,
+        misEnAvant: a.misEnAvant,
+        libelle: a.article.libelle,
+        code: a.article.codeAs400,
+      })),
+      reponses: [...reponses]
+        .sort((a, b) => a.question.ordre - b.question.ordre)
+        .map((r) => ({ question: r.question.libelle, type: r.question.type, valeur: r.valeur })),
+      commande: commande
+        ? { id: commande.id, ref: commande.idCommandeApk, statut: commande.statut, date: commande.dateCommande, lignes: commande._count.lignes }
+        : null,
     };
   }
 
@@ -434,7 +524,15 @@ export class VisitesService {
     }
     // Une seule photo par étape du parcours : la nouvelle remplace celle de la même étape (reprise de la photo), dans la
     // même transaction pour ne jamais laisser l'étape sans photo. Les photos sans étape (anciennes) ne sont pas touchées.
+    // Exception : les étapes du rayon gardent jusqu'à MAX_PHOTOS_RAYON photos.
+    const plusieurs = etape !== undefined && ETAPES_PLUSIEURS_PHOTOS.includes(etape);
     const cree = await this.prisma.$transaction(async (tx) => {
+      if (plusieurs) {
+        const deja = await tx.visitePhoto.count({ where: { visiteId, etape } });
+        if (deja >= MAX_PHOTOS_RAYON) {
+          throw new BadRequestException(`Pas plus de ${MAX_PHOTOS_RAYON} photos pour cette étape.`);
+        }
+      }
       const nouvelle = await tx.visitePhoto.create({
         data: {
           visiteId,
@@ -448,7 +546,7 @@ export class VisitesService {
         },
         select: { id: true, createdAt: true },
       });
-      if (etape) {
+      if (etape && !plusieurs) {
         await tx.visitePhoto.deleteMany({ where: { visiteId, etape, id: { not: nouvelle.id } } });
       }
       return nouvelle;

@@ -1219,6 +1219,10 @@ export type ProspectDetail = {
   createdAt: string;
   updatedAt: string | null;
   lastActivityAt: string | null;
+  /** DN concurrence saisie sur le terrain (app mobile). */
+  dnConcurrence?: number | null;
+  dnConcurrenceLe?: string | null;
+  dnConcurrencePar?: { id: string; displayName: string } | null;
   contacts?: { id: string; prenom: string | null; nom: string; fixe: string | null; portable: string | null; mail: string | null }[];
   notes?: { id: string; remarque: string; createdAt: string; auteur: { displayName: string } | null }[];
   opportunites?: OpportuniteRow[];
@@ -1654,6 +1658,41 @@ export async function listVisites(params: {
   tous?: boolean;
 }): Promise<VisitesResult> {
   return (await list<VisiteRow>(`/visites${qs({ search: params.search, page: params.page, tous: params.tous ? '1' : undefined })}`)) as VisitesResult;
+}
+
+/** Détail d'une visite (compte rendu complet) : `GET /visites/:id`. */
+export type VisiteDetail = {
+  id: string;
+  createdAt: string;
+  motif: string | null;
+  typeVisite: 'COMMERCIALE' | 'PEM';
+  pem: boolean;
+  dnAbc: number | null;
+  dnConcurrence: number | null;
+  dnGondoleHaute: number | null;
+  dnGondoleBasse: number | null;
+  pmcEtat: string | null;
+  pmcCommentaire: string | null;
+  commandeEnRayon: boolean | null;
+  idCommandeApk: string | null;
+  raisonAbsenceCommande: { id: string; libelle: string } | null;
+  client: { id: string; codeAs400: string; enseigne: string; ville: string | null; niveauClass: string | null } | null;
+  prospect: { id: string; enseigne: string; ville: string | null } | null;
+  promoteur: { id: string; displayName: string } | null;
+  colis: string[];
+  kits: { code: string; libelle: string | null; references: number }[];
+  steps: { etape: string | null; horodatage: string | null }[];
+  promosOp: { presente: boolean | null; libelle: string | null }[];
+  indispensables: { present: boolean; libelle: string; code: string }[];
+  articlesPem: { present: boolean; misEnAvant: boolean; libelle: string; code: string }[];
+  reponses: { question: string; type: string; valeur: string }[];
+  photos: { id: string; etape: string | null; createdAt: string }[];
+  commande: { id: string; ref: string; statut: string; date: string; lignes: number } | null;
+};
+
+/** Détail d'une visite ; null si elle n'existe pas ou est hors du périmètre de l'utilisateur (404 de l'API). */
+export async function getVisite(id: string): Promise<VisiteDetail | null> {
+  return lireDetail<VisiteDetail>(`/visites/${idSur(id)}`);
 }
 
 export type NotificationItem = {
