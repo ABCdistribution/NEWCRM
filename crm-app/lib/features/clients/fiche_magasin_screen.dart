@@ -24,7 +24,7 @@ import 'widgets/suivi_magasin.dart';
 /// actions l.1752-1755. Ouverte par `AppRoutes.ficheMagasin(context, magasinId)`.
 ///
 /// Entête (statut, nom, classe et adresse, actions), trois chiffres clés, objectifs et OP du magasin, onglets
-/// (promoteur : Aperçu, Contacts, Commandes, Notes ; encadrement : Suivi, Commandes, Contacts, Infos) et barre
+/// (promoteur : Aperçu, Contacts, Commandes, Notes ; encadrement : Suivi, Commandes, Contacts, Notes, Infos) et barre
 /// basse « Ajouter une note » + « Démarrer une visite » (promoteur) ou « Planifier une visite » (encadrement).
 class FicheMagasinScreen extends ConsumerStatefulWidget {
   const FicheMagasinScreen({super.key, required this.magasinId});

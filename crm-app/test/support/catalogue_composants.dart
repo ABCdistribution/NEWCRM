@@ -1,5 +1,4 @@
 import 'package:crm_app/core/data/data.dart';
-import 'package:crm_app/core/models/models.dart';
 import 'package:crm_app/core/theme/theme.dart';
 import 'package:crm_app/core/ui/ui.dart';
 import 'package:flutter/material.dart';
@@ -261,13 +260,6 @@ class _CatalogueComposantsState extends State<CatalogueComposants> {
             NumeroEtape(1, etat: EtatNumero.faite),
             NumeroEtape(2, etat: EtatNumero.courante),
             NumeroEtape(3, etat: EtatNumero.aFaire),
-          ],
-        ),
-        const Row(
-          children: [
-            BadgeRole(Role.cs),
-            SizedBox(width: 8),
-            BadgeRole(Role.dir),
           ],
         ),
         const Selecteur('Tous les chefs de secteur', onTap: _rien),

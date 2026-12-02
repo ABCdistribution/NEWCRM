@@ -680,7 +680,7 @@ final notificationsSynchroProvider =
 /// Tous les jeux de données qui doivent être chargés avant l'ouverture de l'application, avec leur libellé.
 final jeuxDeDonneesProvider = Provider<List<(String, EtatSynchro)>>(
   (ref) => [
-    ('Catalogue', ref.watch(catalogueProvider)),
+    ('Les produits', ref.watch(catalogueProvider)),
     ('Clients', ref.watch(clientsProvider)),
     ('Commandes', ref.watch(commandesProvider)),
     ('Visites', ref.watch(visitesSynchroProvider)),

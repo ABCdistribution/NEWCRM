@@ -473,7 +473,7 @@ void main() {
         expect(libelleAction(l), findsOneWidget, reason: l);
       }
       expect(libelleAction('＋ Visite'), findsNothing);
-      for (final l in ['Suivi', 'Commandes', 'Contacts', 'Infos']) {
+      for (final l in ['Suivi', 'Commandes', 'Contacts', 'Notes', 'Infos']) {
         expect(
           find.descendant(
             of: find.byType(OngletsPills),
@@ -484,7 +484,6 @@ void main() {
         );
       }
       expect(find.text('Aperçu'), findsNothing);
-      expect(find.text('Notes'), findsNothing);
       // Onglet « Suivi » ouvert : le suivi est affiché.
       expect(find.text('Visite chef de secteur prévue'), findsOneWidget);
       expect(find.text('Ajouter une note'), findsOneWidget);

@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/session.dart';
 import '../logic/dates.dart';
-import '../models/models.dart';
 import '../nav/app_routes.dart';
 import '../state/state.dart';
 import '../sync/photos_provider.dart';
@@ -144,41 +143,6 @@ class TopbarEcran extends StatelessWidget {
           ),
           if (droite != null) ...[const SizedBox(width: 12), droite!],
         ],
-      ),
-    );
-  }
-}
-
-/// Repère du niveau d'encadrement à côté du rôle (`.badge-role`) : ★ chef de secteur, ★★ directeur.
-class BadgeRole extends StatelessWidget {
-  const BadgeRole(this.role, {super.key});
-  final Role role;
-
-  @override
-  Widget build(BuildContext context) {
-    if (role == Role.promoteur) return const SizedBox.shrink();
-    final dir = role == Role.dir;
-    return Container(
-      height: 17,
-      padding: const EdgeInsets.symmetric(horizontal: 7),
-      decoration: BoxDecoration(
-        color: dir ? null : const Color(0xFFFBBF24),
-        gradient: dir
-            ? const DegradeCss(colors: [Color(0xFFFDE68A), Color(0xFFF59E0B)])
-            : null,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Center(
-        widthFactor: 1,
-        child: Text(
-          dir ? '★★' : '★',
-          style: AppText.t(
-            10.5,
-            w: FontWeight.w800,
-            c: const Color(0xFF78350F),
-            espacement: 1,
-          ),
-        ),
       ),
     );
   }
@@ -361,14 +325,6 @@ class BandeauBonjour extends ConsumerWidget {
         ? [TextSpan(text: texte)]
         : <InlineSpan>[
             TextSpan(text: texte.substring(0, i + profil.libelle.length)),
-            if (profil.role != Role.promoteur)
-              WidgetSpan(
-                alignment: PlaceholderAlignment.middle,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 6),
-                  child: BadgeRole(profil.role),
-                ),
-              ),
             TextSpan(text: texte.substring(i + profil.libelle.length)),
           ];
     return Row(

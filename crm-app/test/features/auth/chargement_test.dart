@@ -93,7 +93,7 @@ void main() {
       expect(find.byType(ChargementScreen), findsOneWidget);
       expect(find.byType(ShellScreen), findsNothing);
       expect(find.text('Chargement des données'), findsOneWidget);
-      expect(find.text('Catalogue : 1 200 / 5 400'), findsOneWidget);
+      expect(find.text('Les produits : 1 200 / 5 400'), findsOneWidget);
       expect(
         find.textContaining('Clients'),
         findsNothing,
@@ -118,7 +118,7 @@ void main() {
         ),
       );
       expect(find.byType(ChargementScreen), findsOneWidget);
-      expect(find.text('Catalogue : 1 200 / 5 400'), findsOneWidget);
+      expect(find.text('Les produits : 1 200 / 5 400'), findsOneWidget);
       expect(find.text('Clients : 300 / 4 000'), findsOneWidget);
     },
   );
@@ -221,7 +221,7 @@ void main() {
       );
       expect(find.byType(ChargementScreen), findsOneWidget);
       expect(find.byType(ShellScreen), findsNothing);
-      expect(find.text('Catalogue : 100 / 5 400'), findsOneWidget);
+      expect(find.text('Les produits : 100 / 5 400'), findsOneWidget);
     },
   );
 

@@ -136,7 +136,7 @@ void main() {
       expect(
         find.descendant(
           of: find.byType(MenuPlus),
-          matching: find.text('Catalogue'),
+          matching: find.text('Les produits'),
         ),
         findsOneWidget,
       );

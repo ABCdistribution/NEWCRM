@@ -12,7 +12,7 @@ enum OngletApp {
   clients('Clients', AppIcons.magasin),
   prospects('Prospects', AppIcons.cible),
   planning('Planning', AppIcons.pin),
-  catalogue('Catalogue', AppIcons.cible),
+  catalogue('Les produits', AppIcons.cible),
   news('News', AppIcons.doc),
   rapports('Mes rapports', AppIcons.doc),
   equipe('Équipe', AppIcons.equipe),

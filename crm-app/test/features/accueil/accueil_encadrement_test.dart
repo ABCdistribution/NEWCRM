@@ -41,12 +41,14 @@ void main() {
   };
 
   group('chef de secteur', () {
-    testWidgets('entête : Bonjour Nadia, rôle avec ★ et date', (tester) async {
+    testWidgets('entête : Bonjour Nadia, rôle sans étoile et date', (
+      tester,
+    ) async {
       await monter(tester, Role.cs);
       expect(find.text('Bonjour Nadia'), findsOneWidget);
       expect(find.textContaining('Chef de secteur'), findsOneWidget);
       expect(find.textContaining('· mer. 4 nov.'), findsOneWidget);
-      expect(find.text('★'), findsOneWidget);
+      expect(find.text('★'), findsNothing);
       expect(find.text('★★'), findsNothing);
       expect(find.text('NH'), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -367,11 +369,11 @@ void main() {
   });
 
   group('directeur', () {
-    testWidgets('entête : Bonjour Cindy, rôle avec ★★', (tester) async {
+    testWidgets('entête : Bonjour Cindy, rôle sans étoile', (tester) async {
       await monter(tester, Role.dir);
       expect(find.text('Bonjour Cindy'), findsOneWidget);
       expect(find.textContaining('Directeur régional'), findsOneWidget);
-      expect(find.text('★★'), findsOneWidget);
+      expect(find.text('★★'), findsNothing);
       expect(find.text('CR'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

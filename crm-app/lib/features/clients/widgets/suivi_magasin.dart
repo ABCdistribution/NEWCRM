@@ -24,7 +24,7 @@ enum OngletMagasin {
   /// Onglets proposés selon le rôle (le premier est celui qui s'ouvre).
   static List<OngletMagasin> pour({required bool promoteur}) => promoteur
       ? const [apercu, contacts, commandes, notes]
-      : const [suivi, commandes, contacts, infos];
+      : const [suivi, commandes, contacts, notes, infos];
 }
 
 /// Fond du rond d'icône des événements (`#EEF0F8`).
@@ -146,7 +146,7 @@ class OngletSuivi extends StatelessWidget {
           icone: '🛒',
           titre: 'Commande ${c.numero}'.trim(),
           date: c.date,
-          detail: '${c.ht} HT · ${c.statut.libelle}',
+          detail: '${c.ht} HT · ${c.libelleStatut}',
         ),
       TimelineItem(
         icone: '⚠️',
@@ -225,12 +225,7 @@ class _LigneCommande extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Pastille(
-              c.statut.libelle,
-              variante: c.statut == StatutLivraison.livree
-                  ? VariantePastille.vert
-                  : VariantePastille.jaune,
-            ),
+            PastilleLivraison(c),
           ],
         ),
         Padding(
@@ -361,7 +356,7 @@ class OngletSuiviReel extends StatelessWidget {
           icone: '🛒',
           titre: 'Commande ${c.numero}'.trim(),
           date: c.date,
-          detail: '${c.ht} HT · ${c.statut.libelle}',
+          detail: '${c.ht} HT · ${c.libelleStatut}',
         ),
       if (f != null)
         for (final n in f.notes.take(3))
