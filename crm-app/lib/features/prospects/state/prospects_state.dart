@@ -32,6 +32,14 @@ final peutNoterProspectProvider = Provider<bool>(
       peutNoterProspect(ref.watch(sessionProvider.select((u) => u?.roleApi))),
 );
 
+/// Connecté, seuls le chef de secteur et le directeur régional ont « Visite » sur la fiche d'un prospect ; en
+/// démonstration, tous le peuvent.
+final peutVisiterProspectProvider = Provider<bool>(
+  (ref) =>
+      !DemoTemps.reel ||
+      peutVisiterProspect(ref.watch(sessionProvider.select((u) => u?.roleApi))),
+);
+
 /// Connecté, seuls les rôles dont l'API accepte la route changent l'étape d'un prospect et le passent en client (pas la
 /// direction, ni le promoteur) ; en démonstration, tous le peuvent.
 final peutFaireAvancerProspectProvider = Provider<bool>(

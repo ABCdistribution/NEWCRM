@@ -21,6 +21,12 @@ const Set<String> rolesEtapeProspect = {
   'ADMIN',
 };
 
+/// Rôles qui lancent une visite depuis la fiche d'un prospect : chef de secteur et directeur régional.
+const Set<String> rolesVisiteProspect = {'CHEF_SECTEUR', 'DIRECTEUR_REGIONAL'};
+
+bool peutVisiterProspect(String? roleApi) =>
+    rolesVisiteProspect.contains(roleApi);
+
 bool peutNoterProspect(String? roleApi) => rolesNoteProspect.contains(roleApi);
 
 bool peutFaireAvancerProspect(String? roleApi) =>

@@ -32,6 +32,7 @@ import '../../features/prospects/dn_prospect_dialog.dart';
 import '../../features/prospects/note_prospect_dialog.dart';
 import '../../features/prospects/nouveau_prospect_screen.dart';
 import '../../features/prospects/passer_en_client_dialog.dart';
+import '../../features/prospects/visite_prospect_dialog.dart';
 import '../../features/shell/feuille_profil.dart';
 import '../../features/visites/compte_rendu_screen.dart';
 import '../../features/visites/filtres_visites_sheet.dart';
@@ -153,6 +154,10 @@ class AppRoutes {
     String prospectId, {
     int? dnActuelle,
   }) => ouvrirDnProspect(context, prospectId, dnActuelle: dnActuelle);
+
+  /// Choix « Visite » / « Visite commerciale » depuis la fiche d'un prospect (CS et DR).
+  static Future<void> visiteProspect(BuildContext context, String prospectId) =>
+      ouvrirVisiteProspect(context, prospectId);
 
   /// Feuille de filtres des prospects du directeur (`pv-filtres`).
   static Future<void> filtresProspects(BuildContext context) =>

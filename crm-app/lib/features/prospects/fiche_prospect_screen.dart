@@ -71,6 +71,7 @@ class _FicheProspectScreenState extends ConsumerState<FicheProspectScreen> {
     // Droits du rôle connecté sur les routes de l'API (tous en démonstration).
     final peutNoter = ref.watch(peutNoterProspectProvider);
     final peutAvancer = ref.watch(peutFaireAvancerProspectProvider);
+    final peutVisiter = ref.watch(peutVisiterProspectProvider);
 
     // Actions externes : inactives (onTap nul) tant que le CRM ne fournit pas la donnée. Connecté, un appel ou un e-mail
     // lancé est journalisé dans le CRM (si le rôle le peut).
@@ -149,6 +150,12 @@ class _FicheProspectScreenState extends ConsumerState<FicheProspectScreen> {
                     visite: false,
                   ),
                 ),
+                if (peutVisiter)
+                  ActionRapide(
+                    label: 'Visite',
+                    icone: AppIcons.pin,
+                    onTap: () => AppRoutes.visiteProspect(context, id),
+                  ),
                 if (peutNoter)
                   ActionRapide(
                     label: 'Note',

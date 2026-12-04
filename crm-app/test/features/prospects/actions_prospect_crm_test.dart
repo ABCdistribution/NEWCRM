@@ -106,6 +106,14 @@ Finder _dans(Type t, String texte) =>
 
 void main() {
   group('logique pure', () {
+    test('« Visite » : chef de secteur et directeur régional seulement', () {
+      expect(peutVisiterProspect('CHEF_SECTEUR'), isTrue);
+      expect(peutVisiterProspect('DIRECTEUR_REGIONAL'), isTrue);
+      for (final r in ['DIRECTION', 'ADMIN', 'COMMERCIAL', 'ADV', null]) {
+        expect(peutVisiterProspect(r), isFalse, reason: '$r');
+      }
+    });
+
     test('droits : ceux des @Roles de l\'API', () {
       for (final r in ['CHEF_SECTEUR', 'DIRECTEUR_REGIONAL', 'ADMIN']) {
         expect(peutNoterProspect(r), isTrue, reason: r);

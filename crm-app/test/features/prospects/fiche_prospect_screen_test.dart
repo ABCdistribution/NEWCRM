@@ -45,7 +45,14 @@ void main() {
         ),
         findsOneWidget,
       );
-      for (final a in ['Appeler', 'Mail', 'Itinéraire', 'Planifier', 'Note']) {
+      for (final a in [
+        'Appeler',
+        'Mail',
+        'Itinéraire',
+        'Planifier',
+        'Visite',
+        'Note',
+      ]) {
         expect(_action(a), findsOneWidget, reason: a);
       }
       expect(find.text('Étape de prospection'), findsOneWidget);
@@ -393,6 +400,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Nouvelle note'), findsOneWidget);
     });
+
+    testWidgets(
+      'Visite propose deux choix : planifier, ou le message en développement',
+      (tester) async {
+        await _ouvrir(tester, 'p1', Role.cs);
+        await tester.tap(_action('Visite'));
+        await tester.pumpAndSettle();
+        expect(find.text('Visite commerciale'), findsOneWidget);
+        await tester.tap(find.text('Visite commerciale'));
+        await tester.pumpAndSettle();
+        expect(find.text('Fonction en développement'), findsOneWidget);
+        expect(find.byType(BottomSheet), findsNothing);
+        await tester.pump(const Duration(seconds: 3));
+
+        await tester.tap(_action('Visite'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(AppBouton, 'Visite'));
+        await tester.pumpAndSettle();
+        expect(find.byType(BottomSheet), findsOneWidget);
+      },
+    );
 
     testWidgets('les deux boutons de la barre basse ouvrent leur feuille', (
       tester,
