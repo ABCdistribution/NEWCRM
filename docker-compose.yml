@@ -83,7 +83,7 @@ services:
     ports:
       - "4000:4000"
     volumes:
-      # Zone de dépôt AS400 : /var/www/imports/as400 sera le point de montage
+      # Zone de dépôt AS400 : /var/www/imports/<partage> (TESTMINACRM, puis MINACRM) reçoit les fichiers du 192.168.10.3
       # (CIFS/NFS vers le serveur 192.168.10.3) ; /traites reçoit les fichiers importés.
       - /var/www/imports:/imports
       - /var/www/certs:/certs:ro

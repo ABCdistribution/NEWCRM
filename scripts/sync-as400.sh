@@ -9,7 +9,7 @@
 #   AS400_SMB_HOST   192.168.10.3
 #   AS400_SMB_SHARE  TESTMINACRM          (prod : MINACRM — à ne brancher qu'après validation)
 #   AS400_SMB_CRED   ~/.crm-as400.cred    (username= / password= / domain=, droits 600)
-#   AS400_DEPOT      /var/www/imports/as400
+#   AS400_DEPOT      /var/www/imports/<partage>   (nom du partage : TESTMINACRM aujourd'hui, MINACRM en prod)
 #   AS400_TRAITES    /var/www/imports/traites
 # Planifié par cron (toutes les 5 minutes). Journal : ~/logs/sync-as400.log
 set -euo pipefail
@@ -17,7 +17,7 @@ set -euo pipefail
 HOST=${AS400_SMB_HOST:-192.168.10.3}
 SHARE=${AS400_SMB_SHARE:-TESTMINACRM}
 CRED=${AS400_SMB_CRED:-$HOME/.crm-as400.cred}
-DEPOT=${AS400_DEPOT:-/var/www/imports/as400}
+DEPOT=${AS400_DEPOT:-/var/www/imports/$SHARE}
 TRAITES=${AS400_TRAITES:-/var/www/imports/traites}
 
 exec 9>/tmp/sync-as400.lock
