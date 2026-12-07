@@ -8,7 +8,8 @@ import { contenuCde, EnteteCde, nomFichierCde, verifierCde } from './cde-format'
 /** Mise en service de l'export : les commandes validées avant n'ont jamais été à exporter (déjà traitées par l'ancien CRM). */
 const JOUR_MINIMAL_DEFAUT = '2026-12-07';
 const LOT = 200;
-const PERIODE_MS = 5 * 60_000;
+/** Filet de sécurité : l'export part dès la validation (`declencher`), ce passage rattrape les écritures échouées. */
+const PERIODE_MS = 60_000;
 
 /** AAAAMMJJ dans le fuseau de Paris (la date de saisie est un instant, pas un jour civil UTC). */
 function jourParis(d: Date): string {
@@ -38,6 +39,7 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
   private minuteur?: NodeJS.Timeout;
   private demarrage?: NodeJS.Timeout;
   private enCours = false;
+  private relancer = false;
   private readonly dejaSignalees = new Set<string>();
 
   constructor(private readonly prisma: PrismaService) {}
@@ -59,9 +61,22 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
     if (this.minuteur) clearInterval(this.minuteur);
   }
 
+  /** À appeler dès qu'une commande vient d'être validée : export immédiat, sans attendre le passage périodique. */
+  declencher(): void {
+    if (this.dossier) void this.lancer();
+  }
+
   private async lancer(): Promise<void> {
+    // Un passage est déjà en cours : il en refera un tout de suite après, pour ne pas manquer la commande qui vient d'arriver.
+    if (this.enCours) {
+      this.relancer = true;
+      return;
+    }
     try {
-      await this.exporter();
+      do {
+        this.relancer = false;
+        await this.exporter();
+      } while (this.relancer);
     } catch (e) {
       this.logger.error(`Export CDE : passage interrompu (${e instanceof Error ? e.message : 'inconnue'}).`);
     }

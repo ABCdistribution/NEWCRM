@@ -12,6 +12,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { MailService } from '../mail/mail.service';
 import { LogistiqueService } from '../logistique/logistique.service';
+import { CdeExportService } from './cde-export.service';
 import { CreateCommandeApkDto } from './dto/create-commande-apk.dto';
 import { UpdateCommandeApkDto } from './dto/update-commande-apk.dto';
 import { construireMailCommande } from './commande-mail';
@@ -123,6 +124,7 @@ export class CommandesApkService {
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
     private readonly logistique: LogistiqueService,
+    private readonly cdeExport: CdeExportService,
   ) {}
 
   /** Les articles de toutes les lignes doivent exister (même contrôle à la création et à la modification). */
@@ -215,6 +217,8 @@ export class CommandesApkService {
         },
       },
     });
+
+    if (commande.statut === StatutCommandeApk.VALIDEE) this.cdeExport.declencher();
 
     return {
       id: commande.id,
@@ -423,6 +427,7 @@ export class CommandesApkService {
       where: { id, promoteurId: promoteur.id, statut: StatutCommandeApk.EN_ATTENTE },
       data: { statut: StatutCommandeApk.VALIDEE, valideeLe: new Date(), updatedAt: new Date() },
     });
+    this.cdeExport.declencher();
     return this.findOne(promoteur, id);
   }
 
