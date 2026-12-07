@@ -12,12 +12,12 @@ export class ImportService {
   ) {}
 
   /** Crée un log d'import et met le fichier en file d'attente (asynchrone). */
-  private async enqueue(type: 'client' | 'article' | 'centrale', filePath: string) {
+  private async enqueue(type: 'client' | 'article' | 'centrale' | 'tarif', filePath: string) {
     const fileName = basename(filePath);
     // Garde-fou : un fichier importé avec le mauvais mapping crée des données
     // corrompues (vécu : un ARB parti dans l'import clients). Le préfixe fait foi.
     const prefixe = fileName.toUpperCase().slice(0, 3);
-    const attendu = { client: 'CLI', article: 'ART', centrale: 'ARB' }[type];
+    const attendu = { client: 'CLI', article: 'ART', centrale: 'ARB', tarif: 'TAR' }[type];
     if (prefixe !== attendu) {
       throw new BadRequestException(
         `Le fichier « ${fileName} » ne correspond pas à l'import ${type} (préfixe ${attendu}_* attendu).`,
@@ -40,6 +40,10 @@ export class ImportService {
 
   enqueueCentrales(filePath: string) {
     return this.enqueue('centrale', filePath);
+  }
+
+  enqueueTarifs(filePath: string) {
+    return this.enqueue('tarif', filePath);
   }
 
   async getLog(id: string) {

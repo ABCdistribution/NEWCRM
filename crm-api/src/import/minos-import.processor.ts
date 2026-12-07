@@ -11,6 +11,8 @@ import { articleFieldSpec } from './mappings/article.mapping';
 import { articleRowSchema, toMinosArticleData } from './mappings/article.schema';
 import { centraleFieldSpec } from './mappings/centrale.mapping';
 import { centraleRowSchema } from './mappings/centrale.schema';
+import { tarifFieldSpec } from './mappings/tarif.mapping';
+import { parsePrix, tarifRowSchema } from './mappings/tarif.schema';
 
 interface MinosJobData {
   logId: string;
@@ -38,6 +40,7 @@ export class MinosImportProcessor extends WorkerHost {
   async process(job: Job<MinosJobData>): Promise<{ total: number; ok: number; failed: number }> {
     // L'arborescence d'achat (ARB) a sa propre logique hiérarchique.
     if (job.name === 'centrale') return this.processCentrales(job);
+    if (job.name === 'tarif') return this.processTarifs(job);
     const { logId, filePath } = job.data;
     await this.prisma.erpImportLog.update({
       where: { id: logId },
@@ -148,6 +151,82 @@ export class MinosImportProcessor extends WorkerHost {
       },
     });
     this.logger.log(`Import ${logId} terminé : ${ok}/${total} OK, ${failed} échec(s)`);
+    return { total, ok, failed };
+  }
+
+  /**
+   * Import TAR : un tarif par couple (article, code tarif), upsert sur l'index unique. Seuls les articles déjà présents
+   * sont concernés (les autres lignes sont comptées en échec « article inconnu », sans bloquer l'import). Un tarif
+   * absent du fichier n'est jamais supprimé ; un tarif supprimé logiquement qui revient dans le fichier est réactivé.
+   */
+  private async processTarifs(job: Job<MinosJobData>): Promise<{ total: number; ok: number; failed: number }> {
+    const { logId, filePath } = job.data;
+    await this.prisma.erpImportLog.update({
+      where: { id: logId },
+      data: { status: 'PROCESSING', startedAt: new Date() },
+    });
+
+    let total = 0;
+    let ok = 0;
+    let failed = 0;
+    const errors: string[] = [];
+    const lignes: { code: string; codeTarif: string; montant: string }[] = [];
+
+    try {
+      const rl = createInterface({ input: createReadStream(filePath, { encoding: 'latin1' }), crlfDelay: Infinity });
+      for await (const line of rl) {
+        if (line.trim().length === 0) continue;
+        total++;
+        const parsed = tarifRowSchema.safeParse(parseFixedWidth(line, tarifFieldSpec));
+        const montant = parsed.success ? parsePrix(parsed.data.prix) : null;
+        if (!parsed.success || !montant || !parsed.data.codeTarif) {
+          failed++;
+          if (errors.length < 50) errors.push(`L${total}: ${parsed.success ? 'prix ou code tarif manquant' : (parsed.error.issues[0]?.message ?? 'ligne invalide')}`);
+          continue;
+        }
+        lignes.push({ code: parsed.data.codeArticle, codeTarif: parsed.data.codeTarif, montant });
+      }
+
+      const TAILLE = 1000;
+      for (let i = 0; i < lignes.length; i += TAILLE) {
+        const lot = lignes.slice(i, i + TAILLE);
+        const codes = lot.map((l) => l.code);
+        const codesTarif = lot.map((l) => l.codeTarif);
+        const montants = lot.map((l) => l.montant);
+        const nb = await this.prisma.$executeRaw`
+          INSERT INTO "tarifs" ("id", "articleId", "codeTarif", "montant", "updatedAt")
+          SELECT gen_random_uuid(), a."id", v.ct, v.m::numeric, now()
+          FROM unnest(${codes}::text[], ${codesTarif}::text[], ${montants}::text[]) AS v(c, ct, m)
+          JOIN "articles" a ON a."codeAs400" = v.c
+          ON CONFLICT ("articleId", "codeTarif") DO UPDATE
+            SET "montant" = EXCLUDED."montant", "updatedAt" = now(), "deletedAt" = NULL
+            WHERE "tarifs"."montant" <> EXCLUDED."montant" OR "tarifs"."deletedAt" IS NOT NULL`;
+        const connus = await this.prisma.article.count({ where: { codeAs400: { in: codes } } });
+        ok += connus;
+        failed += lot.length - connus;
+        if (nb < 0) throw new Error('mise à jour des tarifs invalide');
+        if (lot.length - connus > 0 && errors.length < 50) errors.push(`${lot.length - connus} article(s) inconnu(s) dans le lot ${i / TAILLE + 1}`);
+      }
+    } catch (err) {
+      await this.prisma.erpImportLog.update({
+        where: { id: logId },
+        data: { status: 'FAILED', rowsTotal: total, rowsOk: ok, rowsFailed: failed, finishedAt: new Date(), errorMessage: (err as Error).message },
+      });
+      throw err;
+    }
+
+    await this.prisma.erpImportLog.update({
+      where: { id: logId },
+      data: {
+        status: ok === 0 ? 'FAILED' : 'SUCCESS',
+        rowsTotal: total,
+        rowsOk: ok,
+        rowsFailed: failed,
+        finishedAt: new Date(),
+        errorMessage: errors.length ? errors.join('\n') : null,
+      },
+    });
+    this.logger.log(`Import TAR ${logId} terminé : ${ok}/${total} tarifs sur articles connus, ${failed} ignoré(s)`);
     return { total, ok, failed };
   }
 

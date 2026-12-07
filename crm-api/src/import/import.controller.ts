@@ -35,6 +35,12 @@ export class ImportController {
     return this.service.enqueueCentrales(dto.filePath);
   }
 
+  @Post('tarifs')
+  @ApiOperation({ summary: 'Lance l’import Minos des tarifs TAR (asynchrone via BullMQ)' })
+  triggerTarifs(@Body() dto: TriggerImportDto) {
+    return this.service.enqueueTarifs(dto.filePath);
+  }
+
   @Get('fichiers')
   @ApiOperation({ summary: "Fichiers présents dans la zone de dépôt AS400 (IMPORT_DIR), les plus récents en premier" })
   async listFichiers() {
