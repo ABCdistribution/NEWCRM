@@ -5,6 +5,8 @@ import { StatutCommandeApk } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { contenuCde, EnteteCde, nomFichierCde, verifierCde } from './cde-format';
 
+/** Mise en service de l'export : les commandes validées avant n'ont jamais été à exporter (déjà traitées par l'ancien CRM). */
+const JOUR_MINIMAL_DEFAUT = '2026-12-07';
 const LOT = 200;
 const PERIODE_MS = 5 * 60_000;
 
@@ -17,8 +19,8 @@ function jourParis(d: Date): string {
 /**
  * Export des commandes mobiles VALIDEES vers Minos : un fichier CDE<n°>.txt par commande (format : `cde-format.ts`)
  * déposé dans CDE_EXPORT_DIR (vu depuis le conteneur, ex. /imports/CRMAMINTEST).
- *  - désactivé par défaut : il faut CDE_EXPORT_DIR ET CDE_EXPORT_DEPUIS (yyyy-mm-dd, date de validation minimale :
- *    les commandes plus anciennes ne sont jamais exportées) ; absent = aucune écriture ;
+ *  - désactivé par défaut : il faut CDE_EXPORT_DIR (absent = aucune écriture). Les commandes validées avant le
+ *    2026-12-07 ne sont jamais exportées (CDE_EXPORT_DEPUIS, facultative, peut repousser cette date) ;
  *  - un fichier n'apparaît qu'entièrement écrit (nom temporaire puis renommage) ;
  *  - une commande n'est exportée qu'une fois (`exporteeMinosLe`) ; une commande incomplète (EAN manquant…) est
  *    ignorée et signalée dans le journal, sans bloquer les autres.
@@ -27,11 +29,11 @@ function jourParis(d: Date): string {
 export class CdeExportService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CdeExportService.name);
   private readonly dossier = process.env.CDE_EXPORT_DIR?.trim() || null;
-  /** Jour AAAA-MM-JJ de CDE_EXPORT_DEPUIS (jour civil de Paris), null si absent ou invalide. */
+  /** Jour AAAA-MM-JJ (Paris) avant lequel aucune commande n'est exportée : CDE_EXPORT_DEPUIS si valide, sinon le défaut. */
   private readonly depuisJour = (() => {
     const v = process.env.CDE_EXPORT_DEPUIS?.trim();
-    if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
-    return Number.isNaN(new Date(`${v}T00:00:00Z`).getTime()) ? null : v;
+    if (v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(`${v}T00:00:00Z`).getTime())) return v;
+    return JOUR_MINIMAL_DEFAUT;
   })();
   private minuteur?: NodeJS.Timeout;
   private demarrage?: NodeJS.Timeout;
@@ -41,11 +43,11 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly prisma: PrismaService) {}
 
   onModuleInit() {
-    if (!this.dossier || !this.depuisJour) {
-      this.logger.log('Export CDE vers Minos désactivé (CDE_EXPORT_DIR et CDE_EXPORT_DEPUIS requis).');
+    if (!this.dossier) {
+      this.logger.log('Export CDE vers Minos désactivé (CDE_EXPORT_DIR absent).');
       return;
     }
-    this.logger.log(`Export CDE vers Minos activé : ${this.dossier}, commandes validées depuis le ${process.env.CDE_EXPORT_DEPUIS}.`);
+    this.logger.log(`Export CDE vers Minos activé : ${this.dossier}, commandes validées depuis le ${this.depuisJour}.`);
     this.demarrage = setTimeout(() => void this.lancer(), 60_000);
     this.demarrage.unref();
     this.minuteur = setInterval(() => void this.lancer(), PERIODE_MS);
@@ -67,7 +69,7 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
 
   /** Un passage ; retourne le nombre de fichiers déposés. */
   async exporter(): Promise<number> {
-    if (!this.dossier || !this.depuisJour || this.enCours) return 0;
+    if (!this.dossier || this.enCours) return 0;
     this.enCours = true;
     try {
       await mkdir(this.dossier, { recursive: true });
