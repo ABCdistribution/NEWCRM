@@ -79,6 +79,9 @@ services:
       # Stock disponible des articles : fichier INTERFACE_STOCK_DISPO_CRM.xlsx du dump AS400 (vu depuis le conteneur).
       # Ex. /imports/dump_ref_as400/INTERFACE_STOCK_DISPO_CRM.xlsx. Vide = import désactivé.
       STOCK_IMPORT_FICHIER: ${STOCK_IMPORT_FICHIER:-}
+      # Import automatique des fichiers Minos CLI_/ART_/ARB_ (le plus récent de chaque type, une fois). Vide = désactivé.
+      # Ex. /imports/dump_ref_as400 (alimenté par scripts/sync-as400-prod.sh).
+      MINOS_AUTO_IMPORT_DIR: ${MINOS_AUTO_IMPORT_DIR:-}
       # Suivi logistique DeliveryFlow (lecture seule). Désactivé tant que LOGISTIQUE_API_ACTIVE n'est pas « true ».
       LOGISTIQUE_API_URL: ${LOGISTIQUE_API_URL:-}
       LOGISTIQUE_API_TOKEN: ${LOGISTIQUE_API_TOKEN:-}
