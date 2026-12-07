@@ -35,6 +35,12 @@ export class ImportController {
     return this.service.enqueueCentrales(dto.filePath);
   }
 
+  @Post('parametres')
+  @ApiOperation({ summary: 'Lance l’import Minos des tables de codes PAR : marques, gammes, familles (asynchrone via BullMQ)' })
+  triggerParametres(@Body() dto: TriggerImportDto) {
+    return this.service.enqueueParametres(dto.filePath);
+  }
+
   @Post('tarifs')
   @ApiOperation({ summary: 'Lance l’import Minos des tarifs TAR (asynchrone via BullMQ)' })
   triggerTarifs(@Body() dto: TriggerImportDto) {

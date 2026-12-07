@@ -11,22 +11,23 @@ const TAILLE_MIN = 1024;
 /** Un fichier modifié depuis moins de 2 minutes est peut-être encore en cours d'écriture. */
 const AGE_MIN_MS = 2 * 60_000;
 
-/** Ordre imposé : les tarifs (TAR) portent sur des articles et l'arborescence d'achat (ARB) rattache des clients, qui doivent donc exister. */
+/** Ordre imposé : les tables de codes (PAR) précèdent les articles (qui s'y rattachent), les tarifs (TAR) portent sur des articles et l'arborescence d'achat (ARB) rattache des clients, qui doivent donc exister. */
 /** TAR : l'AS400 le dépose en `TAR<horodatage>.TMP` (instantané complet), les autres en `<TYPE>_<date>_<heure>.txt`. */
 const TYPES = [
   { motif: /^CLI_.*\.txt$/i, lancer: (s: ImportService, f: string) => s.enqueueClients(f) },
+  { motif: /^PAR_.*\.txt$/i, lancer: (s: ImportService, f: string) => s.enqueueParametres(f) },
   { motif: /^ART_.*\.txt$/i, lancer: (s: ImportService, f: string) => s.enqueueArticles(f) },
   { motif: /^TAR.*\.(tmp|txt)$/i, lancer: (s: ImportService, f: string) => s.enqueueTarifs(f) },
   { motif: /^ARB_.*\.txt$/i, lancer: (s: ImportService, f: string) => s.enqueueCentrales(f) },
 ] as const;
 
 /**
- * Import automatique des fichiers Minos CLI_*, ART_*, TAR* (tarifs) et ARB_* depuis un dossier (MINOS_AUTO_IMPORT_DIR, vu depuis le
+ * Import automatique des fichiers Minos CLI_*, PAR_* (tables de codes), ART_*, TAR* (tarifs) et ARB_* depuis un dossier (MINOS_AUTO_IMPORT_DIR, vu depuis le
  * conteneur, ex. /imports/dump_ref_as400 alimenté par scripts/sync-as400-prod.sh).
  *  - désactivé par défaut : sans MINOS_AUTO_IMPORT_DIR, aucune lecture ;
  *  - pour chaque type, seul le fichier le plus récent est pris, et seulement s'il n'a pas déjà été importé
  *    (journal des imports, par nom de fichier) ;
- *  - les types sont traités l'un après l'autre (CLI, ART, TAR, ARB) ; si l'un échoue, la suite est abandonnée ;
+ *  - les types sont traités l'un après l'autre (CLI, PAR, ART, TAR, ARB) ; si l'un échoue, la suite est abandonnée ;
  *  - mêmes règles que l'import manuel : upsert par code AS400, champs Minos seulement, rien n'est supprimé.
  */
 @Injectable()
@@ -47,7 +48,7 @@ export class MinosAutoImportService implements OnModuleInit, OnModuleDestroy {
       this.logger.log('Import automatique Minos désactivé (MINOS_AUTO_IMPORT_DIR absent).');
       return;
     }
-    this.logger.log(`Import automatique Minos activé : ${this.dossier} (CLI, ART, TAR, ARB), contrôle toutes les 30 minutes.`);
+    this.logger.log(`Import automatique Minos activé : ${this.dossier} (CLI, PAR, ART, TAR, ARB), contrôle toutes les 30 minutes.`);
     this.demarrage = setTimeout(() => void this.lancer(), 120_000);
     this.demarrage.unref();
     this.minuteur = setInterval(() => void this.lancer(), PERIODE_MS);

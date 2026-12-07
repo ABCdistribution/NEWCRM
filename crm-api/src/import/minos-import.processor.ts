@@ -41,6 +41,7 @@ export class MinosImportProcessor extends WorkerHost {
     // L'arborescence d'achat (ARB) a sa propre logique hiérarchique.
     if (job.name === 'centrale') return this.processCentrales(job);
     if (job.name === 'tarif') return this.processTarifs(job);
+    if (job.name === 'parametre') return this.processParametres(job);
     const { logId, filePath } = job.data;
     await this.prisma.erpImportLog.update({
       where: { id: logId },
@@ -54,7 +55,15 @@ export class MinosImportProcessor extends WorkerHost {
     let ok = 0;
     let failed = 0;
     const errors: string[] = [];
-    let batch: (ReturnType<typeof toMinosClientData> | ReturnType<typeof toMinosArticleData>)[] = [];
+    // Classification des articles : codes Minos (CDMARQ, FAMSTA, FAMILL) résolus vers les tables alimentées par l'import PAR.
+    // Tant que PAR n'a pas été importé, les tables sont vides et les rattachements sont laissés tels quels.
+    const idParCode = async (lire: () => Promise<{ id: string; code: string }[]>) =>
+      new Map((await lire()).map((r) => [r.code, r.id]));
+    const marques = type === 'article' ? await idParCode(() => this.prisma.marque.findMany({ select: { id: true, code: true } })) : new Map<string, string>();
+    const gammes = type === 'article' ? await idParCode(() => this.prisma.gamme.findMany({ select: { id: true, code: true } })) : new Map<string, string>();
+    const familles = type === 'article' ? await idParCode(() => this.prisma.famille.findMany({ select: { id: true, code: true } })) : new Map<string, string>();
+    type DonneesArticle = ReturnType<typeof toMinosArticleData> & { marqueId?: string; gammeId?: string; familleId?: string };
+    let batch: (ReturnType<typeof toMinosClientData> | DonneesArticle)[] = [];
 
     const flush = async (): Promise<void> => {
       if (batch.length === 0) return;
@@ -64,7 +73,7 @@ export class MinosImportProcessor extends WorkerHost {
       // (actif, niveauClass, stock, détails…) ne sont jamais écrasés.
       if (type === 'article') {
         await this.prisma.$transaction(
-          (rows as ReturnType<typeof toMinosArticleData>[]).map((data) =>
+          (rows as DonneesArticle[]).map((data) =>
             this.prisma.article.upsert({
               where: { codeAs400: data.codeAs400 },
               create: data,
@@ -105,7 +114,15 @@ export class MinosImportProcessor extends WorkerHost {
             }
             continue;
           }
-          batch.push(toMinosArticleData(parsed.data));
+          const marqueId = marques.get((parsed.data.codeMarque ?? '').trim());
+          const gammeId = gammes.get((parsed.data.gamme ?? '').trim());
+          const familleId = familles.get((parsed.data.codeFamille ?? '').trim());
+          batch.push({
+            ...toMinosArticleData(parsed.data),
+            ...(marqueId ? { marqueId } : {}),
+            ...(gammeId ? { gammeId } : {}),
+            ...(familleId ? { familleId } : {}),
+          });
         } else {
           const raw = parseFixedWidth(line, clientFieldSpec);
           const parsed = clientRowSchema.safeParse(raw);
@@ -152,6 +169,78 @@ export class MinosImportProcessor extends WorkerHost {
     });
     this.logger.log(`Import ${logId} terminé : ${ok}/${total} OK, ${failed} échec(s)`);
     return { total, ok, failed };
+  }
+
+  /**
+   * Import PAR : tables de codes Minos. Seules trois tables sont reprises (rattachement vérifié sur le fichier ART :
+   * 100 % des articles y retrouvent leur code) : CMAR → marques, FAMS → gammes, FAMA → familles. Upsert par code ;
+   * rien n'est supprimé. Les autres tables (FAMB, FAMI, LIBM, REPR, TVA, unités…) sont ignorées.
+   */
+  private async processParametres(job: Job<MinosJobData>): Promise<{ total: number; ok: number; failed: number }> {
+    const { logId, filePath } = job.data;
+    await this.prisma.erpImportLog.update({
+      where: { id: logId },
+      data: { status: 'PROCESSING', startedAt: new Date() },
+    });
+
+    const cibles = { CMAR: 'marque', FAMS: 'gamme', FAMA: 'famille' } as const;
+    const lignes: { table: keyof typeof cibles; code: string; nom: string }[] = [];
+    let total = 0;
+    let failed = 0;
+    try {
+      const rl = createInterface({ input: createReadStream(filePath, { encoding: 'latin1' }), crlfDelay: Infinity });
+      for await (const line of rl) {
+        if (line.trim().length === 0) continue;
+        total++;
+        const table = line.slice(0, 10).trim();
+        if (!(table in cibles)) continue;
+        const code = line.slice(10, 20).trim();
+        const nom = line.slice(20, 50).trim();
+        // « ***** Non définie » : valeur vide Minos, sans intérêt.
+        if (!code || /^\*+$/.test(code)) continue;
+        if (!nom) {
+          failed++;
+          continue;
+        }
+        lignes.push({ table: table as keyof typeof cibles, code, nom });
+      }
+
+      for (const [table, cible] of Object.entries(cibles)) {
+        const parTable = lignes.filter((l) => l.table === table);
+        for (let i = 0; i < parTable.length; i += 200) {
+          const lot = parTable.slice(i, i + 200);
+          await this.prisma.$transaction(
+            lot.map((l) =>
+              cible === 'marque'
+                ? this.prisma.marque.upsert({ where: { code: l.code }, create: { code: l.code, nom: l.nom }, update: { nom: l.nom } })
+                : cible === 'gamme'
+                  ? this.prisma.gamme.upsert({ where: { code: l.code }, create: { code: l.code, nom: l.nom }, update: { nom: l.nom } })
+                  : this.prisma.famille.upsert({ where: { code: l.code }, create: { code: l.code, nom: l.nom }, update: { nom: l.nom } }),
+            ),
+          );
+        }
+      }
+    } catch (err) {
+      await this.prisma.erpImportLog.update({
+        where: { id: logId },
+        data: { status: 'FAILED', rowsTotal: total, rowsOk: lignes.length, rowsFailed: failed, finishedAt: new Date(), errorMessage: (err as Error).message },
+      });
+      throw err;
+    }
+
+    await this.prisma.erpImportLog.update({
+      where: { id: logId },
+      data: {
+        status: lignes.length === 0 ? 'FAILED' : 'SUCCESS',
+        rowsTotal: total,
+        rowsOk: lignes.length,
+        rowsFailed: failed,
+        finishedAt: new Date(),
+        errorMessage: lignes.length === 0 ? 'aucune marque, gamme ou famille trouvée dans le fichier' : null,
+      },
+    });
+    this.logger.log(`Import PAR ${logId} terminé : ${lignes.length} code(s) repris sur ${total} ligne(s).`);
+    return { total, ok: lignes.length, failed };
   }
 
   /**
