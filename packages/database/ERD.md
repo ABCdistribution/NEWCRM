@@ -640,6 +640,7 @@ VALIDEE VALIDEE
     String emailValidation "❓"
     DateTime emailEnvoyeLe "❓"
     DateTime valideeLe "❓"
+    DateTime exporteeMinosLe "❓"
     DateTime nePasLivrerAvant "❓"
     String motifNePasLivrerAvant "❓"
     DateTime createdAt 

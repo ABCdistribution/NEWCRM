@@ -1269,6 +1269,8 @@ model CommandeApk {
   emailValidation String? // adresse du client à laquelle la commande a été envoyée pour validation
   emailEnvoyeLe   DateTime?
   valideeLe       DateTime?
+  /// Dépôt du fichier CDE<n°>.txt pour Minos (export planifié, voir CdeExportService) : NULL = pas encore exportée.
+  exporteeMinosLe DateTime?
 
   /// « Ne pas livrer avant » (jour) et son motif (liste de l'app, « Autre » déjà résolu en texte) : le motif est obligatoire dès que la date est posée.
   nePasLivrerAvant      DateTime? @db.Date

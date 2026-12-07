@@ -72,6 +72,10 @@ services:
       ADMIN_USERNAMES: ${ADMIN_USERNAMES}
       # Répertoire des fichiers déposés par l'AS400 (vu depuis le conteneur).
       IMPORT_DIR: /imports
+      # Export des commandes mobiles vers Minos (fichiers CDE<n°>.txt). Désactivé tant que les DEUX sont vides.
+      # Test : /imports/CRMAMINTEST. CDE_EXPORT_DEPUIS = date yyyy-mm-dd de validation minimale (rien d'antérieur n'est exporté).
+      CDE_EXPORT_DIR: ${CDE_EXPORT_DIR:-}
+      CDE_EXPORT_DEPUIS: ${CDE_EXPORT_DEPUIS:-}
       # Suivi logistique DeliveryFlow (lecture seule). Désactivé tant que LOGISTIQUE_API_ACTIVE n'est pas « true ».
       LOGISTIQUE_API_URL: ${LOGISTIQUE_API_URL:-}
       LOGISTIQUE_API_TOKEN: ${LOGISTIQUE_API_TOKEN:-}
