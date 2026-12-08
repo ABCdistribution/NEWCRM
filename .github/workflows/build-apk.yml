@@ -3,7 +3,8 @@ name: APK crm-app
 # Construit l'APK release de l'appli mobile sur un runner GitHub (pas sur le serveur de staging) et le publie comme
 # artefact du run. Déclenché à la main (adresse d'API facultative) ou en poussant un tag `apk-*` : pas de build à chaque
 # push, pour ménager les minutes et le stockage de GitHub. Un seul artefact (`crm-app-staging`), remplacé à chaque build.
-# L'APK est signé avec la clé de debug tant qu'aucun keystore de release n'est configuré (voir android/app/build.gradle.kts).
+# Signature : keystore de release fixe fourni par les secrets GitHub ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD (sans eux, repli sur la clé de debug : APK non mettable à jour sur place).
 on:
   push:
     tags: ['apk-*']
@@ -45,6 +46,25 @@ jobs:
 
       - name: Analyse
         run: flutter analyze
+
+      - name: Clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::Secrets de signature absents : APK signé avec la clé de debug"
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          {
+            echo "storeFile=app/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > android/key.properties
 
       - name: Construire l'APK release
         env:
