@@ -1,3 +1,5 @@
+import { Sprout } from 'lucide-react';
+import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
 import { getProspectPipeline, type ProspectRow, type ProspectStatut } from '@/lib/api';
 import { ENCADREMENT, requireRole } from '@/lib/roles';
@@ -80,10 +82,8 @@ export default async function ProspectsPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Prospection</h1>
-        </div>
+      <BannierePage titre="Prospection" icone={Sprout} image="prospection" />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex items-center gap-2">
           <SearchBar placeholder="Enseigne, raison sociale…" />
           {peutEcrire ? (

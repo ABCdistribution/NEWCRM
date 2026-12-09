@@ -1,4 +1,6 @@
 import { requireRole, TOUS_ROLES } from '@/lib/roles';
+import { Store } from 'lucide-react';
+import { BannierePage } from '@/components/banniere-page';
 import { Pagination } from '@/components/pagination';
 import { ClientsFiltres } from '@/components/clients-filtres';
 import { ClientsListe } from '@/components/clients-liste';
@@ -32,27 +34,36 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="sr-only">Les clients</h1>
+      <BannierePage
+        titre="Les clients"
+        icone={Store}
+        sousTitre={
+          r ? (
+            <p aria-live="polite">
+              <span className="text-base font-bold tabular-nums text-[color:var(--espace-banniere-titre)]">{NB.format(r.compteurs.total)}</span>{' '}
+              {f.mes ? 'clients dans mon secteur' : 'clients référencés'}
+            </p>
+          ) : undefined
+        }
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-      {r ? (
-        <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" aria-live="polite">
-          <span className="text-3xl font-bold tabular-nums">{NB.format(r.compteurs.total)}</span>
-          <span className="text-neutral-500">{f.mes ? 'clients dans mon secteur' : 'clients référencés'}</span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800">
-            <span className="h-2 w-2 rounded-full bg-positif" aria-hidden />
-            {NB.format(r.compteurs.actifs)} actifs
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-red-700">
-            <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden />
-            {NB.format(r.compteurs.inactifs)} inactifs
-          </span>
-        </p>
-      ) : (
-        <span />
-      )}
-      {/* Historique des passages en inactif (encadrement et ADV) */}
-      {peutVoirPassesInactifs(me.role) ? <ClientsInactifs /> : null}
+        {r ? (
+          <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1" aria-live="polite">
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-800">
+              <span className="h-2 w-2 rounded-full bg-positif" aria-hidden />
+              {NB.format(r.compteurs.actifs)} actifs
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-red-700">
+              <span className="h-2 w-2 rounded-full bg-red-500" aria-hidden />
+              {NB.format(r.compteurs.inactifs)} inactifs
+            </span>
+          </p>
+        ) : (
+          <span />
+        )}
+        {/* Historique des passages en inactif (encadrement et ADV) */}
+        {peutVoirPassesInactifs(me.role) ? <ClientsInactifs /> : null}
       </div>
 
       <ClientsFiltres search={f.search} niveau={f.niveau} statut={f.statut} mes={f.mes} avecMes={avecMes} />

@@ -1,3 +1,4 @@
+import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Route, Sprout, Store } from 'lucide-react';
 import { getMaPrevue, getSemaineEtat, listMaTournee, listMagasinsGeo, listProspects, type ProspectRow } from '@/lib/api';
@@ -51,15 +52,13 @@ export async function PlanningActivite({ semaine }: { semaine?: string }) {
 
   return (
     <div className="flex flex-col gap-4">
+      <BannierePage
+        titre="Mon planning d'activité"
+        icone={Route}
+        image="planning"
+        sousTitre="Tournée prévue (jusqu'au lundi soir) → tournée réalisée (dès le mardi) → rapport validé (verrouillé)."
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold">
-            <Route size={22} className="text-brand" /> Mon planning d'activité
-          </h1>
-          <p className="mt-0.5 text-xs text-neutral-400">
-            Tournée prévue (jusqu&apos;au lundi soir) → tournée réalisée (dès le mardi) → rapport validé (verrouillé).
-          </p>
-        </div>
         <div className="flex flex-wrap items-center gap-2">
           <OutlookSyncButton />
           <PlanningValidation semaine={semaineIso} nbEtapes={(etapes ?? []).length} etat={semaineEtat} />

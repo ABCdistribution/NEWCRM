@@ -1,5 +1,6 @@
+import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Repeat, Route } from 'lucide-react';
+import { AlertCircle, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, Repeat, Route } from 'lucide-react';
 import { listMesPlannings, type PlanningItem } from '@/lib/api';
 import { aujourdhuiParis, dateSemaine, mondayOf, iso, JOURS, JOURS_SEMAINE, DAY_FMT, WEEK_FMT } from '@/lib/planning-dates';
 import { ClassBadge } from '@/components/class-badge';
@@ -53,10 +54,8 @@ export async function PlanningLecture({ userId, semaine }: { userId: string; sem
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Mon planning</h1>
-        </div>
+      <BannierePage titre="Mon planning" icone={CalendarDays} image="planning" />
+      <div className="flex flex-wrap items-center justify-end gap-3">
 
         {/* Navigation de semaine */}
         <div className="flex items-center gap-0.5 rounded-xl bg-white p-1 shadow-card">

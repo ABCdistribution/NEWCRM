@@ -5,7 +5,7 @@
  * posé sur le conteneur de l'espace (layout des groupes de routes) :
  *   - `promoteurs` : bleu ABC Sales
  *   - `direction`  : violet ABC Pilot
- * Fond du contenu : gris très clair (#f6f8fa) commun aux deux espaces ; menu latéral et cartes en blanc. Les surfaces
+ * Fond du contenu : gris très clair (#f6f8fa) commun aux deux espaces ; menu latéral sombre (jetons menu), cartes en blanc. Les surfaces
  * sombres restent possibles en `.dark` local (panneau de notifications, bandeaux).
  * La variante `dark:` de Tailwind est en mode « classe », posée localement.
  */
@@ -35,6 +35,11 @@
   --color-navy-600: var(--espace-navy-600);
 
   --shadow-card: var(--espace-shadow-card);
+
+  /* Menu latéral sombre et en-têtes de tables : fond du menu, entrée active, entrée mise en avant, fond d'en-tête. */
+  --color-menu: var(--espace-menu);
+  --color-menu-actif: var(--espace-menu-actif);
+  --color-menu-accent: var(--espace-menu-accent);
 
   /*
    * Gris neutre « atténué » : le #a3a3a3 de Tailwind n'atteint que 2,5:1 sur blanc. #737373 donne 4,7:1 (AA) pour
@@ -72,6 +77,17 @@
   --espace-positif: #19c98a;
   --espace-attention: #ff9d23;
   --espace-shadow-card: 0 1px 2px 0 rgb(23 37 59 / 0.04);
+  --espace-menu: #0f1b2e;
+  --espace-menu-fond: #0f1b2e;
+  --espace-menu-actif: #0866f5;
+  --espace-menu-actif-fond: #0866f5;
+  --espace-menu-accent: #ff9d23;
+  --espace-thead: #e6f0fd;
+  --espace-banniere-fond: linear-gradient(110deg, #f1f7ff 0%, #e6f0fd 55%, #cfe2fc 100%);
+  --espace-banniere-vague-1: #24a8f2;
+  --espace-banniere-vague-2: #0866f5;
+  --espace-banniere-titre: #17253b;
+  --espace-banniere-texte: #4a5b78;
   --espace-card-border: #e3ecf8;
 }
 
@@ -103,7 +119,76 @@
   --espace-positif: #39c98a;
   --espace-attention: #cfd46b;
   --espace-shadow-card: 0 1px 2px 0 rgb(32 43 58 / 0.04);
+  --espace-menu: #181948; /* indigo du menu */
+  --espace-menu-fond: linear-gradient(160deg, #191b45 0%, #171b40 60%, #352366 100%); /* fond du menu latéral */
+  --espace-menu-actif: #8656e1; /* entrée active */
+  --espace-menu-actif-fond: linear-gradient(90deg, #9563e8 0%, #6d3dc5 100%); /* fond de l'entrée active */
+  --espace-menu-accent: #e0ee85; /* entrée mise en avant (citron) */
+  --espace-thead: #e8e1fe; /* fond des en-têtes de tables */
+  --espace-banniere-fond: linear-gradient(110deg, #f5f1ff 0%, #e8deff 55%, #d4c1fa 100%); /* bandeau de titre de page */
+  --espace-banniere-vague-1: #a78bfa;
+  --espace-banniere-vague-2: #8b5cf6;
+  --espace-banniere-titre: #191b45;
+  --espace-banniere-texte: #655780;
   --espace-card-border: #e6e9ef;
+}
+
+/* Fond du menu latéral (dégradé voulu en Direction). */
+.menu-fond {
+  background: var(--espace-menu-fond);
+  color: #ffffff;
+}
+
+/* Bandeau de titre de page (composant BannierePage). */
+.entete-colonne {
+  container-type: inline-size; /* unités cqw : le bandeau de titre occupe toute la largeur de la colonne */
+}
+/* Le bandeau de titre sort du conteneur centré (88 rem) pour aller jusqu'aux bords de la colonne, et garde son texte
+   aligné sur le contenu. */
+.banniere {
+  color: var(--espace-banniere-titre);
+  width: 100cqw;
+  margin-left: calc(50% - 50cqw);
+  padding-inline: max(1rem, calc((100cqw - 88rem) / 2 + 1rem));
+}
+@media (min-width: 40rem) {
+  .banniere {
+    padding-inline: max(1.5rem, calc((100cqw - 88rem) / 2 + 1.5rem));
+  }
+}
+/*
+ * Page à bandeau de titre : le dégradé couvre le haut de la colonne (bandeau du haut compris) et s'estompe dans le fond
+ * de page ; le bandeau du haut y devient transparent, puis opaque dès que la page défile (attribut data-defile).
+ */
+.entete-colonne:has(.banniere) {
+  background:
+    linear-gradient(to bottom, transparent 120px, var(--background) 184px) top / 100% 184px no-repeat,
+    var(--espace-banniere-fond) top / 100% 184px no-repeat,
+    var(--background);
+}
+.entete-colonne:has(.banniere) > header:not([data-defile]) {
+  background: transparent;
+  border-color: transparent;
+}
+.entete-colonne:has(.banniere) > header[data-defile] {
+  background: var(--background);
+}
+.banniere-sous {
+  color: var(--espace-banniere-texte);
+}
+
+/* Défilement sans barre visible (menu latéral). */
+.sans-ascenseur {
+  scrollbar-width: none;
+}
+.sans-ascenseur::-webkit-scrollbar {
+  display: none;
+}
+
+/* Entrée active du menu latéral. */
+.menu-actif {
+  background: var(--espace-menu-actif-fond);
+  color: #ffffff;
 }
 
 /* Le conteneur d'espace porte lui-même le fond et le texte de son thème. */
@@ -193,7 +278,7 @@ body {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: color-mix(in srgb, var(--espace-navy) 70%, white);
-  background: color-mix(in srgb, var(--espace-brand) 6%, white); /* opaque : sûr pour les en-têtes collants (sticky) */
+  background: var(--espace-thead); /* opaque : sûr pour les en-têtes collants (sticky) */
   border-bottom: 1px solid color-mix(in srgb, var(--espace-brand) 14%, transparent);
 }
 .shadow-card tbody tr {

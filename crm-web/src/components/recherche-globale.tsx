@@ -185,7 +185,7 @@ export function RechercheGlobale({
         onClick={() => setOuvert(true)}
         onKeyDown={surClavier}
         placeholder="Rechercher un client, une commande, une visite, un collaborateur…"
-        className={`h-11 w-full rounded-xl border border-transparent bg-neutral-100 pl-4 pr-11 text-sm placeholder:text-neutral-500 transition focus:border-brand focus:bg-white focus:outline-none dark:bg-navy-800 ${FOCUS}`}
+        className={`h-11 w-full rounded-xl border border-neutral-200 bg-white shadow-sm pl-4 pr-11 text-sm placeholder:text-neutral-500 transition focus:border-brand focus:bg-white focus:outline-none dark:bg-navy-800 ${FOCUS}`}
       />
       <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-neutral-500" aria-hidden>
         {attente ? <Loader2 size={18} className="animate-spin motion-reduce:animate-none" /> : <Search size={18} />}

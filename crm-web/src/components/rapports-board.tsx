@@ -1,8 +1,9 @@
 'use client';
 
+import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { BadgeCheck, ChevronLeft, ChevronRight, Hourglass, Lock, Save, X } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, ClipboardCheck, Hourglass, Lock, Save, X } from 'lucide-react';
 import { KpiTile } from './kpi-tile';
 import { LignesParJour } from './tournee-prevue';
 import { ROLE_LABELS } from './badges';
@@ -75,8 +76,8 @@ export function RapportsBoard({ data, semaine, nonDisponible }: { data: Rapports
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Rapports d&apos;activité</h1>
+      <BannierePage titre="Rapports d'activité" icone={ClipboardCheck} image="rapport" />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex items-center gap-0.5 rounded-xl bg-white p-1 shadow-card">
           <Link href={`/rapports?semaine=${decaler(semaine, -7)}`} className={navBtn} aria-label="Semaine précédente">
             <ChevronLeft size={15} /> Préc.

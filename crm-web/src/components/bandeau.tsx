@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { LogOut } from 'lucide-react';
 import { logout } from '@/lib/auth-actions';
 import type { Me, NotificationItem } from '@/lib/api';
@@ -28,8 +29,17 @@ const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * `activite` : activité du mois de l'utilisateur (chef de secteur, directeur régional), écrite sous son nom ; null sinon.
  */
 export function Bandeau({ me, notifications, activite = null }: { me: BandeauUser; notifications: Notifs; activite?: Activite | null }) {
+  // Page défilée : le bandeau (transparent sur les pages à bandeau de titre) redevient opaque.
+  const [defile, setDefile] = useState(false);
+  useEffect(() => {
+    const maj = () => setDefile(window.scrollY > 8);
+    maj();
+    window.addEventListener('scroll', maj, { passive: true });
+    return () => window.removeEventListener('scroll', maj);
+  }, []);
+
   return (
-    <header className="border-b border-neutral-200 bg-white md:sticky md:top-0 md:z-30">
+    <header data-defile={defile ? 'oui' : undefined} className="border-b border-neutral-200 bg-white md:sticky md:top-0 md:z-30">
       <div className="mx-auto flex max-w-[88rem] items-center gap-3 px-4 py-3 sm:px-6">
         <div className="min-w-0 max-w-2xl flex-1">
           <RechercheGlobale role={me.role} />

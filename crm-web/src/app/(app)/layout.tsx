@@ -32,7 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     // Mobile : barre hamburger au-dessus du contenu ; ≥ md : sidebar + (bandeau du haut + contenu) côte à côte.
     <div data-espace={espace} className="min-h-screen md:flex">
       <SideMenu espace={espace} sections={construireMenu(me.role, espace)} />
-      <main className="min-w-0 flex-1">
+      <main className="entete-colonne min-w-0 flex-1">
         {/* Bandeau : recherche générale, cloche, utilisateur. Seuls les champs utilisés partent vers le navigateur
             (pas l'objet `me` entier). */}
         <Bandeau me={{ id: me.id, displayName: me.displayName, poste: me.poste, role: me.role }} notifications={notifications} activite={activite} />

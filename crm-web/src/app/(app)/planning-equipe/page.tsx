@@ -1,5 +1,6 @@
-import Link from 'next/link';
 import { CalendarCog } from 'lucide-react';
+import { BannierePage } from '@/components/banniere-page';
+import Link from 'next/link';
 import { listPlannings, listRegles } from '@/lib/api';
 import { clientsDuPromoteur, listerUtilisateurs } from '@/lib/equipe';
 import { ajouterJours, estUuid, iso, lundiDemande, zoneDe } from '@/lib/equipe-utils';
@@ -128,14 +129,12 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
 
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <CalendarCog size={22} className="text-brand dark:text-accent" aria-hidden /> Planning de l&apos;équipe
-        </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Planifiez, déplacez ou retirez les visites de vos promoteurs chez leurs clients, et gérez leurs récurrences.
-        </p>
-      </header>
+      <BannierePage
+        titre="Planning de l'équipe"
+        icone={CalendarCog}
+        image="planning"
+        sousTitre="Planifiez, déplacez ou retirez les visites de vos promoteurs chez leurs clients, et gérez leurs récurrences."
+      />
       {contenu}
     </div>
   );
