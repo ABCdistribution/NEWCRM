@@ -63,15 +63,20 @@ class FiltresClientsSheet extends ConsumerWidget {
           ),
         ],
         const TitreFiltre('Enseigne'),
-        _ListeEnseignes(
-          // Comme le `<select>` de la maquette : une enseigne absente de la base courante laisse « Toutes les
-          // enseignes » affiché, alors que le filtre reste appliqué.
-          valeur: enseignes.contains(filtres.ens)
-              ? filtres.ens!
-              : _toutesEnseignes,
-          enseignes: enseignes,
-          onChanged: (e) =>
-              notifier.choisirEnseigne(e == _toutesEnseignes ? null : e),
+        // Filtre par enseigne en cours de développement : le champ reste visible mais ne s'ouvre pas.
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => AppToast.show(context, 'Fonction en développement'),
+          child: Opacity(
+            opacity: 0.55,
+            child: AbsorbPointer(
+              child: _ListeEnseignes(
+                valeur: _toutesEnseignes,
+                enseignes: enseignes,
+                onChanged: (_) {},
+              ),
+            ),
+          ),
         ),
         const TitreFiltre('Classe'),
         Wrap(

@@ -107,32 +107,22 @@ void main() {
       ]);
     });
 
-    testWidgets('filtre par enseigne, avec le compte dans « Voir … »', (
+    testWidgets('filtre par enseigne en développement : toast, aucun filtre', (
       tester,
     ) async {
       await pumpEcran(tester, const ClientsScreen(), role: Role.promoteur);
       await ouvrirFiltres(tester);
-      await tester.tap(find.text('Toutes les enseignes'));
+      await tester.tap(
+        find.text('Toutes les enseignes'),
+        warnIfMissed:
+            false, // le champ absorbe les touchers, le toast les remplace
+      );
       await tester.pumpAndSettle();
-      // Enseignes du portefeuille, par ordre alphabétique.
-      expect(find.text('Carrefour').last, findsOneWidget);
-      expect(find.text('Carrefour Market').last, findsOneWidget);
-      expect(find.text('U Express').last, findsOneWidget);
-      expect(find.text('E.Leclerc'), findsNothing);
-      await tester.tap(find.text('U Express').last);
-      await tester.pumpAndSettle();
-      expect(find.text('Voir 2 clients'), findsOneWidget);
-      expect(nomsClients(tester), [
-        'U Express – Boulogne-Billancourt',
-        'U Express – Paris',
-      ]);
-      expect(compteurFiltres('1'), findsOneWidget);
-
-      // Retour à « Toutes les enseignes ».
-      await tester.tap(find.text('U Express').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Toutes les enseignes').last);
-      await tester.pumpAndSettle();
+      expect(find.text('Fonction en développement'), findsOneWidget);
+      expect(
+        find.text('Carrefour Market'),
+        findsNothing,
+      ); // la liste ne s'ouvre pas
       expect(find.text('Voir 4 clients'), findsOneWidget);
       expect(compteurFiltres('1'), findsNothing);
     });
@@ -225,46 +215,5 @@ void main() {
       expect(find.text('Tous les clients · 32 clients'), findsOneWidget);
       expect(compteurFiltres('1'), findsOneWidget);
     });
-
-    testWidgets(
-      'l’enseigne choisie réduit la liste des clients de la société',
-      (tester) async {
-        await pumpEcran(tester, const ClientsScreen(), role: Role.dir);
-        await ouvrirFiltres(tester);
-        await tester.tap(find.text('Tous les clients (32)'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Toutes les enseignes'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Auchan').last);
-        await tester.pumpAndSettle();
-        expect(find.text('Voir 3 clients'), findsOneWidget);
-        expect(nomsClients(tester), [
-          'Auchan – Avignon',
-          'Auchan – Chambéry',
-          'Auchan – Rouen',
-        ]);
-        expect(compteurFiltres('2'), findsOneWidget);
-      },
-    );
-
-    testWidgets(
-      'une enseigne absente de la nouvelle base reste appliquée mais la liste affiche « Toutes »',
-      (tester) async {
-        await pumpEcran(tester, const ClientsScreen(), role: Role.dir);
-        await ouvrirFiltres(tester);
-        await tester.tap(find.text('Tous les clients (32)'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Toutes les enseignes'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Auchan').last);
-        await tester.pumpAndSettle();
-        // Retour à la région : plus d'Auchan, le `<select>` revient sur « Toutes les enseignes ».
-        await tester.tap(find.text('Clients de ma région (10)'));
-        await tester.pumpAndSettle();
-        expect(find.text('Toutes les enseignes'), findsOneWidget);
-        expect(find.text('Voir 0 client'), findsOneWidget);
-        expect(find.text('Aucun client.'), findsOneWidget);
-      },
-    );
   });
 }
