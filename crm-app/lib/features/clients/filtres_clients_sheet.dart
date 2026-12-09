@@ -13,11 +13,24 @@ import 'state/filtres_clients.dart';
 Future<void> ouvrirFiltresClients(BuildContext context) =>
     showAppSheet<void>(context, builder: (_) => const FiltresClientsSheet());
 
+/// Classes proposées dans le filtre, de la meilleure à la moins bonne.
+const List<String> classesFiltre = [
+  'A++',
+  'A+',
+  'A',
+  'B',
+  'C',
+  'D',
+  'E',
+  'F',
+  'G',
+];
+
 /// Valeur de la liste d'enseignes pour « Toutes les enseignes » (`<option value="toutes">`).
 const String _toutesEnseignes = 'toutes';
 
-/// Feuille « Filtres » : afficher (mon portefeuille / tous, sauf pour le chef de secteur), enseigne, tri (nom,
-/// classification), « Réinitialiser » et « Voir N clients ». Chaque choix s'applique tout de suite à la liste.
+/// Feuille « Filtres » : afficher (mon portefeuille / tous, sauf pour le chef de secteur), enseigne, classes (choix
+/// multiple), tri (nom, classification), « Réinitialiser » et « Voir N clients ». Chaque choix s'applique tout de suite à la liste.
 class FiltresClientsSheet extends ConsumerWidget {
   const FiltresClientsSheet({super.key});
 
@@ -60,6 +73,19 @@ class FiltresClientsSheet extends ConsumerWidget {
           onChanged: (e) =>
               notifier.choisirEnseigne(e == _toutesEnseignes ? null : e),
         ),
+        const TitreFiltre('Classe'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in classesFiltre)
+              ChipChoix(
+                c,
+                selectionne: filtres.classes.contains(c),
+                onTap: () => notifier.basculerClasse(c),
+              ),
+          ],
+        ),
         const TitreFiltre('Trier par'),
         OptionRadio(
           label: 'Nom (A → Z)',
@@ -67,7 +93,7 @@ class FiltresClientsSheet extends ConsumerWidget {
           onTap: () => notifier.choisirTri(TriClients.nom),
         ),
         OptionRadio(
-          label: 'Classification (A → G)',
+          label: 'Classification (A++ → G)',
           selectionne: filtres.tri == TriClients.classe,
           onTap: () => notifier.choisirTri(TriClients.classe),
         ),

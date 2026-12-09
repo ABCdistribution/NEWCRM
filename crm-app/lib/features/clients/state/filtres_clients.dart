@@ -29,6 +29,7 @@ class FiltresClients {
     this.q = '',
     this.tri = TriClients.nom,
     this.ens,
+    this.classes = const {},
   });
 
   /// Texte recherché dans le nom et l'adresse.
@@ -39,6 +40,9 @@ class FiltresClients {
   /// Enseigne choisie ; nulle = « Toutes les enseignes ».
   final String? ens;
 
+  /// Classes retenues (« A++ » à « G ») ; vide = toutes les classes.
+  final Set<String> classes;
+
   FiltresClients copyWith({
     String? q,
     PorteeClients? portee,
@@ -48,11 +52,27 @@ class FiltresClients {
     portee: portee ?? this.portee,
     tri: tri ?? this.tri,
     ens: ens,
+    classes: classes,
   );
 
   /// Même filtres avec une autre enseigne (`null` pour toutes).
   FiltresClients avecEnseigne(String? enseigne) =>
-      FiltresClients(q: q, portee: portee, tri: tri, ens: enseigne);
+      FiltresClients(
+        q: q,
+        portee: portee,
+        tri: tri,
+        ens: enseigne,
+        classes: classes,
+      );
+
+  /// Mêmes filtres avec une autre sélection de classes (vide pour toutes).
+  FiltresClients avecClasses(Set<String> choisies) => FiltresClients(
+    q: q,
+    portee: portee,
+    tri: tri,
+    ens: ens,
+    classes: choisies,
+  );
 }
 
 /// Filtres de la liste des clients ; revient à l'état initial quand le profil change (comme `etatInitial`).
@@ -71,7 +91,15 @@ class FiltresClientsNotifier extends Notifier<FiltresClients> {
   void choisirEnseigne(String? enseigne) =>
       state = state.avecEnseigne(enseigne);
 
-  /// « Réinitialiser » (`mag-reset`) : portée par défaut, tri par nom, toutes les enseignes ; la recherche est conservée.
+  /// Coche ou décoche une classe dans le filtre.
+  void basculerClasse(String classe) {
+    final choisies = {...state.classes};
+    if (!choisies.remove(classe)) choisies.add(classe);
+    state = state.avecClasses(choisies);
+  }
+
+  /// « Réinitialiser » (`mag-reset`) : portée par défaut, tri par nom, toutes les enseignes et toutes les classes ; la
+  /// recherche est conservée.
   void reinitialiser() => state = FiltresClients(
     q: state.q,
     portee: porteeParDefaut(ref.read(roleActifProvider)),
@@ -103,7 +131,8 @@ List<Magasin> clientsFiltres(CrmEtat etat, FiltresClients f) {
   final retenus = baseClients(etat, f.portee).where(
     (m) =>
         '${m.nom} ${m.adresse}'.toLowerCase().contains(q) &&
-        (f.ens == null || m.enseigne == f.ens),
+        (f.ens == null || m.enseigne == f.ens) &&
+        (f.classes.isEmpty || f.classes.contains(m.classe)),
   );
   return triStable(retenus, (a, b) {
     if (f.tri == TriClients.classe) {
@@ -122,11 +151,12 @@ List<String> enseignesDe(Iterable<Magasin> clients) {
 }
 
 /// Nombre de filtres actifs affiché sur la pastille du bouton (`nbF`) : tri, portée (sauf chef de secteur,
-/// qui n'a pas ce choix) et enseigne.
+/// qui n'a pas ce choix), enseigne et classes.
 int nbFiltresClients(Role role, FiltresClients f) =>
     (f.tri != TriClients.nom ? 1 : 0) +
     (role != Role.cs && f.portee != porteeParDefaut(role) ? 1 : 0) +
-    (f.ens != null ? 1 : 0);
+    (f.ens != null ? 1 : 0) +
+    (f.classes.isNotEmpty ? 1 : 0);
 
 /// Sous-titre de l'entête : portée, nombre de clients et tri.
 String sousTitreClients(Role role, FiltresClients f, int nb) {

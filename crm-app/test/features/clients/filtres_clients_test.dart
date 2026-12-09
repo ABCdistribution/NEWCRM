@@ -37,12 +37,35 @@ void main() {
       expect(find.text('Toutes les enseignes'), findsOneWidget);
       expect(find.text('TRIER PAR'), findsOneWidget);
       expect(find.text('Nom (A → Z)'), findsOneWidget);
-      expect(find.text('Classification (A → G)'), findsOneWidget);
+      expect(find.text('CLASSE'), findsOneWidget);
+      expect(find.text('Classification (A++ → G)'), findsOneWidget);
       expect(find.text('Réinitialiser'), findsOneWidget);
       expect(find.text('Voir 4 clients'), findsOneWidget);
       // Choix initiaux : portefeuille, nom.
       expect(radios(tester), [true, false, true, false]);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('le filtre de classes se coche, se décoche et compte', (
+      tester,
+    ) async {
+      await pumpEcran(tester, const ClientsScreen(), role: Role.promoteur);
+      await ouvrirFiltres(tester);
+      for (final c in ['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G']) {
+        expect(find.widgetWithText(ChipChoix, c), findsOneWidget);
+      }
+      await tester.tap(find.widgetWithText(ChipChoix, 'A++'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ChipChoix>(find.widgetWithText(ChipChoix, 'A++'))
+            .selectionne,
+        isTrue,
+      );
+      expect(compteurFiltres('1'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChipChoix, 'A++'));
+      await tester.pumpAndSettle();
+      expect(compteurFiltres('1'), findsNothing);
     });
 
     testWidgets('« tous les clients du secteur » s’applique tout de suite', (
