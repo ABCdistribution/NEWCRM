@@ -39,7 +39,7 @@ export async function AdminApkOnglet() {
         ) : (
           <>
             <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
-              <Ligne titre="Version" valeur={apk.version || '—'} />
+              <Ligne titre="Version" valeur={apk.nom?.replace(/\.apk$/i, '') || apk.version || '—'} />
               {apk.construitLe ? (
                 <Ligne titre="Construit le" valeur={formaterDateApk(apk.construitLe)} />
               ) : (
