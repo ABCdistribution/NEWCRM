@@ -1,7 +1,6 @@
 import { Download, Smartphone } from 'lucide-react';
 import { getAdminApk } from '@/lib/api';
-import { formaterDateApk, formaterTailleMo, tronquerEmpreinte } from '@/lib/apk';
-import { CopierValeur } from './apk-copier';
+import { formaterDateApk, formaterTailleMo } from '@/lib/apk';
 
 const LIEN_TELECHARGER =
   'inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
@@ -41,22 +40,12 @@ export async function AdminApkOnglet() {
           <>
             <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <Ligne titre="Version" valeur={apk.version || '—'} />
-              <Ligne titre="Commit" valeur={apk.commit ? apk.commit.slice(0, 10) : '—'} mono />
               {apk.construitLe ? (
                 <Ligne titre="Construit le" valeur={formaterDateApk(apk.construitLe)} />
               ) : (
                 <Ligne titre="Modifié le" valeur={formaterDateApk(apk.modifieLe)} />
               )}
               <Ligne titre="Taille" valeur={formaterTailleMo(apk.tailleOctets)} />
-              <div className="sm:col-span-2">
-                <dt className="text-xs font-medium uppercase tracking-wide text-neutral-500">Empreinte SHA-256</dt>
-                <dd className="mt-1 flex flex-wrap items-center gap-2">
-                  <code className="rounded bg-neutral-100 px-2 py-1 font-mono text-xs" title={apk.sha256}>
-                    {tronquerEmpreinte(apk.sha256)}
-                  </code>
-                  {apk.sha256 ? <CopierValeur valeur={apk.sha256} libelle="l'empreinte SHA-256" /> : null}
-                </dd>
-              </div>
             </dl>
             <div className="mt-5">
               {/* Lien ordinaire (pas next/link) : c'est un téléchargement, relayé par un Route Handler. */}
@@ -72,11 +61,11 @@ export async function AdminApkOnglet() {
   );
 }
 
-function Ligne({ titre, valeur, mono }: { titre: string; valeur: string; mono?: boolean }) {
+function Ligne({ titre, valeur }: { titre: string; valeur: string }) {
   return (
     <div>
       <dt className="text-xs font-medium uppercase tracking-wide text-neutral-500">{titre}</dt>
-      <dd className={`mt-1 ${mono ? 'font-mono text-xs' : ''}`}>{valeur}</dd>
+      <dd className="mt-1">{valeur}</dd>
     </div>
   );
 }
