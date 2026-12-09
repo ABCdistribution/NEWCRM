@@ -41,7 +41,7 @@ describe('GET /admin/apk', () => {
     expect(mocks.serverFetch.mock.calls[0][0]).toBe('/admin/apk/telecharger');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toBe('application/vnd.android.package-archive');
-    expect(res.headers.get('content-disposition')).toBe('attachment; filename="crm-app.apk"');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="abc-crm.apk"');
     expect(res.headers.get('content-length')).toBe('3');
     expect(res.headers.get('cache-control')).toBe('private, no-store');
     expect(await res.text()).toBe('apk');

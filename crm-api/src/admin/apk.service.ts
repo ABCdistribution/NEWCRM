@@ -17,6 +17,10 @@ export interface ApkInfo {
 
 const NOM_APK = 'crm-app.apk';
 
+/** Nom proposé au téléchargement quand le dépôt n'en donne pas (ou un nom invalide). */
+const NOM_TELECHARGEMENT = 'abc-crm.apk';
+const NOM_VALIDE = /^[A-Za-z0-9._-]{1,80}\.apk$/;
+
 /** APK de crm-app déposé par le workflow build-apk (lecture seule, chemin fixe côté serveur). */
 @Injectable()
 export class ApkService {
@@ -54,13 +58,19 @@ export class ApkService {
     });
   }
 
-  private async meta(): Promise<Pick<ApkInfo, 'version' | 'commit' | 'construitLe'>> {
+  private async meta(): Promise<Pick<ApkInfo, 'version' | 'commit' | 'construitLe' | 'nom'>> {
     try {
       const j: unknown = JSON.parse(await readFile(`${this.chemin}.json`, 'utf8'));
       if (!j || typeof j !== 'object') return {};
       const o = j as Record<string, unknown>;
       const t = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : undefined);
-      return { version: t(o.version), commit: t(o.commit), construitLe: t(o.construitLe) };
+      const nom = t(o.nom);
+      return {
+        version: t(o.version),
+        commit: t(o.commit),
+        construitLe: t(o.construitLe),
+        nom: nom && NOM_VALIDE.test(nom) ? nom : undefined,
+      };
     } catch {
       return {};
     }
@@ -82,13 +92,14 @@ export class ApkService {
           return { disponible: false };
         }
       }
+      const meta = await this.meta();
       return {
         disponible: true,
-        nom: NOM_APK,
         tailleOctets: s.size,
         modifieLe: s.mtime.toISOString(),
         sha256,
-        ...(await this.meta()),
+        ...meta,
+        nom: meta.nom ?? NOM_TELECHARGEMENT,
       };
     } finally {
       await fh.close().catch(() => undefined);
@@ -100,6 +111,7 @@ export class ApkService {
     if (!fh) throw new NotFoundException("Aucun APK n'est disponible sur le serveur.");
     const { size } = await fh.stat();
     // Le flux est borné à la taille mesurée : Content-Length colle au corps envoyé ; il ferme le descripteur.
-    return { flux: fh.createReadStream({ start: 0, end: Math.max(size - 1, 0) }), taille: size };
+    const { nom } = await this.meta();
+    return { flux: fh.createReadStream({ start: 0, end: Math.max(size - 1, 0) }), taille: size, nom: nom ?? NOM_TELECHARGEMENT };
   }
 }

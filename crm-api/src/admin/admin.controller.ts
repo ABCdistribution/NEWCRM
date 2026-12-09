@@ -49,10 +49,10 @@ export class AdminController {
   @Get('apk/telecharger')
   @ApiOperation({ summary: "Télécharge l'APK de crm-app (404 s'il est absent)" })
   async apkTelecharger() {
-    const { flux, taille } = await this.apk.ouvrir();
+    const { flux, taille, nom } = await this.apk.ouvrir();
     return new StreamableFile(flux, {
       type: 'application/vnd.android.package-archive',
-      disposition: 'attachment; filename="crm-app.apk"',
+      disposition: `attachment; filename="${nom}"`,
       length: taille,
     });
   }

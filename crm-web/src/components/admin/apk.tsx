@@ -60,7 +60,7 @@ export async function AdminApkOnglet() {
             </dl>
             <div className="mt-5">
               {/* Lien ordinaire (pas next/link) : c'est un téléchargement, relayé par un Route Handler. */}
-              <a href="/admin/apk" download="crm-app.apk" className={LIEN_TELECHARGER}>
+              <a href="/admin/apk" download={apk.nom} className={LIEN_TELECHARGER}>
                 <Download size={18} aria-hidden />
                 Télécharger l&apos;APK
               </a>
