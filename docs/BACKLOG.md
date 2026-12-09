@@ -3,6 +3,27 @@
 Légende : 🔴 critique · 🟠 important · 🟡 mineur. **[ACCORD]** = décision ou accord de l'utilisateur requis avant d'agir.
 Rien de ce qui touche la production n'est fait sans accord explicite.
 
+## État au 2026-12-09 (mise à jour du backlog)
+Les lots 0 à 4 ci-dessous datent de l'audit du 21/10 ; vérifiés dans le code le 2026-12-09 : **les lots 0 (hors CI de déploiement), 1.3, 1.4 et 1.6 sont toujours ouverts** (pas de `.env.example`, pas d'ESLint, aucun test dans `crm-api`, Redis/Postgres publiés sur `0.0.0.0`, ni helmet ni limitation de tentatives, `GET /articles*` sans `@Roles`). Le périmètre (1.1, 1.8 et trous de la section crm-web) est à revérifier route par route avant de le déclarer fait.
+
+**Fait depuis l'audit** : console `/admin` (APK téléchargeable, supervision des téléphones `POST /mobile/etat` + `GET /admin/appareils`), signature de release fixe de l'APK (secrets GitHub), nom `abc-crm-<version>.apk`, classes A++ / A+ (migration `20261210100000`), `clients.actif` piloté par fichier (inactifs absents des téléphones), export des commandes vers Minos (CDE), imports Minos (CLI/ART/ARB, TAR, tables PAR), import du stock depuis le dump AS400 (désactivé par défaut), synchro DeliveryFlow (désactivée par défaut), dépôt AS400 des CDJ et TAR, une photo par étape de visite, kits, DN concurrence sur prospect.
+
+**À valider / terminer**
+- Premier build APK GitHub réussi (tag `apk-20261209-2`) et job `deposer` (APK visible dans `/admin`, onglet Application mobile). Une dernière désinstallation de l'ancienne APK sera nécessaire (changement de signature).
+- Supervision : l'onglet Mobile reste vide tant que la nouvelle version de l'appli n'est pas installée.
+- Classes A++ / A+ : contrôle visuel web et mobile, couleur (turquoise) à valider ; 302 clients actifs sans niveau (lignes vides du fichier d'origine).
+- Règle d'`actif` pour les nouveaux clients importés de Minos (aujourd'hui `true` par défaut) ; pas de filtre `actif` dans les listes web (sauf carte).
+- Activer et contrôler en staging les flux désactivés par défaut : stock, CDE, DeliveryFlow, import Minos.
+
+**À développer**
+- Données : import des CDJ (dépôt fait, import à confirmer) ; format HIS inconnu ; annulation d'une commande après export non gérée ; l'appli mobile poste encore ses commandes vers l'ancien CRM.
+- Sécurité : lot 1 (périmètre, limitation des tentatives, Swagger/helmet, ports Redis/Postgres, HTTPS) ; `@Roles` sur `/articles*`.
+- Qualité : lot 0 (tests `crm-api`, ESLint, `.env.example`, CI de tests).
+- Admin : configuration, journal d'audit, dernière connexion.
+- Web : écrans Alertes et Qualité (bordereaux) encore en maquette.
+- Hors dépôt : problème d'affichage du filtre de « Suivi des avoirs » (AB GoBack) ; guide mobile PDF (`docs/GUIDE-APP-MOBILE.pdf`) à compléter avec des captures de la vraie appli.
+- Nettoyage en attente de décision : commande de test `7770001`, dossier vide `CRMAMINTEST`.
+
 ## Lot 0 — Socle de vérification (prérequis, faible risque)
 | # | Tâche | Agent |
 |---|---|---|
@@ -96,7 +117,7 @@ Décision de l'utilisateur : un **promoteur peut passer sur « Toutes »** les c
 
 ## Fiche produit (`/produits/[id]`) — points à décider par le propriétaire
 - **Libellés de la nomenclature** : l'import Minos (`crm-api/scripts/import-articles.cjs`) ne stocke que des codes de 5 caractères (famille ACD, sous-famille ACD, famille plan, marque, gamme, famille) et 1 caractère pour le type d'article ; `Marque.nom`, `Gamme.nom` et `Famille.nom` reçoivent le code lui-même. Sur les vrais articles, la fiche affichera donc le code (« T » pour le type) au lieu de « Textile » ou « FIL MERCERIE ». Il faut importer la nomenclature `referentiels` de l'AS400 et une table de correspondance (type article, familles ACD, famille plan).
-- **Stock** : aucun flux n'alimente `Article.stock` (l'import Minos ne l'écrit jamais). Hors démo, tous les articles affichent « 0 / Rupture », sur la fiche comme dans la liste. Prévoir un import du stock (équivalent de `ref_article_stock` de l'ancien CRM) avant de s'y fier.
+- **Stock** (mis à jour 2026-12-09 : import quotidien depuis le dump AS400 ajouté, désactivé par défaut ; reste à l'activer et à le contrôler) : ancien constat : aucun flux n'alimente `Article.stock` (l'import Minos ne l'écrit jamais). Hors démo, tous les articles affichent « 0 / Rupture », sur la fiche comme dans la liste. Prévoir un import du stock (équivalent de `ref_article_stock` de l'ancien CRM) avant de s'y fier.
 - **TVA** : aucune table de correspondance dans le dépôt. La fiche affiche « Taux normal » pour le code 1 (zéros de tête ignorés), « Code n » sinon.
 - **Seuil des règles de remplacement** (`ArticleSwitch.seuil`) : sens à faire valider par le métier (la fiche l'affiche comme « Seuil de la règle », au niveau de la règle et non du stock du remplaçant).
 - **Accès API** `GET /articles`, `/articles/marques`, `/articles/:id` : `JwtAuthGuard` seul, sans `RolesGuard` ni `@Roles()` (règle du projet : un rôle par route). Aucun périmètre à filtrer (catalogue commun). À poser avec `audit-architecture` : `@Roles` sur les 7 rôles, sur le modèle de `search.controller.ts`.
