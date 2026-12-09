@@ -6,7 +6,7 @@ import { CopierValeur } from './apk-copier';
 const LIEN_TELECHARGER =
   'inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
-/** Onglet « Application mobile » : état de l'APK de crm-app déposé sur le serveur et mode d'emploi. */
+/** Onglet « Application mobile » : état de l'APK de crm-app déposé sur le serveur. */
 export async function AdminApkOnglet() {
   const apk = await getAdminApk();
 
@@ -35,8 +35,7 @@ export async function AdminApkOnglet() {
           </p>
         ) : !apk.disponible ? (
           <p className="mt-4 text-sm text-neutral-600">
-            Aucun APK n&apos;a encore été déposé sur le serveur. Lancez le workflow de construction (voir le mode d&apos;emploi
-            ci-dessous) : l&apos;APK apparaîtra ici.
+            Aucun APK n&apos;a encore été déposé sur le serveur.
           </p>
         ) : (
           <>
@@ -68,28 +67,6 @@ export async function AdminApkOnglet() {
             </div>
           </>
         )}
-      </section>
-
-      <section aria-labelledby="apk-aide" className="rounded-2xl bg-white p-5 shadow-card">
-        <h2 id="apk-aide" className="text-base font-semibold">
-          Mode d&apos;emploi
-        </h2>
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-neutral-700">
-          <li>
-            Pour produire une nouvelle version, lancez le workflow « APK crm-app » sur GitHub (Actions, puis Run workflow),
-            ou poussez un tag <code className="rounded bg-neutral-100 px-1 font-mono text-xs">apk-AAAAMMJJ</code> (par exemple{' '}
-            <code className="rounded bg-neutral-100 px-1 font-mono text-xs">apk-20261209</code>).
-          </li>
-          <li>L&apos;APK apparaît sur cette page environ 15 minutes plus tard.</li>
-          <li>
-            Sur le téléphone Android, autorisez l&apos;installation depuis des sources inconnues pour le navigateur ou
-            l&apos;application qui ouvre le fichier.
-          </li>
-          <li>
-            Si Android signale un conflit de package (signature différente), désinstallez d&apos;abord l&apos;ancienne version de
-            l&apos;application, puis installez la nouvelle.
-          </li>
-        </ol>
       </section>
     </div>
   );
