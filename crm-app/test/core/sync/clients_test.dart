@@ -137,6 +137,21 @@ void main() {
     },
   );
 
+  test('les classes A++ et A+ sont conservées, une classe inconnue est écartée', () {
+    expect(
+      clientDepuisJson(_client('a', 'X', classe: 'A++'))!.niveauClass.value,
+      'A++',
+    );
+    expect(
+      clientDepuisJson(_client('b', 'X', classe: 'a+'))!.niveauClass.value,
+      'A+',
+    );
+    expect(
+      clientDepuisJson(_client('c', 'X', classe: 'Z'))!.niveauClass.value,
+      isNull,
+    );
+  });
+
   group('magasin de l\'app', () {
     test(
       'nom, adresse, statut et classe depuis le client ; rien d\'inventé',
