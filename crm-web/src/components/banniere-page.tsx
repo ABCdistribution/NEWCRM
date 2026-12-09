@@ -23,7 +23,7 @@ export function BannierePage({
 }) {
   return (
     <div className="banniere relative -mt-4 mb-4 flex min-h-[96px] items-center overflow-hidden sm:-mt-6">
-      <div className="relative z-[2] flex items-center gap-4">
+      <div className="relative z-[2] flex max-w-2xl items-center gap-4">
         {Icone ? <Icone size={40} strokeWidth={1.75} className="shrink-0 text-brand" aria-hidden /> : null}
         <div>
           <h1 className="m-0 text-[26px] font-bold leading-tight">{titre}</h1>

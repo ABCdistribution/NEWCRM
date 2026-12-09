@@ -1,3 +1,5 @@
+import { Newspaper } from 'lucide-react';
+import { BannierePage } from '@/components/banniere-page';
 import { listNews, NEWS_ADMIN_ROLES } from '@/lib/news';
 import { requireRole, TOUS_ROLES } from '@/lib/roles';
 import { NewsBoard } from '@/components/news-board';
@@ -16,7 +18,7 @@ export default async function NewsPage({ searchParams }: { searchParams: Promise
   if (!data) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-bold">Les News</h1>
+        <BannierePage titre="Les News" icone={Newspaper} />
         <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           Impossible de charger les news. L&apos;API est-elle démarrée ?
         </p>

@@ -1,4 +1,5 @@
-import { PackageX } from 'lucide-react';
+import { BannierePage } from '@/components/banniere-page';
+import { PackageX, ShieldAlert } from 'lucide-react';
 import { listArticles, type ArticleRow, type Paginated } from '@/lib/api';
 import { requireRole, TERRAIN, TOUS_ROLES } from '@/lib/roles';
 import { RappelsBoard } from '@/components/rappels-board';
@@ -44,7 +45,7 @@ type Props = { rappels: Paginated<ArticleRow> | null; error: string | null };
 function QualiteTerrain({ rappels, error }: Props) {
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Qualité &amp; Rappels Produits</h1>
+      <BannierePage titre="Qualité & Rappels Produits" icone={ShieldAlert} />
 
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
         <RappelsBoard />
@@ -94,8 +95,8 @@ function QualiteTerrain({ rappels, error }: Props) {
 function QualiteEncadrement({ rappels, error, search }: Props & { search: string }) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Qualité &amp; Rappels Produits</h1>
+      <BannierePage titre="Qualité & Rappels Produits" icone={ShieldAlert} />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <SearchBar placeholder="Libellé, code article…" />
       </div>
 

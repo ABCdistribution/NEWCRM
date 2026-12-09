@@ -11,8 +11,8 @@ export type MenuSection = { label: string | null; items: MenuItem[] };
  * la table unique `ROUTES` ; seul le découpage en sections est défini ici.
  */
 const SECTIONS: { cle: string; label: (role: Role) => string | null; hrefs: string[] }[] = [
-  // « Administration » (ADMIN seul : la table ROUTES ne la propose qu'à lui) se place entre l'accueil et Les News.
-  { cle: 'general', label: () => null, hrefs: ['/', '/admin', '/news'] },
+  // « Administration » (ADMIN seul : la table ROUTES ne la propose qu'à lui) se place juste après l'accueil.
+  { cle: 'general', label: () => null, hrefs: ['/', '/admin'] },
   // Pilotage en premier, juste après le bloc général (rôles d'encadrement seulement : la table ROUTES filtre).
   { cle: 'pilotage', label: () => 'Pilotage', hrefs: ['/prospects', '/mon-equipe', '/alertes', '/rapports'] },
   {
@@ -20,8 +20,8 @@ const SECTIONS: { cle: string; label: (role: Role) => string | null; hrefs: stri
     label: (role) => (role === 'COMMERCIAL' ? 'Mon terrain' : 'Terrain'),
     hrefs: ['/planning', '/planning-equipe', '/visites', '/commandes'],
   },
-  // Les clients se rangent dans le catalogue, en tête.
-  { cle: 'catalogue', label: () => 'Catalogue', hrefs: ['/clients', '/produits', '/promos', '/qualite'] },
+  // Les clients se rangent dans le catalogue, en tête ; Les News en dernier.
+  { cle: 'catalogue', label: () => 'Catalogue', hrefs: ['/clients', '/produits', '/promos', '/qualite', '/news'] },
 ];
 
 /** Libellés propres à un rôle (sinon celui de la table ROUTES). */

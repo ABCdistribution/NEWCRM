@@ -40,7 +40,7 @@ export function Bandeau({ me, notifications, activite = null }: { me: BandeauUse
 
   return (
     <header data-defile={defile ? 'oui' : undefined} className="border-b border-neutral-200 bg-white md:sticky md:top-0 md:z-30">
-      <div className="mx-auto flex max-w-[88rem] items-center gap-3 px-4 py-3 sm:px-6">
+      <div className="flex items-center gap-3 px-4 py-3 sm:px-6">
         <div className="min-w-0 max-w-2xl flex-1">
           <RechercheGlobale role={me.role} />
         </div>

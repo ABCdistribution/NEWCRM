@@ -143,17 +143,17 @@
 .entete-colonne {
   container-type: inline-size; /* unités cqw : le bandeau de titre occupe toute la largeur de la colonne */
 }
-/* Le bandeau de titre sort du conteneur centré (88 rem) pour aller jusqu'aux bords de la colonne, et garde son texte
+/* Le bandeau de titre sort des marges de la page pour aller jusqu'aux bords de la colonne, et garde son texte
    aligné sur le contenu. */
 .banniere {
   color: var(--espace-banniere-titre);
   width: 100cqw;
   margin-left: calc(50% - 50cqw);
-  padding-inline: max(1rem, calc((100cqw - 88rem) / 2 + 1rem));
+  padding-inline: 1rem;
 }
 @media (min-width: 40rem) {
   .banniere {
-    padding-inline: max(1.5rem, calc((100cqw - 88rem) / 2 + 1.5rem));
+    padding-inline: 1.5rem;
   }
 }
 /*

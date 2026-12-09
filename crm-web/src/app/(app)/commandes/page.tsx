@@ -1,3 +1,5 @@
+import { ShoppingCart } from 'lucide-react';
+import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
 import {
   getStatsCommandes,
@@ -257,10 +259,8 @@ export default async function CommandesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{mes ? 'Mes commandes' : 'Commandes'}</h1>
-        </div>
+      <BannierePage titre={mes ? 'Mes commandes' : 'Commandes'} icone={ShoppingCart} />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {avecMes ? <MesToggle libelle="Mes commandes" /> : null}
           {/* Filtre annulées */}

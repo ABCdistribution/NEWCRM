@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* Bandeau : recherche générale, cloche, utilisateur. Seuls les champs utilisés partent vers le navigateur
             (pas l'objet `me` entier). */}
         <Bandeau me={{ id: me.id, displayName: me.displayName, poste: me.poste, role: me.role }} notifications={notifications} activite={activite} />
-        <div className="mx-auto max-w-[88rem] px-4 py-4 sm:px-6 sm:py-6">{children}</div>
+        <div className="px-4 py-4 sm:px-6 sm:py-6">{children}</div>
       </main>
     </div>
   );

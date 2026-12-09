@@ -1,9 +1,10 @@
 'use client';
 
 // « Mon équipe » du directeur régional : menu déroulant « Chefs de secteur » / « Promoteurs » + filtre de région.
+import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, SlidersHorizontal } from 'lucide-react';
+import { ChevronRight, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { Avatar } from './avatar';
 import { AvertissementIncomplet, CaObjectif, CARTE, FOCUS, ListePromoteurs, Pastille, initiales } from './equipe-ui';
 import { resumeEcarts, LIBELLE_STATUT_RAPPORT, type CsCarte, type PromoLigne } from '@/lib/equipe-utils';
@@ -42,13 +43,16 @@ export function EquipeDrBoard({ chefs, promos }: { chefs: CsCarte[]; promos: Pro
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-bold">Mon équipe</h1>
-        <p className="text-sm text-neutral-500">
-          {csFiltres.length} chef{csFiltres.length > 1 ? 's' : ''} de secteur · {promosFiltres.length} promoteur{promosFiltres.length > 1 ? 's' : ''}
-          {region !== 'toutes' ? ` · ${region}` : ''}
-        </p>
-      </div>
+      <BannierePage
+        titre="Mon équipe"
+        icone={UsersRound}
+        sousTitre={
+          <>
+            {csFiltres.length} chef{csFiltres.length > 1 ? 's' : ''} de secteur · {promosFiltres.length} promoteur{promosFiltres.length > 1 ? 's' : ''}
+            {region !== 'toutes' ? ` · ${region}` : ''}
+          </>
+        }
+      />
 
       <div className="flex items-center gap-2">
         <label className="sr-only" htmlFor="equipe-vue">Afficher</label>

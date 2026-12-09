@@ -1,4 +1,5 @@
-import { Megaphone, Sparkles, Star } from 'lucide-react';
+import { BannierePage } from '@/components/banniere-page';
+import { BadgePercent, Megaphone, Sparkles, Star } from 'lucide-react';
 import { listPem, listPromos, listPromosActives } from '@/lib/api';
 import { PROMOS_EDITION } from '@/lib/promos';
 import { requireRole, TOUS_ROLES } from '@/lib/roles';
@@ -23,14 +24,11 @@ async function PromosEdition() {
   const [promos, pem] = await Promise.all([listPromos(), listPem()]);
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-bold">Promos / PEM</h1>
-        <p className="text-sm text-neutral-500">
-          Offres promotionnelles et articles mis en avant à pousser en visite. Ils remontent
-          automatiquement sur l&apos;app mobile (badges PROMO / mise en avant) à la prochaine
-          synchronisation des commerciaux.
-        </p>
-      </div>
+      <BannierePage
+        titre="Promos / PEM"
+        icone={BadgePercent}
+        sousTitre="Offres promotionnelles et articles mis en avant à pousser en visite. Ils remontent automatiquement sur l'app mobile (badges PROMO / mise en avant) à la prochaine synchronisation des commerciaux."
+      />
 
       {!promos || !pem ? (
         <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -49,12 +47,11 @@ async function PromosLecture() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Promos / PEM</h1>
-        <p className="text-sm text-neutral-500">
-          Offres en cours et articles mis en avant à pousser lors de tes visites.
-        </p>
-      </div>
+      <BannierePage
+        titre="Promos / PEM"
+        icone={BadgePercent}
+        sousTitre="Offres en cours et articles mis en avant à pousser lors de tes visites."
+      />
 
       {!promos || !pem ? (
         <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

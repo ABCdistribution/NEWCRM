@@ -1,5 +1,6 @@
+import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
-import { Camera, Star } from 'lucide-react';
+import { Camera, Footprints, Star } from 'lucide-react';
 import { listVisites, type VisitesResult } from '@/lib/api';
 import { requireRole, ROLES_COMMANDES_VISITES } from '@/lib/roles';
 import { ClassBadge } from '@/components/class-badge';
@@ -44,10 +45,8 @@ export default async function VisitesPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">{mes ? 'Mes visites' : 'Visites'}</h1>
-        </div>
+      <BannierePage titre={mes ? 'Mes visites' : 'Visites'} icone={Footprints} />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {avecMes ? <MesToggle libelle="Mes visites" /> : null}
           <SearchBar placeholder="Client, ville, code…" />

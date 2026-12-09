@@ -1,9 +1,10 @@
 'use client';
 
+import { BannierePage } from '@/components/banniere-page';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Plus, X, Pencil, Trash2, Image as ImageIcon, User, CalendarDays, Eye, EyeOff } from 'lucide-react';
+import { CalendarDays, Eye, EyeOff, Image as ImageIcon, Newspaper, Pencil, Plus, Trash2, User, X } from 'lucide-react';
 import type { News, NewsPage } from '@/lib/news';
 import { saveNews, setNewsPubliee, deleteNews, type NewsFormState } from '@/lib/news-actions';
 
@@ -77,8 +78,8 @@ export function NewsBoard({ data, canManage }: { data: NewsPage; canManage: bool
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Les News</h1>
+      <BannierePage titre="Les News" icone={Newspaper} />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {canManage ? (
           <button type="button" onClick={() => setEdition('nouvelle')} className={btnPrimary}>
             <Plus size={15} aria-hidden /> Nouvelle news
