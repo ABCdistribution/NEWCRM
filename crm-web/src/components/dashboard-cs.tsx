@@ -6,7 +6,6 @@ import {
   PackageX,
   TrendingDown,
   Route,
-  ArrowRight,
   Users,
 } from 'lucide-react';
 import { StatTile } from '@/components/stat-tile';
@@ -275,15 +274,6 @@ export function DashboardCS({ data }: { data: DashboardDirection }) {
           </div>
         )}
       </section>
-
-      {/* Accès à la page Alertes : tant qu'elle est une maquette, le libellé ne promet pas d'alertes réelles. */}
-      <Link
-        href="/alertes"
-        className={`flex items-center gap-3 rounded-2xl border border-dashed border-brand/30 bg-brand/5 px-5 py-4 text-sm font-medium text-brand transition hover:bg-brand/10 dark:border-accent/30 dark:bg-accent/5 dark:text-accent dark:hover:bg-accent/10 ${FOCUS}`}
-      >
-        <span className="flex-1">Ouvrir la page Alertes (maquette : données d'exemple, pas encore branchée sur l'API)</span>
-        <ArrowRight size={16} aria-hidden />
-      </Link>
     </div>
   );
 }

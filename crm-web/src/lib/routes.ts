@@ -64,7 +64,8 @@ export const ROUTES: readonly Route[] = [
   { href: '/mon-equipe', label: 'Mon équipe', icon: UsersRound, roles: ['ADMIN', 'DIRECTEUR_REGIONAL', 'CHEF_SECTEUR'], espace: 'direction', menu: true },
   // Exclut CHEF_SECTEUR
   { href: '/rapports', label: "Rapports d'activité", icon: ClipboardCheck, roles: ['ADMIN', 'DIRECTION', 'DIRECTEUR_REGIONAL'], espace: 'direction', menu: true },
-  { href: '/alertes', label: 'Alertes', icon: AlertTriangle, roles: ENCADREMENT, espace: 'direction', menu: true },
+  // ADMIN seulement (la page applique requireRole(['ADMIN']))
+  { href: '/alertes', label: 'Alertes', icon: AlertTriangle, roles: ['ADMIN'], espace: 'direction', menu: true },
   { href: '/admin', label: 'Administration', icon: ShieldCheck, roles: ['ADMIN'], espace: 'direction', menu: true },
 
   // Espace Promoteurs uniquement (page « bientôt » pour l'instant)

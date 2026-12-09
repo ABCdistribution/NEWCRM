@@ -213,7 +213,6 @@ describe('routesMenu', () => {
     '/planning',
     '/planning-equipe',
     '/prospects',
-    '/alertes',
   ];
 
   describe('tous les rôles', () => {
@@ -323,7 +322,7 @@ describe('routesMenu', () => {
 
     it("ADMIN : voit /admin en plus de tout l'espace Direction", () => {
       expect(menu('ADMIN')).toContain('/admin');
-      expect(trie(menu('ADMIN'))).toEqual(trie([...BASE_ENCADREMENT, '/mon-equipe', '/rapports', '/admin']));
+      expect(trie(menu('ADMIN'))).toEqual(trie([...BASE_ENCADREMENT, '/mon-equipe', '/rapports', '/alertes', '/admin']));
     });
 
     it("/agenda n'est dans aucun menu (page « bientôt »)", () => {
