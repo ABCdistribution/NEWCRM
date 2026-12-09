@@ -1,6 +1,8 @@
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { apiBase, getToken } from './session';
+import type { ApkInfo } from './apk';
+import type { AppareilsResult, QueryAppareils } from './appareils';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -818,6 +820,28 @@ export async function getAdminApercu(): Promise<AdminApercu | null> {
     const res = await serverFetch('/admin/apercu');
     if (!res.ok) return null;
     return (await res.json()) as AdminApercu;
+  } catch {
+    return null;
+  }
+}
+
+/** Info sur l'APK de crm-app (ADMIN) ; null si l'API est injoignable ou refuse. */
+export async function getAdminApk(): Promise<ApkInfo | null> {
+  try {
+    const res = await serverFetch('/admin/apk');
+    if (!res.ok) return null;
+    return (await res.json()) as ApkInfo;
+  } catch {
+    return null;
+  }
+}
+
+/** Supervision des téléphones (ADMIN) ; null si l'API est injoignable ou refuse. */
+export async function getAdminAppareils(query: QueryAppareils): Promise<AppareilsResult | null> {
+  try {
+    const res = await serverFetch(`/admin/appareils${qs({ ...query })}`);
+    if (!res.ok) return null;
+    return (await res.json()) as AppareilsResult;
   } catch {
     return null;
   }

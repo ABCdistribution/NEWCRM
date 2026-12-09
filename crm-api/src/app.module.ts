@@ -27,6 +27,7 @@ import { HealthModule } from './health/health.module';
 import { NewsModule } from './news/news.module';
 import { SearchModule } from './search/search.module';
 import { LogistiqueModule } from './logistique/logistique.module';
+import { MobileModule } from './mobile/mobile.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { LogistiqueModule } from './logistique/logistique.module';
     NewsModule,
     SearchModule,
     LogistiqueModule,
+    MobileModule,
     HealthModule,
   ],
 })

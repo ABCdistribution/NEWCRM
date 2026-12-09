@@ -1,16 +1,6 @@
 import { Construction } from 'lucide-react';
 
-const PREVUS: Record<'mobile' | 'configuration' | 'journal', { titre: string; prevu: string[]; prerequis: string }> = {
-  mobile: {
-    titre: 'Supervision des téléphones',
-    prevu: [
-      'Appareils par promoteur : modèle, version de l’application, dernier contact',
-      'Dernière synchronisation réussie, visites et commandes en attente, erreurs',
-      'Indicateurs : en retard, version obsolète, en erreur',
-    ],
-    prerequis:
-      "Nécessite que l'application mobile remonte son état à chaque synchronisation (aujourd'hui, seuls des identifiants d'idempotence sont envoyés).",
-  },
+const PREVUS: Record<'configuration' | 'journal', { titre: string; prevu: string[]; prerequis: string }> = {
   configuration: {
     titre: 'Configuration',
     prevu: [
@@ -30,7 +20,7 @@ const PREVUS: Record<'mobile' | 'configuration' | 'journal', { titre: string; pr
   },
 };
 
-export function AdminBientotOnglet({ onglet }: { onglet: 'mobile' | 'configuration' | 'journal' }) {
+export function AdminBientotOnglet({ onglet }: { onglet: 'configuration' | 'journal' }) {
   const { titre, prevu, prerequis } = PREVUS[onglet];
   return (
     <section className="rounded-2xl border border-dashed border-neutral-300 bg-white p-8">

@@ -5,6 +5,7 @@ import {
   Network,
   RefreshCw,
   Smartphone,
+  Download,
   ClipboardList,
   Library,
   SlidersHorizontal,
@@ -18,13 +19,14 @@ export const ONGLETS: readonly { id: string; label: string; icone: LucideIcon; b
   { id: 'organisation', label: 'Organisation', icone: Network },
   { id: 'synchros', label: 'Synchronisations', icone: RefreshCw },
   { id: 'visites', label: 'Visites', icone: ClipboardList },
-  { id: 'mobile', label: 'Mobile', icone: Smartphone, bientot: true },
+  { id: 'mobile', label: 'Mobile', icone: Smartphone },
+  { id: 'apk', label: 'Application mobile', icone: Download },
   { id: 'contenus', label: 'Contenus', icone: Library },
   { id: 'configuration', label: 'Configuration', icone: SlidersHorizontal, bientot: true },
   { id: 'journal', label: "Journal d'audit", icone: ScrollText, bientot: true },
 ];
 
-export type OngletId = 'apercu' | 'utilisateurs' | 'organisation' | 'synchros' | 'visites' | 'mobile' | 'contenus' | 'configuration' | 'journal';
+export type OngletId = 'apercu' | 'utilisateurs' | 'organisation' | 'synchros' | 'visites' | 'mobile' | 'apk' | 'contenus' | 'configuration' | 'journal';
 
 export function ongletValide(valeur: string | undefined): OngletId {
   return (ONGLETS.find((o) => o.id === valeur)?.id ?? 'apercu') as OngletId;

@@ -8,6 +8,8 @@ import { AdminOrganisationOnglet } from '@/components/admin/organisation';
 import { AdminSynchrosOnglet } from '@/components/admin/synchros';
 import { AdminVisitesOnglet } from '@/components/admin/visites';
 import { AdminContenusOnglet } from '@/components/admin/contenus';
+import { AdminMobileOnglet } from '@/components/admin/mobile';
+import { AdminApkOnglet } from '@/components/admin/apk';
 import { AdminBientotOnglet } from '@/components/admin/bientot';
 
 export const metadata = { title: 'Administration — Direction commerciale' };
@@ -58,6 +60,12 @@ export default async function AdminPage({
       break;
     case 'visites':
       contenu = await AdminVisitesOnglet();
+      break;
+    case 'mobile':
+      contenu = await AdminMobileOnglet({ statut: sp.statut, search: sp.search, page: sp.page });
+      break;
+    case 'apk':
+      contenu = await AdminApkOnglet();
       break;
     case 'contenus':
       contenu = <AdminContenusOnglet />;

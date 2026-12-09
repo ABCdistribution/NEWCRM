@@ -82,6 +82,10 @@ services:
       # Import automatique des fichiers Minos CLI_/ART_/ARB_ (le plus récent de chaque type, une fois). Vide = désactivé.
       # Ex. /imports/dump_ref_as400 (alimenté par scripts/sync-as400-prod.sh).
       MINOS_AUTO_IMPORT_DIR: ${MINOS_AUTO_IMPORT_DIR:-}
+      # Dossier de l'APK de crm-app déposé par le workflow build-apk (console /admin). Vide = /imports/apk.
+      APK_DIR: ${APK_DIR:-}
+      # Version minimale de crm-app (x.y.z) : renvoyée par POST /mobile/etat, référence « version obsolète » de la console. Vide = la plus haute version vue.
+      APP_VERSION_MINIMALE: ${APP_VERSION_MINIMALE:-}
       # Suivi logistique DeliveryFlow (lecture seule). Désactivé tant que LOGISTIQUE_API_ACTIVE n'est pas « true ».
       LOGISTIQUE_API_URL: ${LOGISTIQUE_API_URL:-}
       LOGISTIQUE_API_TOKEN: ${LOGISTIQUE_API_TOKEN:-}

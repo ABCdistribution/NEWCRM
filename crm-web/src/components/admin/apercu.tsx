@@ -154,8 +154,11 @@ export function AdminApercuOnglet({ data }: { data: AdminApercu }) {
         </h2>
         <p className="mt-1 flex items-start gap-2 text-sm text-neutral-500">
           <UserCheck size={15} className="mt-0.5 shrink-0" aria-hidden />
-          Les indicateurs mobiles (appareils actifs, en retard, versions) seront disponibles quand l&apos;application
-          remontera son état à chaque synchronisation. Voir l&apos;onglet Mobile.
+          Appareils actifs, en retard, versions obsolètes et erreurs de synchronisation :{' '}
+          <Link href={lien('mobile')} className="font-medium text-brand underline outline-none focus-visible:ring-2 focus-visible:ring-brand/40">
+            voir l&apos;onglet Mobile
+          </Link>
+          .
         </p>
       </section>
     </div>

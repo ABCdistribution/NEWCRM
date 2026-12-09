@@ -84,3 +84,33 @@ jobs:
           retention-days: 7
           overwrite: true
           if-no-files-found: error
+
+  # Dépose l'APK sur le serveur de staging (runner auto-hébergé) pour le télécharger depuis /admin → « Application mobile ».
+  # Écriture atomique (fichier temporaire puis mv) : la console ne voit jamais un APK à moitié copié.
+  deposer:
+    needs: apk
+    runs-on: [self-hosted, helios]
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: crm-app-staging
+          path: apk-recu
+
+      - name: Déposer sur le serveur
+        env:
+          VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('manuel-{0}', github.run_number) }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          DEST=/var/www/imports/apk
+          mkdir -p "$DEST"
+          cp apk-recu/app-release.apk "$DEST/crm-app.apk.part"
+          VERSION_SURE=$(printf '%s' "$VERSION" | tr -cd 'A-Za-z0-9._-')
+          printf '{"version":"%s","commit":"%s","construitLe":"%s"}\n' "$VERSION_SURE" "${COMMIT:0:7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$DEST/crm-app.apk.json.part"
+          # APK d'abord, puis ses informations : la console ne voit jamais des infos d'une autre version que le fichier.
+          mv "$DEST/crm-app.apk.part" "$DEST/crm-app.apk"
+          mv "$DEST/crm-app.apk.json.part" "$DEST/crm-app.apk.json"
+          rm -rf apk-recu
+          ls -l "$DEST"

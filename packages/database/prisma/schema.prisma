@@ -204,6 +204,9 @@ model User {
   planningSemaines PlanningSemaine[]
   commandesApk     CommandeApk[]
 
+  // Téléphones remontant leur état (supervision, console admin).
+  appareilsMobiles AppareilMobile[]
+
   // Prospection
   prospectsAssignes      Prospect[]            @relation("ProspectsAssignes")
   prospectsCrees         Prospect[]            @relation("ProspectsCrees")
@@ -1712,4 +1715,31 @@ model SynchroLogistique {
   updatedAt DateTime @updatedAt
 
   @@map("synchro_logistique")
+}
+
+/// État remonté par l'application mobile (un enregistrement par utilisateur et installation). Supervision admin.
+model AppareilMobile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  idAppareil String // identifiant d'installation stable généré par l'appli (8 à 64 caractères)
+  modele     String?
+  systeme    String? // ex. « Android 14 »
+  versionApp String
+  buildApp   Int?
+
+  dernierContactAt  DateTime // posé par le serveur à chaque envoi
+  derniereSynchroAt DateTime? // dernière synchronisation réussie, déclarée par l'appli
+
+  visitesEnAttente   Int     @default(0)
+  commandesEnAttente Int     @default(0)
+  derniereErreur     String? // tronquée à 500 caractères
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, idAppareil])
+  @@index([dernierContactAt])
+  @@map("appareils_mobiles")
 }

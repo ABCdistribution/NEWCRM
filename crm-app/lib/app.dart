@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/auth/session.dart';
 import 'core/envoi/envoi_provider.dart';
+import 'core/envoi/supervision.dart';
 import 'core/models/models.dart';
 import 'core/state/state.dart';
 import 'core/sync/catalogue_provider.dart';
@@ -31,6 +32,8 @@ class CrmApp extends ConsumerWidget {
     final jeux = ref.watch(jeuxDeDonneesProvider).map((e) => e.$2);
     // File d'envoi vers le CRM : elle repart dès le démarrage (visites et commandes validées hors connexion).
     ref.watch(envoiProvider);
+    // Supervision : l'état de ce téléphone (version, file d'envoi, dernière synchro) remonte au CRM, sans effet visible.
+    ref.watch(supervisionProvider);
     // Commandes en attente : téléchargées en arrière-plan, sans retenir l'ouverture de l'application.
     ref.watch(commandesAttenteSynchroProvider);
     // Visites PEM (propositions et articles à vérifier) : de même, en arrière-plan.

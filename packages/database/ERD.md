@@ -863,6 +863,23 @@ VALIDEE VALIDEE
     DateTime updatedAt 
     }
   
+
+  "appareils_mobiles" {
+    String id "🗝️"
+    String idAppareil 
+    String modele "❓"
+    String systeme "❓"
+    String versionApp 
+    Int buildApp "❓"
+    DateTime dernierContactAt 
+    DateTime derniereSynchroAt "❓"
+    Int visitesEnAttente 
+    Int commandesEnAttente 
+    String derniereErreur "❓"
+    DateTime createdAt 
+    DateTime updatedAt 
+    }
+  
     "users" |o--|| "Role" : "enum:role"
     "users" }o--|o secteurs : "secteur"
     "users" }o--|o regions : "region"
@@ -989,4 +1006,5 @@ VALIDEE VALIDEE
     "news" }o--|| users : "auteur"
     "suivi_logistique" }o--|o commandes : "commande"
     "suivi_logistique" }o--|o clients : "client"
+    "appareils_mobiles" }o--|| users : "user"
 ```
