@@ -3,6 +3,7 @@ import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsNumber,
@@ -14,7 +15,8 @@ import {
   Min,
   MinLength,
 } from 'class-validator';
-import { MotifPerteProspect, NiveauClass, PipelineEtape, ResultatAppel, SourceProspect } from '@crm/database';
+import { MotifPerteProspect, PipelineEtape, ResultatAppel, SourceProspect } from '@crm/database';
+import { NIVEAUX_AFFICHAGE } from '../../common/niveau-class.util';
 import { ModifieDepuisQuery } from '../../common/modifie-depuis';
 
 export class CreateProspectDto {
@@ -69,10 +71,10 @@ export class CreateProspectDto {
   @IsEnum(SourceProspect)
   source?: SourceProspect;
 
-  @ApiPropertyOptional({ enum: NiveauClass, description: 'Classe estimée du magasin (A++ à venir — A à G aujourd’hui), saisie à la création de la fiche' })
+  @ApiPropertyOptional({ enum: NIVEAUX_AFFICHAGE, description: 'Classe estimée du magasin (A++, A+, A à G), saisie à la création de la fiche' })
   @IsOptional()
-  @IsEnum(NiveauClass)
-  niveauClass?: NiveauClass;
+  @IsIn(NIVEAUX_AFFICHAGE, { message: 'niveauClass doit valoir A++, A+ ou une classe de A à G' })
+  niveauClass?: string;
 }
 
 export class CreateProspectApkDto extends CreateProspectDto {

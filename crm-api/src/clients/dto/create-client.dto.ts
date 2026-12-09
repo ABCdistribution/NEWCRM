@@ -1,9 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { NiveauClass } from '@crm/database';
+import { NIVEAUX_AFFICHAGE } from '../../common/niveau-class.util';
 import {
   IsBoolean,
   IsEmail,
-  IsEnum,
+  IsIn,
   IsNotEmpty,
   IsOptional,
   IsString,
@@ -119,10 +119,10 @@ export class CreateClientDto {
   @IsBoolean()
   actif?: boolean;
 
-  @ApiPropertyOptional({ enum: NiveauClass, description: 'Note CRM A→G' })
+  @ApiPropertyOptional({ enum: NIVEAUX_AFFICHAGE, description: 'Note CRM : A++, A+, A à G' })
   @IsOptional()
-  @IsEnum(NiveauClass)
-  niveauClass?: NiveauClass;
+  @IsIn(NIVEAUX_AFFICHAGE, { message: 'niveauClass doit valoir A++, A+ ou une classe de A à G' })
+  niveauClass?: string | null;
 
   @ApiPropertyOptional()
   @IsOptional()

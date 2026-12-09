@@ -1,5 +1,6 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { NiveauClass, Prisma } from '@crm/database';
+import { donneeNiveau, niveauDepuisAffichage, niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { LogistiqueService } from '../logistique/logistique.service';
 import { CreateClientDto } from './dto/create-client.dto';
@@ -44,7 +45,7 @@ type EnrichInput = {
   ville: string | null;
   codePostal: string | null;
   actif: boolean;
-  niveauClass: string | null;
+  niveauClass: NiveauClass | null;
   suiviPem: boolean;
   idCommercial1: string | null;
   idCommercial2: string | null;
@@ -99,7 +100,12 @@ export class ClientsService {
       }
     }
     if (query.niveau) {
-      conditions.push(query.niveau.toLowerCase() === 'aucun' ? { niveauClass: null } : { niveauClass: query.niveau.toUpperCase() as NiveauClass });
+      if (query.niveau.toLowerCase() === 'aucun') conditions.push({ niveauClass: null });
+      else {
+        const niveau = niveauDepuisAffichage(query.niveau);
+        if (!niveau) throw new BadRequestException('niveau doit valoir A++, A+, une classe de A à G ou « aucun »');
+        conditions.push({ niveauClass: niveau });
+      }
     }
     // Chaque mot doit se retrouver dans l'un des champs (« auchan rouen », « 67000 »).
     for (const mot of (query.search ?? '').replace(/[%_\\]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 4)) {
@@ -185,8 +191,8 @@ export class ClientsService {
       disponible: false as const,
       mois: mois && /^\d{4}-(0[1-9]|1[0-2])$/.test(mois) ? mois : null,
       depuis: null as string | null,
-      // Contrat d'une ligne (historique à construire) : `niveauClass` = classe A à G du magasin, null si non classé.
-      lignes: [] as { clientId: string; enseigne: string; ville: string | null; niveauClass: NiveauClass | null }[],
+      // Contrat d'une ligne (historique à construire) : `niveauClass` = classe du magasin (A++, A+, A à G), null si non classé.
+      lignes: [] as { clientId: string; enseigne: string; ville: string | null; niveauClass: string | null }[],
     };
   }
 
@@ -317,7 +323,7 @@ export class ClientsService {
         ville: c.ville,
         codePostal: c.codePostal,
         actif: c.actif,
-        niveauClass: c.niveauClass,
+        niveauClass: niveauVersAffichage(c.niveauClass),
         suiviPem: c.suiviPem,
         cs: cs ? { id: cs.id, displayName: cs.displayName, idRepr: cs.idRepr } : null,
         caMois: ca,
@@ -728,6 +734,8 @@ export class ClientsService {
     return this.prisma.client.findMany({
       where: {
         deletedAt: null,
+        // Magasins inactifs : ni téléchargés sur les téléphones (voir `GET /clients?actif=true`), ni leurs fiches.
+        actif: true,
         ...(await filtreClientsDuPerimetre(this.prisma, user)),
       },
       select: {
@@ -810,7 +818,8 @@ export class ClientsService {
 
   async create(dto: CreateClientDto) {
     try {
-      return await this.prisma.client.create({ data: dto });
+      const { niveauClass, ...reste } = dto;
+      return await this.prisma.client.create({ data: { ...reste, ...donneeNiveau(niveauClass) } });
     } catch (err) {
       throw this.handleUniqueError(err, dto.codeAs400);
     }
@@ -819,7 +828,8 @@ export class ClientsService {
   async update(id: string, dto: UpdateClientDto) {
     await this.findOne(id);
     try {
-      return await this.prisma.client.update({ where: { id }, data: dto });
+      const { niveauClass, ...reste } = dto;
+      return await this.prisma.client.update({ where: { id }, data: { ...reste, ...donneeNiveau(niveauClass) } });
     } catch (err) {
       throw this.handleUniqueError(err, dto.codeAs400);
     }

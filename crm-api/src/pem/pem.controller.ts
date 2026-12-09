@@ -7,6 +7,7 @@ import {
   IsArray,
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -17,12 +18,13 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { NiveauClass, Role, StatutPropositionPem, User } from '@crm/database';
+import { Role, StatutPropositionPem, User } from '@crm/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ROLES_COMMANDES_VISITES } from '../common/roles.constants';
+import { NIVEAUX_AFFICHAGE } from '../common/niveau-class.util';
 import { ModifieDepuisQuery } from '../common/modifie-depuis';
 import { PemService } from './pem.service';
 
@@ -33,9 +35,9 @@ const FORMAT_JOUR = /^\d{4}-\d{2}-\d{2}$/;
 const ROLES_PROPOSITIONS = [Role.ADMIN, Role.DIRECTION, Role.DIRECTEUR_REGIONAL, Role.CHEF_SECTEUR, Role.COMMERCIAL] as const;
 
 class FrequenceClasseDto {
-  @ApiProperty({ enum: NiveauClass })
-  @IsEnum(NiveauClass, { message: 'niveauClass doit être une classe de A à G' })
-  niveauClass!: NiveauClass;
+  @ApiProperty({ enum: NIVEAUX_AFFICHAGE })
+  @IsIn(NIVEAUX_AFFICHAGE, { message: 'niveauClass doit valoir A++, A+ ou une classe de A à G' })
+  niveauClass!: string;
 
   @ApiProperty({ example: 4, description: 'Fréquence des visites PEM, en semaines (1 à 52)' })
   @IsInt({ message: 'semaines doit être un entier' })
@@ -48,7 +50,7 @@ class MajFrequencesDto {
   @ApiProperty({ type: [FrequenceClasseDto] })
   @IsArray({ message: 'classes doit être une liste' })
   @ArrayMinSize(1, { message: 'Indiquer au moins une classe' })
-  @ArrayMaxSize(7, { message: 'Il n’y a que 7 classes (A à G)' })
+  @ArrayMaxSize(9, { message: 'Il n’y a que 9 classes (A++, A+, A à G)' })
   @ValidateNested({ each: true })
   @Type(() => FrequenceClasseDto)
   classes!: FrequenceClasseDto[];

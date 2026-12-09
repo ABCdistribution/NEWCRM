@@ -30,7 +30,9 @@ FAILED FAILED
 
 
         NiveauClass {
-            A A
+            A_PLUS_PLUS A++
+A_PLUS A+
+A A
 B B
 C C
 D D

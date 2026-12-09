@@ -58,9 +58,9 @@ export class QueryClientsDto extends ModifieDepuisQuery {
   @IsIn(['1'])
   mes?: '1';
 
-  @ApiPropertyOptional({ description: "Niveau (classe) du client : A à G, ou « aucun » pour les clients sans niveau", example: 'D' })
+  @ApiPropertyOptional({ description: "Niveau (classe) du client : A++, A+, A à G (insensible à la casse), ou « aucun » pour les clients sans niveau", example: 'D' })
   @IsOptional()
-  @Matches(/^([A-Ga-g]|aucun)$/, { message: 'niveau doit valoir A à G ou « aucun »' })
+  @Matches(/^([A-Ga-g]|A\+\+|A\+|a\+\+|a\+|aucun)$/, { message: 'niveau doit valoir A++, A+, A à G ou « aucun »' })
   niveau?: string;
 
   @ApiPropertyOptional({ description: 'avecAdresse=1 : uniquement les vrais points de vente (CP renseigné — exclut les pseudo-clients PLV)' })

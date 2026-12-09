@@ -4,7 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 import {
   DELAI_EXPIRATION_ACCEPTEE_JOURS,
-  FREQUENCE_PEM_DEFAUT,
+  frequencePemParDefaut,
   HEURE_JOB_PEM,
   HORIZON_PROGRAMMATION_JOURS,
   STATUTS_PEM_OUVERTS,
@@ -177,7 +177,7 @@ export class PemProgrammationService implements OnModuleInit, OnModuleDestroy {
     const creees: PropositionCreee[] = [];
 
     for (const client of clients) {
-      const semaines = (client.niveauClass ? semainesParClasse.get(client.niveauClass) : undefined) ?? FREQUENCE_PEM_DEFAUT;
+      const semaines = (client.niveauClass ? semainesParClasse.get(client.niveauClass) : undefined) ?? frequencePemParDefaut(client.niveauClass);
       const date = dateDeProposition(derniere.get(client.id) ?? null, semaines, aujourdhui, HORIZON_PROGRAMMATION_JOURS);
       if (!date) continue;
 

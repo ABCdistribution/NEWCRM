@@ -1,4 +1,4 @@
-/** Types et logique pure du suivi PEM : indicateur de la fiche client et fréquence des visites par classe (A à G). */
+/** Types et logique pure du suivi PEM : indicateur de la fiche client et fréquence des visites par classe (A++ à G). */
 import type { Role } from './roles';
 
 /** Activer / désactiver le suivi PEM d'un magasin : mêmes rôles que `PATCH /clients/:id/suivi-pem` (le DR est limité à sa région par l'API). */
@@ -13,7 +13,9 @@ export const ROLES_FREQUENCES_PEM: readonly Role[] = ['ADMIN', 'DIRECTION'];
 /** Champ `suiviPem` que l'API ajoute aux clients (liste, détail, mode enrichi). */
 export type AvecSuiviPem = { suiviPem?: boolean };
 
-export const CLASSES_PEM = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+export const CLASSES_PEM = ['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+/** Classes ajoutées après coup : facultatives tant que l'API ne les renvoie pas. */
+const CLASSES_PEM_FACULTATIVES: readonly string[] = ['A++', 'A+'];
 export type ClassePem = (typeof CLASSES_PEM)[number];
 
 export const SEMAINES_MIN = 1;
@@ -68,7 +70,9 @@ export function lireFrequences(
 ): { classes: { niveauClass: ClassePem; semaines: number }[]; erreur: null } | { classes: null; erreur: string } {
   const classes: { niveauClass: ClassePem; semaines: number }[] = [];
   for (const niveauClass of CLASSES_PEM) {
-    const semaines = semainesValides(lire(`semaines-${niveauClass}`));
+    const brut = lire(`semaines-${niveauClass}`);
+    if (CLASSES_PEM_FACULTATIVES.includes(niveauClass) && !brut.trim()) continue;
+    const semaines = semainesValides(brut);
     if (semaines === null) {
       return {
         classes: null,
@@ -80,7 +84,7 @@ export function lireFrequences(
   return { classes, erreur: null };
 }
 
-/** Réponse de `GET /pem/frequences` contrôlée (7 classes A→G dans l'ordre), ou null si elle est inattendue. */
+/** Réponse de `GET /pem/frequences` contrôlée (classes A++→G dans l'ordre ; A++ et A+ facultatives), ou null si elle est inattendue. */
 export function lireReponseFrequences(corps: unknown): FrequencesPem | null {
   if (typeof corps !== 'object' || corps === null) return null;
   const { classes, sansClasse } = corps as { classes?: unknown; sansClasse?: unknown };
@@ -93,7 +97,10 @@ export function lireReponseFrequences(corps: unknown): FrequencesPem | null {
     if (semaines === null) return null;
     parClasse.set(o.niveauClass, semaines);
   }
-  const ordonnees = CLASSES_PEM.map((niveauClass) => ({ niveauClass, semaines: parClasse.get(niveauClass) }));
+  const ordonnees = CLASSES_PEM.filter((c) => parClasse.has(c) || !CLASSES_PEM_FACULTATIVES.includes(c)).map((niveauClass) => ({
+    niveauClass,
+    semaines: parClasse.get(niveauClass),
+  }));
   if (ordonnees.some((c) => c.semaines === undefined)) return null;
   return { classes: ordonnees as FrequencesPem['classes'], sansClasse };
 }

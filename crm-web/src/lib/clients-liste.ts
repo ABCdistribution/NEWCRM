@@ -21,7 +21,7 @@ export type StatutClients = 'actifs' | 'inactifs' | 'tous';
 export type FiltresClients = {
   search: string;
   page: number;
-  /** « A » à « G », « aucun », ou absent (tous les niveaux). */
+  /** « A++ », « A+ », « A » à « G », « aucun », ou absent (tous les niveaux). */
   niveau?: string;
   statut: StatutClients;
   /** « Mes clients » : uniquement les clients de mon périmètre (promoteur, chef de secteur, directeur régional). */
@@ -40,7 +40,7 @@ const ROLES_AVEC_PERIMETRE: readonly Role[] = ['COMMERCIAL', 'CHEF_SECTEUR', 'DI
 
 export const aUnPerimetre = (role: Role): boolean => ROLES_AVEC_PERIMETRE.includes(role);
 
-const NIVEAU = /^([A-G]|aucun)$/;
+const NIVEAU = /^(A\+\+|A\+|[A-G]|aucun)$/;
 
 /**
  * Filtres lus dans l'adresse (`?search=&niveau=&statut=&tous=&page=`). Toute valeur inattendue est ignorée :

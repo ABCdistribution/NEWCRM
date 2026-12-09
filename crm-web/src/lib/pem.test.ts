@@ -91,13 +91,21 @@ describe('validation', () => {
     expect(libelleSemaines(4)).toBe('4 semaines');
   });
 
-  it('lireFrequences : 7 classes obligatoires, message précisant la classe fautive', () => {
+  it('lireFrequences : A à G obligatoires (A++ et A+ facultatives), message précisant la classe fautive', () => {
     const valeurs = champsFrequences();
     const ok = lireFrequences((n) => valeurs[n] ?? '');
     expect(ok.erreur).toBeNull();
-    expect(ok.classes).toHaveLength(7);
-    expect(ok.classes?.[0]).toEqual({ niveauClass: 'A', semaines: 2 });
-    expect(ok.classes?.[6]).toEqual({ niveauClass: 'G', semaines: 8 });
+    expect(ok.classes).toHaveLength(9);
+    expect(ok.classes?.[0]).toEqual({ niveauClass: 'A++', semaines: 2 });
+    expect(ok.classes?.[1]).toEqual({ niveauClass: 'A+', semaines: 3 });
+    expect(ok.classes?.[8]).toEqual({ niveauClass: 'G', semaines: 10 });
+
+    const sansNouvelles = champsFrequences();
+    delete sansNouvelles['semaines-A++'];
+    delete sansNouvelles['semaines-A+'];
+    expect(lireFrequences((n) => sansNouvelles[n] ?? '').classes).toHaveLength(7);
+    const aPlusInvalide = champsFrequences({ 'semaines-A+': '0' });
+    expect(lireFrequences((n) => aPlusInvalide[n] ?? '').erreur).toContain('Classe A+');
 
     const mauvais = champsFrequences({ 'semaines-C': '60' });
     const ko = lireFrequences((n) => mauvais[n] ?? '');
@@ -109,10 +117,11 @@ describe('validation', () => {
     expect(lireFrequences((n) => manquant[n] ?? '').erreur).toContain('Classe G');
   });
 
-  it('réponse des fréquences : ordonnée A→G, ou rejetée si incomplète ou malformée', () => {
+  it('réponse des fréquences : ordonnée A++→G (A++ et A+ facultatives), ou rejetée si incomplète ou malformée', () => {
     const melange = { classes: [...FREQUENCES.classes].reverse(), sansClasse: 4 };
     expect(lireReponseFrequences(melange)).toEqual(FREQUENCES);
-    expect(lireReponseFrequences({ classes: FREQUENCES.classes.slice(1), sansClasse: 4 })).toBeNull();
+    expect(lireReponseFrequences({ classes: FREQUENCES.classes.slice(2), sansClasse: 4 })?.classes).toHaveLength(7);
+    expect(lireReponseFrequences({ classes: FREQUENCES.classes.filter((c) => c.niveauClass !== 'B'), sansClasse: 4 })).toBeNull();
     expect(lireReponseFrequences({ classes: [{ niveauClass: 'Z', semaines: 3 }], sansClasse: 4 })).toBeNull();
     expect(lireReponseFrequences({ classes: FREQUENCES.classes })).toBeNull();
     expect(lireReponseFrequences(null)).toBeNull();
@@ -120,8 +129,9 @@ describe('validation', () => {
   });
 
   it('fréquence d’un magasin : celle de sa classe, « sans classe » sinon', () => {
-    expect(frequenceDuMagasin(FREQUENCES, 'A')).toBe(2);
-    expect(frequenceDuMagasin(FREQUENCES, 'G')).toBe(8);
+    expect(frequenceDuMagasin(FREQUENCES, 'A++')).toBe(2);
+    expect(frequenceDuMagasin(FREQUENCES, 'A')).toBe(4);
+    expect(frequenceDuMagasin(FREQUENCES, 'G')).toBe(10);
     expect(frequenceDuMagasin(FREQUENCES, null)).toBe(4);
     expect(frequenceDuMagasin(FREQUENCES, 'Z')).toBe(4);
   });
@@ -233,14 +243,14 @@ describe('enregistrerFrequencesPem', () => {
     expect(mocks.serverFetch).not.toHaveBeenCalled();
   });
 
-  it('PUT des 7 classes, revalide /admin', async () => {
+  it('PUT des 9 classes, revalide /admin', async () => {
     expect(await enregistrerFrequencesPem(form(champsFrequences()))).toBeNull();
     const [chemin, options] = mocks.serverFetch.mock.calls[0];
     expect(chemin).toBe('/pem/frequences');
     expect(options.method).toBe('PUT');
     const corps = JSON.parse(options.body);
-    expect(corps.classes).toHaveLength(7);
-    expect(corps.classes[1]).toEqual({ niveauClass: 'B', semaines: 3 });
+    expect(corps.classes).toHaveLength(9);
+    expect(corps.classes[3]).toEqual({ niveauClass: 'B', semaines: 5 });
     expect(mocks.revalidatePath).toHaveBeenCalledWith('/admin');
   });
 

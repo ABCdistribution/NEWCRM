@@ -1,10 +1,21 @@
-import { StatutPropositionPem } from '@crm/database';
+import { NiveauClass, StatutPropositionPem } from '@crm/database';
 
 /** Nombre de refus / reports successifs au bout duquel la visite PEM devient obligatoire. */
 export const MAX_REPORTS_PEM = 3;
 
 /** Fréquence (en semaines) d'un magasin sans classe, ou d'une classe sans ligne de configuration. */
 export const FREQUENCE_PEM_DEFAUT = 4;
+
+/**
+ * Fréquence par défaut (semaines) des classes plus fréquentes que le défaut général, tant qu'aucune ligne n'existe dans
+ * `frequences_pem_classes` (A++ = visite tous les 7 jours, A+ = 10 jours -> ceil(jours / 7)). Une valeur paramétrée par
+ * un administrateur prime toujours ; les autres classes gardent FREQUENCE_PEM_DEFAUT.
+ */
+export const FREQUENCE_PEM_PAR_CLASSE: Partial<Record<NiveauClass, number>> = { A_PLUS_PLUS: 1, A_PLUS: 2 };
+
+/** Fréquence (semaines) par défaut d'une classe sans ligne de configuration. */
+export const frequencePemParDefaut = (classe: NiveauClass | null | undefined): number =>
+  (classe ? FREQUENCE_PEM_PAR_CLASSE[classe] : undefined) ?? FREQUENCE_PEM_DEFAUT;
 
 /** Une proposition est ouverte tant qu'elle n'est ni réalisée ni annulée. */
 export const STATUTS_PEM_OUVERTS: StatutPropositionPem[] = [StatutPropositionPem.PROPOSEE, StatutPropositionPem.ACCEPTEE];

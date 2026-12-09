@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 import type { StatutClients } from '@/lib/clients-liste';
 
-const NIVEAUX = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+const NIVEAUX = ['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 const SELECT = `h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm ${FOCUS}`;
 

@@ -5,11 +5,13 @@ import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { filtreModifieDepuis, lireModifieDepuis, TRI_MODIFIE_DEPUIS } from '../common/modifie-depuis';
 import { auteursDeVisitesVisibles } from '../visites/visites.service';
+import { niveauDepuisAffichage, niveauVersAffichage } from '../common/niveau-class.util';
 import { PemProgrammationService } from './pem-programmation.service';
 import {
   DELAI_REPORT_DEFAUT_JOURS,
   FENETRE_DATE_PEM_JOURS,
   FREQUENCE_PEM_DEFAUT,
+  frequencePemParDefaut,
   MAX_REPORTS_PEM,
   MESSAGE_OBLIGATOIRE,
   STATUTS_PEM_OUVERTS,
@@ -19,7 +21,7 @@ import { ajouterJours, enTexteJour, jourOuvreSuivantOuEgal, jourParis, lireJour 
 /** Appelant authentifié (sous-ensemble de User). */
 export type AppelantPem = { id: string; role: string; regionId?: string | null; idRepr?: string | null };
 
-const NIVEAUX: NiveauClass[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+const NIVEAUX: NiveauClass[] = ['A_PLUS_PLUS', 'A_PLUS', 'A', 'B', 'C', 'D', 'E', 'F', 'G'];
 const TAILLE_PAGE = 200;
 
 const selectProposition = {
@@ -75,21 +77,25 @@ export class PemService {
 
   // --- Fréquences par classe ------------------------------------------------------------------------------------
 
-  /** Fréquence (semaines) des 7 classes A à G ; une classe sans ligne retombe sur la valeur par défaut. */
+  /** Fréquence (semaines) des 9 classes A++ à G ; une classe sans ligne retombe sur la valeur par défaut. */
   async frequences() {
     const lignes = await this.prisma.frequencePemClasse.findMany({ select: { niveauClass: true, semaines: true } });
     const parClasse = new Map(lignes.map((l) => [l.niveauClass, l.semaines]));
     return {
-      classes: NIVEAUX.map((niveauClass) => ({ niveauClass, semaines: parClasse.get(niveauClass) ?? FREQUENCE_PEM_DEFAUT })),
+      classes: NIVEAUX.map((niveauClass) => ({ niveauClass: niveauVersAffichage(niveauClass), semaines: parClasse.get(niveauClass) ?? frequencePemParDefaut(niveauClass) })),
       sansClasse: FREQUENCE_PEM_DEFAUT,
     };
   }
 
-  async majFrequences(classes: { niveauClass: NiveauClass; semaines: number }[]) {
+  async majFrequences(entrees: { niveauClass: string; semaines: number }[]) {
     const vues = new Set<string>();
-    for (const c of classes) {
-      if (vues.has(c.niveauClass)) throw new BadRequestException(`La classe ${c.niveauClass} est indiquée plusieurs fois`);
-      vues.add(c.niveauClass);
+    const classes: { niveauClass: NiveauClass; semaines: number }[] = [];
+    for (const e of entrees) {
+      const niveauClass = niveauDepuisAffichage(e.niveauClass);
+      if (!niveauClass) throw new BadRequestException(`Classe inconnue : ${e.niveauClass}`);
+      if (vues.has(niveauClass)) throw new BadRequestException(`La classe ${e.niveauClass} est indiquée plusieurs fois`);
+      vues.add(niveauClass);
+      classes.push({ niveauClass, semaines: e.semaines });
     }
     await this.prisma.$transaction(
       classes.map((c) =>

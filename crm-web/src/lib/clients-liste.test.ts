@@ -39,6 +39,9 @@ describe('filtres lus dans l’adresse', () => {
     expect(lireFiltresClients({ statut: 'n_importe_quoi' }, 'ADMIN').statut).toBe('actifs');
     expect(lireFiltresClients({ niveau: 'D' }, 'ADMIN').niveau).toBe('D');
     expect(lireFiltresClients({ niveau: 'aucun' }, 'ADMIN').niveau).toBe('aucun');
+    expect(lireFiltresClients({ niveau: 'A++' }, 'ADMIN').niveau).toBe('A++');
+    expect(lireFiltresClients({ niveau: 'A+' }, 'ADMIN').niveau).toBe('A+');
+    expect(lireFiltresClients({ niveau: 'A+++' }, 'ADMIN').niveau).toBeUndefined();
     expect(lireFiltresClients({ niveau: 'Z' }, 'ADMIN').niveau).toBeUndefined();
     expect(lireFiltresClients({ niveau: 'A;DROP' }, 'ADMIN').niveau).toBeUndefined();
     expect(lireFiltresClients({ page: '3' }, 'ADMIN').page).toBe(3);

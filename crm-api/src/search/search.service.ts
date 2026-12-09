@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { NiveauClass, Prisma, Role, User } from '@crm/database';
+import { Prisma, Role, User } from '@crm/database';
+import { niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { perimetreEquipe } from '../common/perimetre-users.util';
@@ -20,7 +21,7 @@ export interface Resultat {
   /** Visites et produits : texte à passer à la liste de destination (?search=). */
   recherche?: string;
   /** Clients, commandes et visites : classe A à G du magasin concerné (null si non classé ou sans magasin). */
-  niveauClass?: NiveauClass | null;
+  niveauClass?: string | null;
 }
 
 export interface GroupeResultats {
@@ -124,7 +125,7 @@ export class SearchService {
     return {
       type: 'clients',
       total,
-      items: rows.map((c) => ({ id: c.id, titre: c.enseigne || c.raisonSociale, detail: joindre(c.ville, c.codeAs400), niveauClass: c.niveauClass })),
+      items: rows.map((c) => ({ id: c.id, titre: c.enseigne || c.raisonSociale, detail: joindre(c.ville, c.codeAs400), niveauClass: niveauVersAffichage(c.niveauClass) })),
     };
   }
 
@@ -164,7 +165,7 @@ export class SearchService {
         id: c.id,
         titre: `Commande ${c.numero}`,
         detail: joindre(c.client?.enseigne ?? c.raisonSocialeCmd, dateFr(c.dateCommande), c.dateAnnulation && 'annulée'),
-        niveauClass: c.client?.niveauClass ?? null,
+        niveauClass: niveauVersAffichage(c.client?.niveauClass) ?? null,
       })),
     };
   }
@@ -204,7 +205,7 @@ export class SearchService {
         titre: `Visite ${v.client?.enseigne ?? 'prospect'}`,
         detail: joindre(v.promoteur.displayName, dateFr(v.createdAt)),
         clientId: v.client?.id ?? null,
-        niveauClass: v.client?.niveauClass ?? null,
+        niveauClass: niveauVersAffichage(v.client?.niveauClass) ?? null,
         ...(v.client?.enseigne ? { recherche: v.client.enseigne } : {}),
       })),
     };

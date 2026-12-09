@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, NiveauClass } from '@crm/database';
+import { Prisma } from '@crm/database';
+import { niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 
@@ -130,8 +131,9 @@ export class PerformancesService {
       : null;
 
     // Top 5 de mes magasins par CA du mois
+    // SQL brut : `niveauClass` revient déjà sous le libellé de la base (« A++ », « A+ »…), pas sous le nom du membre Prisma.
     const topMagasins = await this.prisma.$queryRaw<
-      { id: string; enseigne: string; niveauClass: NiveauClass | null; ca: number; nb: number }[]
+      { id: string; enseigne: string; niveauClass: string | null; ca: number; nb: number }[]
     >`
       SELECT c.id, c.enseigne, c."niveauClass", COALESCE(SUM(co."montantTotal"), 0)::float8 AS ca, COUNT(*)::int AS nb
       FROM commandes co
@@ -171,7 +173,7 @@ export class PerformancesService {
           id: c.id,
           nom: (c.enseigne || c.raisonSociale).trim(),
           ville: c.ville?.trim() || null,
-          niveauClass: c.niveauClass,
+          niveauClass: niveauVersAffichage(c.niveauClass),
         })),
       },
       ca12mois: { anneeN: annee, courbeN, courbeN1 },

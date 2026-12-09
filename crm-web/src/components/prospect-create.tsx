@@ -110,7 +110,7 @@ export function ProspectCreate({
               <span className={labelCls}>Classe du client</span>
               <select name="niveauClass" defaultValue="" className={field}>
                 <option value="">— non renseignée —</option>
-                {(['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const).map((c) => (
+                {(['A++', 'A+', 'A', 'B', 'C', 'D', 'E', 'F', 'G'] as const).map((c) => (
                   <option key={c} value={c}>
                     Classe {c}
                   </option>

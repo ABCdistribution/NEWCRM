@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PipelineEtape, Prisma, User } from '@crm/database';
+import { niveauDepuisAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { filtreProspectsDuPerimetre } from '../common/perimetre-prospects.util';
 import { perimetreEquipe } from '../common/perimetre-users.util';
@@ -508,7 +509,7 @@ export class ProspectsService {
         probabilite: dto.probabilite ?? PROBABILITE_PAR_ETAPE[statut],
         potentielCaAnnuel: dto.potentielCaAnnuel ?? null,
         source: dto.source ?? null,
-        niveauClass: dto.niveauClass ?? null,
+        niveauClass: niveauDepuisAffichage(dto.niveauClass) ?? null,
         idApk: idApk ?? null,
       },
       select: prospectListSelect,

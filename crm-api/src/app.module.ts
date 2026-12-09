@@ -1,5 +1,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { APP_INTERCEPTOR } from '@nestjs/core';
+import { NiveauClassInterceptor } from './common/niveau-class.interceptor';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './auth/auth.module';
@@ -69,5 +71,6 @@ import { MobileModule } from './mobile/mobile.module';
     MobileModule,
     HealthModule,
   ],
+  providers: [{ provide: APP_INTERCEPTOR, useClass: NiveauClassInterceptor }],
 })
 export class AppModule {}

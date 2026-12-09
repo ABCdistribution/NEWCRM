@@ -47,8 +47,11 @@ enum ImportStatus {
   FAILED
 }
 
-/// Note CRM d'un client (ex-`niveau_class`, A→G).
+/// Note CRM d'un client (ex-`niveau_class`), de la plus haute à la plus basse : A++ > A+ > A > B … > G.
+/// L'API expose toujours les libellés « A++ » / « A+ » (voir crm-api/src/common/niveau-class.util.ts), jamais les noms internes.
 enum NiveauClass {
+  A_PLUS_PLUS @map("A++")
+  A_PLUS      @map("A+")
   A
   B
   C
