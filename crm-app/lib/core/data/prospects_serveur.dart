@@ -1,3 +1,4 @@
+import '../logic/classes.dart' show classeValide;
 import '../models/models.dart';
 
 /// Prospects réels téléchargés du CRM (nul en démonstration : les prospects de la maquette servent alors).
@@ -42,14 +43,12 @@ Prospect? prospectDepuisJson(Map<String, dynamic> j) {
   );
   final secteur = j['secteur'];
   final responsable = j['assignedTo'];
-  final classe = _texte(j['niveauClass'])?.toUpperCase();
+  final classe = classeValide(_texte(j['niveauClass']));
   return Prospect(
     id: id,
     nom: _titre(enseigne),
     raison: _texte(j['raisonSociale']) ?? enseigne,
-    classe: classe != null && RegExp(r'^[A-G]$').hasMatch(classe)
-        ? classe
-        : '—',
+    classe: classe.isEmpty ? '—' : classe,
     cp: cp,
     statut: statut,
     pot: (_nombre(j['potentielCaAnnuel']) ?? 0) / 1000,

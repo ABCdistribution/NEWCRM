@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value;
 
 import '../api/api_client.dart';
 import '../db/app_database.dart';
+import '../logic/classes.dart' show classeValide;
 import 'pages_api.dart';
 
 /// Télécharge les clients actifs du périmètre de l'utilisateur (`GET /clients?mes=1`, 100 par page) dans la base locale.
@@ -46,7 +47,7 @@ ClientsLocauxCompanion? clientDepuisJson(Object? brut) {
   final id = brut['id'];
   final enseigne = _texte(brut['enseigne']);
   if (id is! String || enseigne == null) return null;
-  final classe = _texte(brut['niveauClass'])?.toUpperCase();
+  final classe = classeValide(_texte(brut['niveauClass']));
   return ClientsLocauxCompanion.insert(
     id: id,
     codeAs400: _texte(brut['codeAs400']) ?? '',
@@ -58,8 +59,6 @@ ClientsLocauxCompanion? clientDepuisJson(Object? brut) {
     telephone: Value(_texte(brut['tel1'])),
     contact: Value(_texte(brut['contact1'])),
     actif: Value(brut['actif'] != false),
-    niveauClass: Value(
-      classe != null && RegExp(r'^[A-G]$').hasMatch(classe) ? classe : null,
-    ),
+    niveauClass: Value(classe.isEmpty ? null : classe),
   );
 }
