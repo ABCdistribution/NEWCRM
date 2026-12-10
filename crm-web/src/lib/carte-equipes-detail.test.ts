@@ -138,17 +138,8 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).not.toContain('Carte des secteurs commerciaux');
     expect(html).not.toContain('Secteurs commerciaux');
     expect(html).toContain('Retour à la carte');
-    // Les pastilles de région restent pour changer de région sans rouvrir la carte.
-    expect(html).toContain('aria-label="Filtrer par région"');
-  });
-
-  it('les pastilles de filtre portent le nom complet de la région, jamais son code abrégé', () => {
-    const html = rendre(null);
-    expect(html).toContain('Île-de-France (7)');
-    expect(html).toContain('Nord-Est (6)');
-    expect(html).toContain('Benelux (3)');
-    expect(html).not.toContain('IDF (7)');
-    expect(html).not.toContain('NE (6)');
+    // Plus de pastilles de filtre : la carte et la liste des secteurs suffisent.
+    expect(html).not.toContain('Filtrer par région');
   });
 
   it('CA réalisé / objectif à date, à côté de la recherche : état « bientôt disponible » tant que l’API ne le fournit pas', () => {
@@ -159,7 +150,6 @@ describe('détail d’une région sélectionnée', () => {
     // Affiché aussi quand une région est ouverte (il ne dépend pas de la carte), et placé avec la recherche.
     expect(rendre('r1')).toContain('CA réalisé / Objectif à date');
     expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('CA réalisé / Objectif à date'));
-    expect(html.indexOf('CA réalisé / Objectif à date')).toBeLessThan(html.indexOf('Filtrer par région'));
   });
 
   it('CA réalisé / objectif à date avec donnée : montants, pourcentage et barre', () => {
@@ -171,14 +161,14 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).not.toContain('bientôt disponible');
   });
 
-  it('pastilles, liste des secteurs et détail suivent l’ordre de l’annuaire, les régions inconnues à la fin', () => {
+  it('liste des secteurs et détail suivent l’ordre de l’annuaire, les régions inconnues à la fin', () => {
     // Données volontairement dans le désordre.
     const ordre: [string, string][] = [['COR', 'Corse'], ['NORD', 'Nord'], ['BENELUX', 'Benelux'], ['SO', 'Sud-Ouest'], ['SE', 'Sud-Est'], ['NE', 'Nord-Est'], ['NO', 'Nord-Ouest'], ['IDF', 'Île-de-France']];
     const desordre: Donnees = { periode: DONNEES.periode, regions: ordre.map(([code, nom], i) => vide('x' + i, code, nom, 10 + i)) };
     const html = nbsp(renderToStaticMarkup(createElement(CarteEquipes, { data: desordre, ficheChefSecteur: true, fichePromoteur: true })));
-    const pastilles = html.slice(html.indexOf('Filtrer par région'), html.indexOf('Carte des secteurs'));
-    const noms = ['Toutes', 'Île-de-France (17)', 'Nord-Ouest (16)', 'Nord-Est (15)', 'Sud-Est (14)', 'Sud-Ouest (13)', 'Benelux (12)', 'Corse (10)', 'Nord (11)'];
-    const pos = noms.map((n) => pastilles.indexOf(n));
+    const liste = html.slice(html.indexOf('aria-label="Secteurs commerciaux"'));
+    const noms = ['Île-de-France', 'Nord-Ouest', 'Nord-Est', 'Sud-Est', 'Sud-Ouest', 'Benelux', 'Corse', 'Nord'];
+    const pos = noms.map((n) => liste.indexOf(`>${n}<`));
     expect(pos.every((p) => p >= 0)).toBe(true);
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
   });
@@ -205,7 +195,7 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).toContain('type="search"');
   });
 
-  it('sans carte (directeur régional) : ni carte, ni liste des secteurs, ni pastilles, mais les équipes de chaque région directement', () => {
+  it('sans carte (directeur régional) : ni carte, ni liste des secteurs, mais les équipes de chaque région directement', () => {
     const html = nbsp(
       renderToStaticMarkup(createElement(CarteEquipes, { data: DONNEES, ficheChefSecteur: true, fichePromoteur: true, sansCarte: true })),
     );
@@ -225,10 +215,10 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).toContain('CA réalisé / Objectif à date');
   });
 
-  it('avec carte (par défaut) : la carte et les pastilles sont bien là', () => {
+  it('avec carte (par défaut) : la carte est là, sans pastilles de filtre', () => {
     const html = rendre(null);
     expect(html).toContain('Carte des secteurs commerciaux');
-    expect(html).toContain('Filtrer par région');
+    expect(html).not.toContain('Filtrer par région');
   });
 
   it('l’utilisateur connecté n’est pas relisté dans « Direction » (son activité est dans le bandeau du haut)', () => {

@@ -50,7 +50,7 @@ const focus =
 
 /**
  * Carte « Les équipes Force de Vente » (DR / ADMIN / DIRECTION) : régions colorées avec effectif,
- * phrase d'introduction (effectif total et nombre de secteurs), filtre par pastille, recherche par nom,
+ * phrase d'introduction (effectif total et nombre de secteurs), recherche par nom,
  * liste des secteurs sous la carte (nom, effectif, flèche) et détail chefs de secteur → promoteurs.
  * Les noms des chefs de secteur et des promoteurs renvoient vers leurs fiches (/mon-equipe/...) UNIQUEMENT
  * quand le rôle de l'utilisateur peut les ouvrir (`ficheChefSecteur`, `fichePromoteur`, calculés côté serveur
@@ -72,7 +72,7 @@ export function CarteEquipes({
   /** Région sélectionnée à l'ouverture (aucune par défaut) : sert aux tests et à ouvrir la carte sur une région. */
   regionInitiale?: string | null;
   /**
-   * Sans carte de France ni liste des secteurs ni pastilles : les équipes de toutes les régions reçues sont affichées
+   * Sans carte de France ni liste des secteurs : les équipes de toutes les régions reçues sont affichées
    * directement, l'une sous l'autre. Pour le directeur régional, qui n'a qu'une ou deux régions.
    */
   sansCarte?: boolean;
@@ -97,8 +97,8 @@ export function CarteEquipes({
   }, [regionId === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Teinte de chaque région : celle de l'annuaire (par code de région), neutre pour une région sans tracé.
-  // Ordre fixe, celui de l'annuaire (IDF, Nord-Ouest, Nord-Est, Sud-Est, Sud-Ouest, Benelux, Corse) pour les pastilles,
-  // la liste et le détail ; une région que la carte ne connaît pas passe à la fin (par nom).
+  // Ordre fixe, celui de l'annuaire (IDF, Nord-Ouest, Nord-Est, Sud-Est, Sud-Ouest, Benelux, Corse) pour la liste
+  // et le détail ; une région que la carte ne connaît pas passe à la fin (par nom).
   const regions = useMemo(
     () =>
       data.regions
@@ -106,7 +106,6 @@ export function CarteEquipes({
         .sort((a, b) => rangRegion(a.code) - rangRegion(b.code) || a.nom.localeCompare(b.nom, 'fr')),
     [data.regions],
   );
-  const total = regions.reduce((s, r) => s + r.nbCollaborateurs, 0);
 
   const basculer = (id: string) => setRegionId((cur) => (cur === id ? null : id));
 
@@ -168,41 +167,6 @@ export function CarteEquipes({
       </div>
       <CaObjectifADate donnee={data.caADate ?? null} />
       </div>
-
-      {/* Pastilles de filtre par région (sans carte : toutes les régions sont déjà affichées, rien à filtrer) */}
-      {!sansCarte ? (
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrer par région">
-        <button
-          type="button"
-          onClick={() => setRegionId(null)}
-          aria-pressed={regionId === null}
-          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${focus} ${
-            regionId === null
-              ? 'border-brand bg-brand text-white'
-              : 'border-neutral-200 hover:bg-neutral-100 dark:border-navy-700 dark:hover:bg-navy-800'
-          }`}
-        >
-          Toutes ({total})
-        </button>
-        {regions.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            onClick={() => basculer(r.id)}
-            aria-pressed={regionId === r.id}
-            title={r.nom}
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition ${focus} ${
-              regionId === r.id
-                ? 'border-brand bg-brand/10 dark:border-accent'
-                : 'border-neutral-200 hover:bg-neutral-100 dark:border-navy-700 dark:hover:bg-navy-800'
-            }`}
-          >
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: r.couleur }} aria-hidden />
-            {r.nom} ({r.nbCollaborateurs})
-          </button>
-        ))}
-      </div>
-      ) : null}
 
       {/* Carte + liste des secteurs : repliées (fondu, réduction, hauteur → 0) dès qu'une région est choisie.
           `initial={false}` : ouvrir la page sur une région n'anime rien. La marge interne laisse la place au halo de la région. */}
