@@ -126,6 +126,19 @@ export class LdapService {
     };
   }
 
+  /**
+   * Options de connexion d'un client ldapts. En LDAPS, `LDAP_TLS_REJECT_UNAUTHORIZED=false` désactive la vérification
+   * du certificat du contrôleur de domaine (certificat non reconnu : autorité interne, nom différent...). La
+   * connexion reste chiffrée mais n'authentifie plus le serveur : à réserver au réseau interne. Par défaut (variable
+   * absente ou autre valeur), le certificat est vérifié.
+   */
+  private optionsClient(url: string): { url: string; tlsOptions?: { rejectUnauthorized: boolean } } {
+    const sansVerification =
+      url.toLowerCase().startsWith('ldaps:') &&
+      this.config.get<string>('LDAP_TLS_REJECT_UNAUTHORIZED')?.trim().toLowerCase() === 'false';
+    return sansVerification ? { url, tlsOptions: { rejectUnauthorized: false } } : { url };
+  }
+
   async authenticate(username: string, password: string): Promise<LdapProfile> {
     const url = this.config.getOrThrow<string>('LDAP_URL');
     const searchBase = this.config.getOrThrow<string>('LDAP_SEARCH_BASE');
@@ -138,7 +151,7 @@ export class LdapService {
     const idReprAttr = this.config.get<string>('LDAP_ATTR_ID_REPR') ?? 'facsimileTelephoneNumber';
 
     // 1) recherche via le compte de service
-    const searchClient = new Client({ url });
+    const searchClient = new Client(this.optionsClient(url));
     let userDn: string;
     let profile: LdapProfile;
     try {
@@ -174,7 +187,7 @@ export class LdapService {
     }
 
     // 2) re-bind avec le mot de passe de l'utilisateur
-    const userClient = new Client({ url });
+    const userClient = new Client(this.optionsClient(url));
     try {
       await userClient.bind(userDn, password);
     } catch {
@@ -197,7 +210,7 @@ export class LdapService {
     const bindPassword = this.config.getOrThrow<string>('LDAP_BIND_PASSWORD');
     const idReprAttr = this.config.get<string>('LDAP_ATTR_ID_REPR') ?? 'facsimileTelephoneNumber';
 
-    const client = new Client({ url });
+    const client = new Client(this.optionsClient(url));
     try {
       await client.bind(bindDn, bindPassword);
       const { searchEntries } = await client.search(managerDn, {
@@ -237,7 +250,7 @@ export class LdapService {
     const bindPassword = this.config.getOrThrow<string>('LDAP_BIND_PASSWORD');
     const idReprAttr = this.config.get<string>('LDAP_ATTR_ID_REPR') ?? 'facsimileTelephoneNumber';
 
-    const client = new Client({ url, ...this.delais() });
+    const client = new Client({ ...this.optionsClient(url), ...this.delais() });
     try {
       await client.bind(bindDn, bindPassword);
       // Comptes utilisateurs actifs uniquement (bit 2 = ACCOUNTDISABLE).
