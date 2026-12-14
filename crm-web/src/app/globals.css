@@ -197,10 +197,13 @@
   color: var(--foreground);
 }
 
-/* Réserve la place de la barre de défilement : sans cela, une page qui devient plus courte (carte repliée) la fait
-   disparaître et décale tout le contenu de quelques pixels. */
+/* Barre de défilement de la page masquée (la page défile toujours à la molette, au clavier et au toucher) : le bandeau
+   de titre et le bandeau du haut vont ainsi jusqu'au bord de la fenêtre, et rien ne se décale quand la page raccourcit. */
 html {
-  scrollbar-gutter: stable;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
 }
 
 body {
