@@ -56,14 +56,13 @@ class FiltresClients {
   );
 
   /// Même filtres avec une autre enseigne (`null` pour toutes).
-  FiltresClients avecEnseigne(String? enseigne) =>
-      FiltresClients(
-        q: q,
-        portee: portee,
-        tri: tri,
-        ens: enseigne,
-        classes: classes,
-      );
+  FiltresClients avecEnseigne(String? enseigne) => FiltresClients(
+    q: q,
+    portee: portee,
+    tri: tri,
+    ens: enseigne,
+    classes: classes,
+  );
 
   /// Mêmes filtres avec une autre sélection de classes (vide pour toutes).
   FiltresClients avecClasses(Set<String> choisies) => FiltresClients(
@@ -128,9 +127,20 @@ int nbClientsMes(CrmEtat etat) => baseClients(etat, PorteeClients.mes).length;
 /// Liste affichée (`magasinsListe`) : recherche dans « nom adresse », enseigne, puis tri (classe puis nom, ou nom).
 List<Magasin> clientsFiltres(CrmEtat etat, FiltresClients f) {
   final q = f.q.toLowerCase();
-  final retenus = baseClients(etat, f.portee).where(
+  return filtrerEtTrier(
+    baseClients(
+      etat,
+      f.portee,
+    ).where((m) => '${m.nom} ${m.adresse}'.toLowerCase().contains(q)),
+    f,
+  );
+}
+
+/// Enseigne, classes et tri des filtres appliqués à des clients déjà retenus par la recherche (celle de la liste
+/// « Tous les clients » est faite par le serveur).
+List<Magasin> filtrerEtTrier(Iterable<Magasin> clients, FiltresClients f) {
+  final retenus = clients.where(
     (m) =>
-        '${m.nom} ${m.adresse}'.toLowerCase().contains(q) &&
         (f.ens == null || m.enseigne == f.ens) &&
         (f.classes.isEmpty || f.classes.contains(m.classe)),
   );
@@ -162,9 +172,7 @@ int nbFiltresClients(Role role, FiltresClients f) =>
 String sousTitreClients(Role role, FiltresClients f, int nb) {
   final portee = switch (role) {
     Role.promoteur =>
-      f.portee == PorteeClients.mes
-          ? 'Mon portefeuille'
-          : 'Tous les clients du secteur',
+      f.portee == PorteeClients.mes ? 'Mes clients' : 'Tous les clients',
     Role.cs => 'Clients de votre secteur',
     Role.dir =>
       f.portee == PorteeClients.mes

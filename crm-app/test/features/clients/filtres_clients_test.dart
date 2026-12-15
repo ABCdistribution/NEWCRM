@@ -31,8 +31,8 @@ void main() {
       expect(find.byType(FiltresClientsSheet), findsOneWidget);
       expect(find.text('Filtres'), findsOneWidget);
       expect(find.text('AFFICHER'), findsOneWidget);
-      expect(find.text('Mon portefeuille (4)'), findsOneWidget);
-      expect(find.text('Tous les clients du secteur (6)'), findsOneWidget);
+      expect(find.text('Mes clients (4)'), findsOneWidget);
+      expect(find.text('Tous les clients'), findsOneWidget);
       expect(find.text('ENSEIGNE'), findsOneWidget);
       expect(find.text('Toutes les enseignes'), findsOneWidget);
       expect(find.text('TRIER PAR'), findsOneWidget);
@@ -68,17 +68,17 @@ void main() {
       expect(compteurFiltres('1'), findsNothing);
     });
 
-    testWidgets('« tous les clients du secteur » s’applique tout de suite', (
+    testWidgets('« tous les clients » s’applique tout de suite', (
       tester,
     ) async {
       await pumpEcran(tester, const ClientsScreen(), role: Role.promoteur);
       await ouvrirFiltres(tester);
-      await tester.tap(find.text('Tous les clients du secteur (6)'));
+      await tester.tap(find.text('Tous les clients'));
       await tester.pumpAndSettle();
       expect(find.text('Voir 6 clients'), findsOneWidget);
       expect(radios(tester), [false, true, true, false]);
       expect(
-        find.text('Tous les clients du secteur · 6 clients'),
+        find.text('Tous les clients · 6 clients'),
         findsOneWidget,
       );
       expect(compteurFiltres('1'), findsOneWidget);
@@ -95,7 +95,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(radios(tester), [true, false, false, true]);
       expect(
-        find.text('Mon portefeuille · 4 clients · triés par classe'),
+        find.text('Mes clients · 4 clients · triés par classe'),
         findsOneWidget,
       );
       expect(compteurFiltres('1'), findsOneWidget);
@@ -144,7 +144,7 @@ void main() {
         await tester.enterText(find.byType(TextField), 'u express');
         await tester.pumpAndSettle();
         await ouvrirFiltres(tester);
-        await tester.tap(find.text('Tous les clients du secteur (6)'));
+        await tester.tap(find.text('Tous les clients'));
         await tester.tap(find.text('Classification (A → G)'));
         await tester.pumpAndSettle();
         expect(compteurFiltres('2'), findsOneWidget);
@@ -169,7 +169,7 @@ void main() {
       await ouvrirFiltres(tester);
       expect(find.text('Filtres'), findsOneWidget);
       expect(find.text('AFFICHER'), findsNothing);
-      expect(find.text('Mon portefeuille (4)'), findsNothing);
+      expect(find.text('Mes clients (4)'), findsNothing);
       expect(find.text('ENSEIGNE'), findsOneWidget);
       expect(find.text('TRIER PAR'), findsOneWidget);
       expect(find.text('Voir 6 clients'), findsOneWidget);

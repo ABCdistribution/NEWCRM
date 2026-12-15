@@ -50,14 +50,14 @@ class FiltresClientsSheet extends ConsumerWidget {
         if (role != Role.cs) ...[
           const TitreFiltre('Afficher'),
           OptionRadio(
-            label: dir ? 'Tous les clients' : 'Mon portefeuille',
+            label: dir ? 'Tous les clients' : 'Mes clients',
             detail: '(${nbClientsMes(etat)})',
             selectionne: filtres.portee == PorteeClients.mes,
             onTap: () => notifier.choisirPortee(PorteeClients.mes),
           ),
           OptionRadio(
-            label: dir ? 'Clients de ma région' : 'Tous les clients du secteur',
-            detail: '(${etat.tousMagasins.length})',
+            label: dir ? 'Clients de ma région' : 'Tous les clients',
+            detail: dir ? '(${etat.tousMagasins.length})' : null,
             selectionne: filtres.portee == PorteeClients.tous,
             onTap: () => notifier.choisirPortee(PorteeClients.tous),
           ),

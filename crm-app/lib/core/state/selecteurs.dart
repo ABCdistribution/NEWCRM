@@ -4,6 +4,7 @@ import '../data/activite_serveur.dart';
 import '../logic/logic.dart';
 import '../sync/domaines_provider.dart';
 import '../models/models.dart';
+import 'clients_hors_portefeuille.dart';
 import 'crm_state.dart';
 import 'profil_state.dart';
 
@@ -54,7 +55,9 @@ final commandesVisiblesProvider = Provider<List<Commande>>(
 
 /// Un client par id (portefeuille, secteur ou hors région), nul s'il n'existe pas.
 final magasinParIdProvider = Provider.family<Magasin?, String>(
-  (ref, id) => ref.watch(crmProvider.select((e) => e.magasinParId(id))),
+  (ref, id) =>
+      ref.watch(crmProvider.select((e) => e.magasinParId(id))) ??
+      ref.watch(clientsHorsPortefeuilleProvider.select((c) => c[id])),
 );
 
 /// Classe d'un client par id (« A » à « G »), vide si inconnue.

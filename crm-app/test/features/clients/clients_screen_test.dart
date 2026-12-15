@@ -20,9 +20,9 @@ void main() {
     ) async {
       await pumpEcran(tester, const ClientsScreen(), role: Role.promoteur);
       expect(find.text('Clients'), findsOneWidget);
-      expect(find.text('Mon portefeuille · 4 clients'), findsOneWidget);
+      expect(find.text('Mes clients · 4 clients'), findsOneWidget);
       expect(find.text('Enseigne, ville, code…'), findsOneWidget);
-      expect(find.text('Voir tous les clients du secteur (6)'), findsOneWidget);
+      expect(find.text('Voir tous les clients'), findsOneWidget);
       // Tri par nom : « Carrefour – … » avant « Carrefour Market – … ».
       expect(nomsClients(tester), [
         'Carrefour – Ivry-sur-Seine',
@@ -50,17 +50,17 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('« Voir tous les clients du secteur » bascule la portée', (
+    testWidgets('« Voir tous les clients » bascule la portée', (
       tester,
     ) async {
       await pumpEcran(tester, const ClientsScreen(), role: Role.promoteur);
-      await tester.tap(find.text('Voir tous les clients du secteur (6)'));
+      await tester.tap(find.text('Voir tous les clients'));
       await tester.pumpAndSettle();
       expect(
-        find.text('Tous les clients du secteur · 6 clients'),
+        find.text('Tous les clients · 6 clients'),
         findsOneWidget,
       );
-      expect(find.text('Revenir à mon portefeuille (4)'), findsOneWidget);
+      expect(find.text('Revenir à mes clients (4)'), findsOneWidget);
       expect(nomsClients(tester), [
         'Carrefour – Ivry-sur-Seine',
         'Carrefour – Versailles',
@@ -78,10 +78,10 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.tap(find.text('Revenir à mon portefeuille (4)'));
+      await tester.tap(find.text('Revenir à mes clients (4)'));
       await tester.pumpAndSettle();
-      expect(find.text('Mon portefeuille · 4 clients'), findsOneWidget);
-      expect(find.text('Voir tous les clients du secteur (6)'), findsOneWidget);
+      expect(find.text('Mes clients · 4 clients'), findsOneWidget);
+      expect(find.text('Voir tous les clients'), findsOneWidget);
     });
 
     testWidgets('la recherche porte sur le nom et l’adresse, sans casse', (
@@ -92,7 +92,7 @@ void main() {
       await tester.pumpAndSettle();
       // Nom ou adresse : Carrefour Market – Versailles seulement dans le portefeuille.
       expect(nomsClients(tester), ['Carrefour Market – Versailles']);
-      expect(find.text('Mon portefeuille · 1 client'), findsOneWidget);
+      expect(find.text('Mes clients · 1 client'), findsOneWidget);
 
       await tester.enterText(find.byType(TextField), 'ivry');
       await tester.pumpAndSettle();
@@ -109,7 +109,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('Aucun client.'), findsOneWidget);
-      expect(find.text('Mon portefeuille · 0 client'), findsOneWidget);
+      expect(find.text('Mes clients · 0 client'), findsOneWidget);
       expect(nomsClients(tester), isEmpty);
     });
 

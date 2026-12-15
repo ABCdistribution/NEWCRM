@@ -56,7 +56,8 @@ final ficheClientProvider = StreamProvider.family<FicheClient?, String>((
       historique = await api.get('$chemin/historique');
     } on ErreurApi catch (e) {
       // Le marketing n'a pas accès à l'historique : la fiche se passe de commandes et de visites.
-      if (e.type != TypeErreurApi.refuse) rethrow;
+      // Client hors portefeuille (liste « Tous les clients ») : l'historique répond 404, la fiche reste consultable.
+      if (e.type != TypeErreurApi.refuse && e.statut != 404) rethrow;
     }
     final h = historique is Map<String, dynamic> ? historique : null;
     if (base != null) {

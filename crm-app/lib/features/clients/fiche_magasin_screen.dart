@@ -64,7 +64,16 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
     final u = context.univers;
 
     // Écritures au CRM (contacts, périodicité, journal des appels et e-mails) : clients du CRM et rôles autorisés.
-    final ecrit = m.reel && ref.watch(peutEcrireMagasinProvider);
+    // Client hors de mon portefeuille (liste « Tous les clients ») : consultation seule.
+    final horsPortefeuille =
+        ref.watch(
+          clientsHorsPortefeuilleProvider.select((c) => c.containsKey(m.id)),
+        ) &&
+        !ref.watch(
+          crmProvider.select((e) => e.magasins.any((x) => x.id == m.id)),
+        );
+    final ecrit =
+        m.reel && !horsPortefeuille && ref.watch(peutEcrireMagasinProvider);
 
     // Journal des appels et e-mails : mêmes rôles que l'écriture (ceux dont l'API autorise `journal-contacts`).
     final journal = ecrit
