@@ -5,7 +5,7 @@ import '../../../core/models/models.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/ui/ui.dart';
 
-/// Carte d'un client dans la liste (`.carte` : nom, adresse, pastille de classe). Un appui ouvre la fiche.
+/// Carte d'un client dans la liste (`.carte` : nom et code du client, ou adresse sans code, pastille de classe). Un appui ouvre la fiche.
 class CarteClient extends StatelessWidget {
   const CarteClient({super.key, required this.magasin, required this.onTap});
 
@@ -24,11 +24,28 @@ class CarteClient extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m.nom, style: AppText.titreCarte),
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Text(m.adresse, style: AppText.sousCarte),
-                ),
+                if (m.code.isEmpty) ...[
+                  Text(m.nom, style: AppText.titreCarte),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(m.adresse, style: AppText.sousCarte),
+                  ),
+                ] else
+                  // Le code du client (AS400) à côté du nom, à la place de l'adresse.
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          m.nom,
+                          style: AppText.titreCarte,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(m.code, style: AppText.sousCarte),
+                    ],
+                  ),
               ],
             ),
           ),
