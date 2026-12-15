@@ -9,6 +9,7 @@ import { BOUTON_LIEN, FOCUS, initiales } from './equipe-ui';
  * Le modèle User n'a pas de téléphone : « Appeler » reste désactivé tant que l'API n'expose pas de numéro.
  */
 export function FicheEntete({
+  id,
   nom,
   sousTitre,
   retourHref,
@@ -16,6 +17,8 @@ export function FicheEntete({
   email,
   children,
 }: {
+  /** Identifiant de l'utilisateur : sa photo AD vient du proxy `/avatar/[id]` (initiales tant qu'elle n'a pas chargé ou n'existe pas). */
+  id?: string;
   nom: string;
   sousTitre: string;
   retourHref: string;
@@ -36,7 +39,7 @@ export function FicheEntete({
         >
           <ArrowLeft size={16} />
         </Link>
-        <Avatar initials={initiales(nom)} size={44} />
+        <Avatar src={id ? `/avatar/${encodeURIComponent(id)}` : undefined} initials={initiales(nom)} size={44} />
         <div className="min-w-0">
           <h1 className="truncate text-2xl font-bold">{nom}</h1>
           <p className="truncate text-sm text-neutral-500">{sousTitre}</p>

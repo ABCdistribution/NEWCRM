@@ -96,6 +96,7 @@ export default async function FicheChefSecteurPage({
   return (
     <div className="flex flex-col gap-5">
       <FicheEntete
+        id={cs.id}
         nom={cs.displayName}
         sousTitre={`Chef de secteur · ${zoneDe(cs)}`}
         retourHref="/mon-equipe"

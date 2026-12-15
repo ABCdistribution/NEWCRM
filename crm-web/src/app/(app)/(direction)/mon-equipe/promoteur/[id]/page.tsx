@@ -98,6 +98,7 @@ export default async function FichePromoteurPage({
   return (
     <div className="flex flex-col gap-5">
       <FicheEntete
+        id={promo.id}
         nom={promo.displayName}
         sousTitre={`Promoteur · ${ligne.nbClients != null ? `${ligne.nbClients} client${ligne.nbClients > 1 ? 's' : ''} · ` : ''}${zoneDe(promo)}${ligne.csNom ? ` · ${ligne.csNom}` : ''}`}
         retourHref="/mon-equipe"
