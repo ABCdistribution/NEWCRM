@@ -76,9 +76,7 @@ List<MagasinEnseigne> magasinsDeLEnseigne(
           nom: m.nom,
           ville: m.adresse,
           type: TypeMagasinEnseigne.client,
-          detail: classeValide(m.classe).isEmpty
-              ? ''
-              : 'Classe ${classeValide(m.classe)}',
+          detail: classeValide(m.classe).isEmpty ? '' : classeValide(m.classe),
           magasinId: m.id,
         ),
       )

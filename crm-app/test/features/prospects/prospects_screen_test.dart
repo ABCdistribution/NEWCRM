@@ -50,7 +50,7 @@ void main() {
       expect(find.text('Trié par potentiel'), findsOneWidget);
       // Carte du prospect : nom, classe, pastille, potentiel, prochaine action du planning (jeudi 10:00).
       expect(find.text('Super U – Versailles'), findsOneWidget);
-      expect(find.text('Classe A'), findsOneWidget);
+      expect(find.text('A'), findsOneWidget);
       expect(find.text('En négo'), findsNWidgets(2)); // tuile et pastille
       expect(find.text('Potentiel 180 k€/an'), findsOneWidget);
       expect(find.text('📅 RDV · Jeu 10:00'), findsOneWidget);
@@ -73,7 +73,7 @@ void main() {
         expect(_compteurs(tester), ['6', '2', '4', '0']);
         expect(find.text('Mon secteur'), findsOneWidget);
         // Chaque carte rappelle le chef de secteur après la classe.
-        expect(find.text('Classe A · Nadia H.'), findsWidgets);
+        expect(find.text('A · Nadia H.'), findsWidgets);
         // Tri par potentiel décroissant : Super U (180) avant E.Leclerc – Mantes (160), Intermarché – Évreux (65 k€) tout en bas.
         double y(String nom) => tester.getTopLeft(find.text(nom)).dy;
         expect(
@@ -229,8 +229,8 @@ void main() {
       ); // titre de section
       expect(find.text('Tous les chefs de secteur'), findsOneWidget);
       expect(find.byType(BoutonFiltre), findsOneWidget);
-      expect(find.text('Classe B · Karim B.'), findsWidgets);
-      expect(find.text('Classe A · Nadia H.'), findsWidgets);
+      expect(find.text('B · Karim B.'), findsWidgets);
+      expect(find.text('A · Nadia H.'), findsWidgets);
     });
 
     testWidgets('le sélecteur et le compteur du filtre suivent les choix', (

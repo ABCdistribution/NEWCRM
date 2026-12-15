@@ -63,7 +63,7 @@ class BlocProspectsASuivre extends ConsumerWidget {
                           Text(
                             [
                               if (classeValide(p.classe).isNotEmpty)
-                                'Classe ${classeValide(p.classe)}',
+                                classeValide(p.classe),
                               'probabilité ${p.proba} %',
                             ].join(' · '),
                             style: AppText.sousCarte,

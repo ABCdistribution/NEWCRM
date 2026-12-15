@@ -98,8 +98,8 @@ void main() {
         tester.getTopLeft(find.text(noms[1])).dy,
         lessThan(tester.getTopLeft(find.text(noms[2])).dy),
       );
-      expect(find.text('Classe A · probabilité 60 %'), findsNWidgets(2));
-      expect(find.text('Classe A · probabilité 55 %'), findsOneWidget);
+      expect(find.text('A · probabilité 60 %'), findsNWidgets(2));
+      expect(find.text('A · probabilité 55 %'), findsOneWidget);
       expect(find.text('En négo'), findsNWidgets(3));
       expect(find.textContaining('180 k€/an'), findsOneWidget);
       expect(find.textContaining('160 k€/an'), findsOneWidget);

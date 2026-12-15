@@ -141,7 +141,7 @@ class NouveauProspectScreen extends ConsumerWidget {
                   valeur: f.classe,
                   options: {
                     '': '— non renseignée —',
-                    for (final c in classesCreation) c: 'Classe $c',
+                    for (final c in classesCreation) c: c,
                   },
                   onChanged: (v) => notifier.maj((b) => b.copyWith(classe: v)),
                 ),

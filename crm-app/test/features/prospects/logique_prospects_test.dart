@@ -55,7 +55,7 @@ void main() {
         ]);
         expect(l.first.type, TypeMagasinEnseigne.client);
         expect(l.first.ville, '82 avenue Jean Jaurès, 80000 Amiens');
-        expect(l.first.detail, 'Classe C');
+        expect(l.first.detail, 'C');
         expect(l.first.magasinId, isNotNull);
         expect(l.skip(2).map((x) => x.nom), [
           'Super U – Pont-Audemer',

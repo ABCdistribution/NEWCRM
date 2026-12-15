@@ -41,7 +41,7 @@ void main() {
       expect(find.text('Super U – Versailles'), findsOneWidget);
       expect(
         find.text(
-          'SUPER U VERSAILLES · classe A · 78000 Versailles · Resp. Nadia H.',
+          'SUPER U VERSAILLES · A · 78000 Versailles · Resp. Nadia H.',
         ),
         findsOneWidget,
       );
@@ -96,7 +96,7 @@ void main() {
         );
         expect(
           find.text(
-            'U EXPRESS ROUEN · classe C · 76000 Rouen · Resp. Karim B.',
+            'U EXPRESS ROUEN · C · 76000 Rouen · Resp. Karim B.',
           ),
           findsOneWidget,
         );
@@ -191,11 +191,11 @@ void main() {
         );
         expect(find.text('Super U – Amiens'), findsOneWidget);
         expect(
-          find.text('82 avenue Jean Jaurès, 80000 Amiens · Classe C'),
+          find.text('82 avenue Jean Jaurès, 80000 Amiens · C'),
           findsOneWidget,
         );
         expect(find.text('Super U – Avignon'), findsOneWidget);
-        expect(find.text('84000 Avignon · Classe E'), findsOneWidget);
+        expect(find.text('84000 Avignon · E'), findsOneWidget);
         expect(find.text('Client'), findsNWidgets(2));
         expect(find.text('À prospecter'), findsNWidgets(6));
         // Villes proposées, décalées de la longueur de l'identifiant (« p1 » : 2).
@@ -251,7 +251,7 @@ void main() {
       expect(find.text('Prospect · À contacter'), findsOneWidget);
       expect(
         find.text(
-          'CARREFOUR HM CERGY · classe B · 95000 Cergy · Resp. Nadia H.',
+          'CARREFOUR HM CERGY · B · 95000 Cergy · Resp. Nadia H.',
         ),
         findsOneWidget,
       );

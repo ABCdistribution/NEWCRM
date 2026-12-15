@@ -113,8 +113,7 @@ class _FicheProspectScreenState extends ConsumerState<FicheProspectScreen> {
               child: Text(
                 [
                   p.raison,
-                  if (classeValide(p.classe).isNotEmpty)
-                    'classe ${classeValide(p.classe)}',
+                  if (classeValide(p.classe).isNotEmpty) classeValide(p.classe),
                   p.cp,
                   if (p.cs != null && p.cs!.isNotEmpty) 'Resp. ${p.cs}',
                 ].join(' · '),

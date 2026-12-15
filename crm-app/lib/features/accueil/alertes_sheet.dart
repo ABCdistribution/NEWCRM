@@ -134,7 +134,7 @@ class _CarteAlerte extends StatelessWidget {
     final lettre = classeValide(alerte.classe);
     final classe = [
       if (alerte.estProspect) 'Prospect',
-      if (lettre.isNotEmpty) 'Classe $lettre',
+      if (lettre.isNotEmpty) lettre,
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

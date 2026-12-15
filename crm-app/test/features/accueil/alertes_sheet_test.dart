@@ -65,7 +65,7 @@ void main() {
       expect(compteur('3'), findsOneWidget);
 
       expect(find.text('Carrefour Market – Versailles'), findsOneWidget);
-      expect(find.text('Classe A++'), findsOneWidget);
+      expect(find.text('A++'), findsOneWidget);
       expect(
         find.text(
           'Pas visité depuis 15 jours · visite attendue tous les 7 jours',
@@ -73,7 +73,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('U Express – Boulogne-Billancourt'), findsOneWidget);
-      expect(find.text('Classe B'), findsOneWidget);
+      expect(find.text('B'), findsOneWidget);
       expect(
         find.text(
           'Pas visité depuis 25 jours · visite attendue tous les 21 jours',
@@ -81,7 +81,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('U Express – Paris'), findsOneWidget);
-      expect(find.text('Classe E'), findsOneWidget);
+      expect(find.text('E'), findsOneWidget);
       expect(
         find.text('Client inactif · dernière commande en septembre'),
         findsOneWidget,
@@ -172,8 +172,8 @@ void main() {
       tester,
     ) async {
       await monterFeuille(tester, Role.cs);
-      expect(find.text('Prospect · Classe B'), findsNWidgets(3));
-      expect(find.text('Prospect · Classe A'), findsOneWidget);
+      expect(find.text('Prospect · B'), findsNWidgets(3));
+      expect(find.text('Prospect · A'), findsOneWidget);
       expect(
         find.text('RDV prospect aujourd’hui à 11:30 · À contacter'),
         findsOneWidget,
@@ -227,7 +227,7 @@ void main() {
         expect(titre(tester), 'Alertes clients');
         expect(compteur('4'), findsOneWidget);
         expect(find.text('Monoprix – Caen'), findsOneWidget);
-        expect(find.text('Classe C'), findsOneWidget);
+        expect(find.text('C'), findsOneWidget);
         expect(
           find.text(
             "Commande CDE-2033 : livraison prévue aujourd'hui, pas encore livrée",

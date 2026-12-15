@@ -36,8 +36,7 @@ class CarteClient extends StatelessWidget {
             Pastille(
               [
                 if (!m.actif) 'Inactif',
-                if (classeValide(m.classe).isNotEmpty)
-                  'Classe ${classeValide(m.classe)}',
+                if (classeValide(m.classe).isNotEmpty) classeValide(m.classe),
               ].join(' · '),
               variante: m.actif
                   ? VariantePastille.client
@@ -70,14 +69,7 @@ class LienPortee extends StatelessWidget {
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(2, 2, 2, 12),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Flexible(child: Text(libelle, style: style)),
-            const SizedBox(width: 8),
-            Text('›', style: style),
-          ],
-        ),
+        child: Text(libelle, style: style),
       ),
     );
   }

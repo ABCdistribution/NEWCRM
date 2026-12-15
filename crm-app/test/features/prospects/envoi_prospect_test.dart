@@ -232,7 +232,7 @@ void main() {
       await _saisir(tester, _proba, '65');
       await _saisir(tester, _pot, '120000');
       await _choisir(tester, '— non précisée —', 'Salon');
-      await _choisir(tester, '— non renseignée —', 'Classe C');
+      await _choisir(tester, '— non renseignée —', 'C');
       await _choisir(tester, 'Nouveau', 'Négociation');
       await _creer(tester);
       expect(ecriture.appels, hasLength(1));

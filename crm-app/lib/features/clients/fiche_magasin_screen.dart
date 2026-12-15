@@ -121,8 +121,7 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 [
-                  if (classeValide(m.classe).isNotEmpty)
-                    'Classe ${classeValide(m.classe)}',
+                  if (classeValide(m.classe).isNotEmpty) classeValide(m.classe),
                   m.adresse,
                 ].join(' · '),
                 style: AppText.t(12.5, c: u.encre2),

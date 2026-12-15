@@ -23,7 +23,6 @@ void main() {
       expect(find.text('Mon portefeuille · 4 clients'), findsOneWidget);
       expect(find.text('Enseigne, ville, code…'), findsOneWidget);
       expect(find.text('Voir tous les clients du secteur (6)'), findsOneWidget);
-      expect(find.text('›'), findsOneWidget);
       // Tri par nom : « Carrefour – … » avant « Carrefour Market – … ».
       expect(nomsClients(tester), [
         'Carrefour – Ivry-sur-Seine',
@@ -35,11 +34,11 @@ void main() {
         find.text('23 avenue de la République, 94200 Ivry-sur-Seine'),
         findsOneWidget,
       );
-      expect(find.text('Classe F'), findsOneWidget);
-      expect(find.text('Classe A++'), findsOneWidget);
-      expect(find.text('Classe B'), findsOneWidget);
+      expect(find.text('F'), findsOneWidget);
+      expect(find.text('A++'), findsOneWidget);
+      expect(find.text('B'), findsOneWidget);
       // Client inactif : pastille grise « Inactif · Classe E ».
-      expect(find.text('Inactif · Classe E'), findsOneWidget);
+      expect(find.text('Inactif · E'), findsOneWidget);
       expect(
         find.descendant(
           of: find.byType(BoutonFiltre),
@@ -127,7 +126,7 @@ void main() {
       expect(routes.noms, contains('magasin'));
       expect(find.text('Client · À relancer'), findsOneWidget);
       expect(
-        find.text('Classe A++ · 104 avenue des Champs, 78000 Versailles'),
+        find.text('A++ · 104 avenue des Champs, 78000 Versailles'),
         findsOneWidget,
       );
     });
@@ -150,8 +149,8 @@ void main() {
         'U Express – Boulogne-Billancourt',
         'U Express – Paris',
       ]);
-      expect(find.text('Classe E'), findsOneWidget);
-      expect(find.text('Inactif · Classe E'), findsOneWidget);
+      expect(find.text('E'), findsOneWidget);
+      expect(find.text('Inactif · E'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

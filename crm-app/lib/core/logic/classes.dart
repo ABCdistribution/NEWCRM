@@ -26,7 +26,7 @@ String classeValide(String? brut) {
 /// « Carrefour – Rouen · Classe B », ou le nom seul si la classe est inconnue (titres en texte brut).
 String nomEtClasse(String nom, String? classe) {
   final c = classeValide(classe);
-  return c.isEmpty ? nom : '$nom · Classe $c';
+  return c.isEmpty ? nom : '$nom · $c';
 }
 
 /// Seuil de la classe, 28 jours par défaut (maquette : `SEUIL_VISITE[classe] ?? 28`).

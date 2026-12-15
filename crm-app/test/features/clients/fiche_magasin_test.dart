@@ -60,7 +60,7 @@ void main() {
       expect(find.text('Client · À relancer'), findsOneWidget);
       expect(find.text('Carrefour Market – Versailles'), findsOneWidget);
       expect(
-        find.text('Classe A++ · 104 avenue des Champs, 78000 Versailles'),
+        find.text('A++ · 104 avenue des Champs, 78000 Versailles'),
         findsOneWidget,
       );
       // `actionsSales` : Appeler, Mail, Itinéraire, ＋ Visite (quatre boutons, pas de rangée de six).
@@ -577,7 +577,7 @@ void main() {
       expect(find.text('Client inactif'), findsOneWidget);
       expect(find.text('U Express – Paris'), findsOneWidget);
       expect(
-        find.text('Classe E · 46 avenue Victor Hugo, 75011 Paris'),
+        find.text('E · 46 avenue Victor Hugo, 75011 Paris'),
         findsOneWidget,
       );
       expect(find.text('−41 %'), findsOneWidget);
@@ -593,7 +593,7 @@ void main() {
     ) async {
       await ouvrir(tester, Role.dir, 'x1c');
       expect(find.text('Auchan – Avignon'), findsOneWidget);
-      expect(find.text('Classe B · 84000 Avignon'), findsOneWidget);
+      expect(find.text('B · 84000 Avignon'), findsOneWidget);
       expect(find.text('Client actif'), findsOneWidget);
       // CA 12 mois et dernière commande : « — », sans évolution ni date.
       expect(find.text('—'), findsNWidgets(2));

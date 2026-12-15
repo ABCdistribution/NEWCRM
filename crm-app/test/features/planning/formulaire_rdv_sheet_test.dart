@@ -111,7 +111,7 @@ void main() {
       expect(find.text('Supprimer la ligne'), findsNothing);
       // Premier client du secteur par défaut, avec sa classe.
       expect(
-        find.text('Carrefour Market – Versailles · Classe A++'),
+        find.text('Carrefour Market – Versailles · A++'),
         findsWidgets,
       );
       expect(tester.takeException(), isNull);
@@ -341,7 +341,7 @@ void main() {
       await monterPlanning(tester, Role.dir);
       await ouvrir(tester);
       final liste = find.byType(DropdownButtonFormField<String>).first;
-      await choisir(tester, liste, 'U Express – Paris · Classe E');
+      await choisir(tester, liste, 'U Express – Paris · E');
       await toucher(tester, find.text('Ajouter la ligne'));
       final e = etat(tester).etapes.last;
       expect(e.ref, 'm5');
@@ -472,7 +472,7 @@ void main() {
         depuisFiche: true,
       );
       expect(
-        find.text('Planifier · Carrefour – Ivry-sur-Seine · Classe F'),
+        find.text('Planifier · Carrefour – Ivry-sur-Seine · F'),
         findsOneWidget,
       );
       expect(dans('Prospect'), findsNothing);
@@ -541,7 +541,7 @@ void main() {
       expect(find.text('Soirée étape'), findsNothing);
       expect(find.text('Supprimer la visite'), findsNothing);
       // Clients des visites de Léa P. : Rouen en premier.
-      expect(find.text('Carrefour Market – Rouen · Classe B'), findsWidgets);
+      expect(find.text('Carrefour Market – Rouen · B'), findsWidgets);
       expect(find.text('Mer 4 nov.'), findsOneWidget);
     });
 

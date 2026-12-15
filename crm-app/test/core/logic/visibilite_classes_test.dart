@@ -54,7 +54,7 @@ void main() {
     test('nomEtClasse : la classe est ajoutée si elle est connue', () {
       expect(
         nomEtClasse('Carrefour – Rouen', 'c'),
-        'Carrefour – Rouen · Classe C',
+        'Carrefour – Rouen · C',
       );
       expect(nomEtClasse('Carrefour – Rouen', '—'), 'Carrefour – Rouen');
       expect(nomEtClasse('Carrefour – Rouen', null), 'Carrefour – Rouen');

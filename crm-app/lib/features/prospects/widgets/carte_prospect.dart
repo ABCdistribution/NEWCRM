@@ -51,7 +51,7 @@ class CarteProspect extends StatelessWidget {
     final prochaine = prochaineEtape(etapes, p.id);
     final classe = classeValide(p.classe);
     final ligneClasse = [
-      if (classe.isNotEmpty) 'Classe $classe',
+      if (classe.isNotEmpty) classe,
       if (avecChef && chef != null && chef.isNotEmpty) chef,
     ].join(' · ');
     return AppCarte(

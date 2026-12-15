@@ -130,7 +130,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('Planifier · Carrefour – Ivry-sur-Seine · Classe F'),
+      find.text('Planifier · Carrefour – Ivry-sur-Seine · F'),
       findsOneWidget,
     );
     await tester.tap(find.text('Ajouter la ligne'));

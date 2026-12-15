@@ -131,10 +131,7 @@ void main() {
           ['Île-de-France', 'Normandie / Hauts-de-France', 'Sud-Est'],
         ),
         ('— non précisée —', ['Salon', 'Recommandation', 'Terrain', 'Web']),
-        (
-          '— non renseignée —',
-          [for (final c in 'ABCDEFG'.split('')) 'Classe $c'],
-        ),
+        ('— non renseignée —', 'ABCDEFG'.split('')),
         (
           'Nouveau',
           ['Contacté', 'Visite', 'Proposition', 'Négociation', 'Gagné'],
@@ -256,7 +253,7 @@ void main() {
         await _saisir(tester, _pot, '4500');
         await _choisir(tester, '— aucun —', 'Sud-Est');
         await _choisir(tester, '— non précisée —', 'Salon');
-        await _choisir(tester, '— non renseignée —', 'Classe B');
+        await _choisir(tester, '— non renseignée —', 'B');
         await _choisir(tester, 'Nouveau', 'Négociation');
         await _creer(tester);
         await tester.pumpAndSettle();
