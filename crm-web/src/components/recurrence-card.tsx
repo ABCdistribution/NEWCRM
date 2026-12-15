@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useState, useTransition } from 'react';
-import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, Repeat, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, ChevronsUpDown, Plus, Repeat, Trash2, X } from 'lucide-react';
 import { ClassBadge } from './class-badge';
 import { CARTE, FOCUS } from './equipe-ui';
 import { creerRegle, supprimerRegle } from '@/lib/planning-equipe-actions';
@@ -31,7 +31,7 @@ function Fenetre({ titre, onFermer, children }: { titre: string; onFermer: () =>
     return () => document.removeEventListener('keydown', touche);
   }, [onFermer]);
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button type="button" aria-label="Fermer" tabIndex={-1} onClick={onFermer} className="absolute inset-0 bg-black/30" />
       <div role="dialog" aria-modal="true" aria-label={titre} className="relative flex max-h-full w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-navy-900">
         <div className="flex items-start justify-between gap-3">
@@ -42,6 +42,26 @@ function Fenetre({ titre, onFermer, children }: { titre: string; onFermer: () =>
         </div>
         {children}
       </div>
+    </div>
+  );
+}
+
+/** Grand panneau latéral (tableau des règles) : fond voilé, fermeture par Échap (sauf si une fenêtre est ouverte par-dessus) ou clic à côté. */
+function Tiroir({ titre, actif, onFermer, children }: { titre: string; actif: boolean; onFermer: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    if (!actif) return;
+    const touche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onFermer();
+    };
+    document.addEventListener('keydown', touche);
+    return () => document.removeEventListener('keydown', touche);
+  }, [actif, onFermer]);
+  return (
+    <div className="fixed inset-0 z-40 flex justify-end">
+      <button type="button" aria-label="Fermer" tabIndex={-1} onClick={onFermer} className="absolute inset-0 bg-black/30" />
+      <aside role="dialog" aria-modal="true" aria-label={titre} className="relative flex h-full w-full max-w-4xl flex-col gap-3 overflow-y-auto bg-white p-5 shadow-2xl dark:bg-navy-900">
+        {children}
+      </aside>
     </div>
   );
 }
@@ -178,6 +198,7 @@ export function RecurrenceCard({
   const [jour, setJour] = useState(0);
   const [frequence, setFrequence] = useState(0);
   const [tri, setTri] = useState<{ cle: Cle; desc: boolean }>({ cle: 'client', desc: false });
+  const [ouvert, setOuvert] = useState(false);
   const [creation, setCreation] = useState(false);
   const [aSupprimer, setASupprimer] = useState<RegleRecurrence | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -247,7 +268,24 @@ export function RecurrenceCard({
   );
 
   return (
-    <section className={`${CARTE} flex flex-col gap-3 p-4`} aria-label="Clients récurrents">
+    <>
+    <section className={`${CARTE} flex items-center gap-3 px-4 py-3`} aria-label="Clients récurrents">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand" aria-hidden>
+        <Repeat size={18} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-base font-semibold">Clients récurrents</h2>
+        <p className="text-sm text-neutral-500">
+          {regles.length} règle{regles.length > 1 ? 's' : ''} active{regles.length > 1 ? 's' : ''} · Planification automatique
+        </p>
+      </div>
+      <button type="button" onClick={() => setOuvert(true)} aria-haspopup="dialog" className={BTN_SECONDAIRE}>
+        Gérer les règles <ArrowRight size={14} aria-hidden />
+      </button>
+    </section>
+
+    {ouvert ? (
+    <Tiroir titre="Clients récurrents" actif={!creation && !aSupprimer} onFermer={() => setOuvert(false)}>
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand/10 text-brand" aria-hidden>
           <Repeat size={18} />
@@ -260,6 +298,9 @@ export function RecurrenceCard({
         </div>
         <button type="button" onClick={() => setCreation(true)} className={BTN_PRIMAIRE}>
           <Plus size={15} aria-hidden /> Nouvelle règle
+        </button>
+        <button type="button" onClick={() => setOuvert(false)} aria-label="Fermer" className={`rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-navy-800 ${FOCUS}`}>
+          <X size={18} aria-hidden />
         </button>
       </div>
 
@@ -381,6 +422,8 @@ export function RecurrenceCard({
           </div>
         </Fenetre>
       ) : null}
-    </section>
+    </Tiroir>
+    ) : null}
+    </>
   );
 }
