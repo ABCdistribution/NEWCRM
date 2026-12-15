@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { ArrowLeft, ArrowRight, Search } from 'lucide-react';
-import { libelleRole } from '@/lib/activite';
+import { ArrowRight, CalendarCheck, Search, ShoppingCart, Target, Wallet } from 'lucide-react';
+import { euros, libellePeriode, libelleRole } from '@/lib/activite';
 import { teinteRegion } from '@/lib/carte-palette';
 import { FORMES_REGIONS_FDV, formeRegionFdv } from '@/lib/carte-regions-fdv';
 import type { CarteEquipes, CarteRegion } from '@/lib/carte';
-import { BilanRegion, CaObjectifADate, LigneActivite, LigneCa } from './activite-equipe';
+import { CaObjectifADate, LigneCa } from './activite-equipe';
 import { Avatar } from './avatar';
 import { CarteRegionsSvg } from './carte-regions-svg';
 import { initiales } from './equipe-ui';
@@ -44,6 +44,20 @@ const rangRegion = (code: string) => {
   const i = FORMES_REGIONS_FDV.findIndex((f) => f.code === code);
   return i === -1 ? FORMES_REGIONS_FDV.length : i;
 };
+
+/** Tuile du mois d'une région : libellé avec son icône, valeur en gros, précision facultative dessous. */
+function Tuile({ icone, libelle, valeur, detail = null }: { icone: React.ReactNode; libelle: string; valeur: string; detail?: string | null }) {
+  return (
+    <div className="rounded-2xl border border-neutral-100 p-4 dark:border-navy-700">
+      <dt className="flex items-center gap-1.5 text-sm text-neutral-500">
+        <span className="text-brand dark:text-accent">{icone}</span>
+        {libelle}
+      </dt>
+      <dd className="mt-1 text-xl font-bold tabular-nums">{valeur}</dd>
+      {detail ? <dd className="text-xs text-neutral-500">{detail}</dd> : null}
+    </div>
+  );
+}
 
 const focus =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent';
@@ -82,7 +96,7 @@ export function CarteEquipes({
   const [regionId, setRegionId] = useState<string | null>(regionInitiale);
   const [recherche, setRecherche] = useState('');
 
-  // La carte se replie dès qu'une région est choisie : le focus passe alors sur « Retour à la carte » (le bouton
+  // La carte se replie dès qu'une région est choisie : le focus passe alors sur « Régions » du fil d'Ariane (le bouton
   // cliqué disparaît), et revient sur le titre quand on la rouvre. Rien au premier rendu. `preventScroll` : le focus
   // ne doit JAMAIS faire défiler la page (sinon elle remonte à chaque clic sur un filtre).
   const retourRef = useRef<HTMLButtonElement>(null);
@@ -243,25 +257,19 @@ export function CarteEquipes({
         ) : null}
       </AnimatePresence>
 
-      {/* Retour à la carte : visible seulement quand elle est repliée */}
-      {regionId !== null && !sansCarte ? (
-        <button
-          ref={retourRef}
-          type="button"
-          onClick={() => setRegionId(null)}
-          className={`mt-4 inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-600 transition hover:bg-neutral-50 dark:border-navy-700 dark:text-neutral-300 dark:hover:bg-navy-800 ${focus}`}
-        >
-          <ArrowLeft size={15} aria-hidden />
-          Retour à la carte
-        </button>
-      ) : null}
-
-      {/* Détail de la région : bilan du mois, direction, chefs de secteur et promoteurs, chacun avec son rôle et son activité */}
+      {/* Détail de la région (maquette « page région ») : fil d'Ariane, tuiles du mois, chefs de secteur à gauche et
+          tableau des promoteurs à droite. Le focus va sur « Régions » quand la carte se replie (retour à la carte). */}
       <div aria-live="polite" className="mt-5">
         {detail.length === 0 && aRecherche ? (
           <p className="text-sm text-neutral-400">Aucun collaborateur ne correspond à « {recherche.trim()} ».</p>
         ) : null}
-        {detail.map(({ r, directeurs, chefs, horsChef }) => (
+        {detail.map(({ r, directeurs, chefs, horsChef }) => {
+          // Tous les promoteurs de la région (ceux de ses chefs de secteur puis les autres), les plus gros CA d'abord.
+          const promoteurs = [...chefs.flatMap((c) => c.promoteurs), ...horsChef].sort(
+            (a, b) => b.ca - a.ca || a.displayName.localeCompare(b.displayName, 'fr'),
+          );
+          const visites = aRecherche ? promoteurs.reduce((n, p) => n + p.visites, 0) : r.stats.visites;
+          return (
           <motion.div
             key={r.id}
             className="mt-4 first:mt-0"
@@ -270,139 +278,178 @@ export function CarteEquipes({
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.35, delay: 0.15, ease: [0.4, 0, 0.2, 1] }}
           >
-            <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <span className="h-3 w-3 rounded-full" style={{ backgroundColor: r.couleur }} aria-hidden />
-              {r.nom}
-              <span className="font-normal text-neutral-500">
-                — {r.nbDirecteurs > 0 ? `${pluriel(r.nbDirecteurs, 'directeur')}, ` : ''}
-                {pluriel(r.nbChefsSecteur, 'chef')} de secteur, {pluriel(r.nbPromoteurs, 'promoteur')}
-              </span>
-            </h3>
+            {regionId !== null && !sansCarte ? (
+              <nav aria-label="Fil d’Ariane" className="text-sm text-neutral-600 dark:text-neutral-300">
+                <ol className="flex flex-wrap items-center gap-1.5">
+                  <li>
+                    <Link href="/" className={`rounded-md hover:underline ${focus}`}>
+                      Accueil
+                    </Link>
+                  </li>
+                  <li aria-hidden>/</li>
+                  <li>
+                    <button
+                      ref={retourRef}
+                      type="button"
+                      onClick={() => setRegionId(null)}
+                      className={`rounded-md hover:underline ${focus}`}
+                    >
+                      Régions
+                    </button>
+                  </li>
+                  <li aria-hidden>/</li>
+                  <li aria-current="page">{r.nom}</li>
+                </ol>
+              </nav>
+            ) : null}
 
-            {/* Bilan du mois de la région (masqué pendant une recherche : la liste est alors celle des résultats) */}
-            {aRecherche ? null : <BilanRegion stats={r.stats} annee={data.periode.annee} mois={data.periode.mois} />}
+            <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <h3 className="flex items-center gap-2 text-2xl font-bold">
+                  <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: r.couleur }} aria-hidden />
+                  {r.nom}
+                </h3>
+                <p className="mt-0.5 text-sm text-neutral-500">
+                  {r.nbDirecteurs > 0 ? `${pluriel(r.nbDirecteurs, 'directeur')} · ` : ''}
+                  {pluriel(r.nbChefsSecteur, 'chef')} de secteur · {pluriel(r.nbPromoteurs, 'promoteur')}
+                </p>
+              </div>
+              <p className="text-sm font-medium text-neutral-600 dark:text-neutral-300">
+                {libellePeriode(data.periode.annee, data.periode.mois)}
+              </p>
+            </div>
+
+            {/* Tuiles du mois de la région (masquées pendant une recherche : la liste est alors celle des résultats) */}
+            {aRecherche ? null : (
+              <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Tuile icone={<Wallet size={14} aria-hidden />} libelle="Chiffre d’affaires" valeur={euros(r.stats.ca)} />
+                <Tuile icone={<ShoppingCart size={14} aria-hidden />} libelle="Commandes" valeur={String(r.stats.commandes)} />
+                <Tuile icone={<CalendarCheck size={14} aria-hidden />} libelle="Visites" valeur={String(r.stats.visites)} />
+                <Tuile
+                  icone={<Target size={14} aria-hidden />}
+                  libelle="Objectif"
+                  valeur={r.stats.objectif == null ? 'Non défini' : euros(r.stats.objectif)}
+                  detail={r.stats.tauxPct == null ? null : `${r.stats.tauxPct} % atteint`}
+                />
+              </dl>
+            )}
 
             {directeurs.length > 0 ? (
               <>
-                <h4 className="mt-4 text-xs font-medium uppercase tracking-wide text-neutral-400">Direction</h4>
+                <h4 className="mt-5 text-xs font-medium uppercase tracking-wide text-neutral-400">Direction</h4>
                 <ul className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
                   {directeurs.map((d) => (
-                    <li key={d.id} className="rounded-xl border border-neutral-100 p-3 dark:border-navy-700">
-                      <div className="flex items-center gap-3">
-                        <Photo id={d.id} nom={d.displayName} taille={44} />
-                        <div className="min-w-0">
-                          <p className="text-sm font-semibold">{d.displayName}</p>
-                          <p className="text-xs text-neutral-500">{libelleRole(d.poste, 'Directeur régional')}</p>
-                        </div>
+                    <li key={d.id} className="flex items-center gap-3 rounded-xl border border-neutral-100 p-3 dark:border-navy-700">
+                      <Photo id={d.id} nom={d.displayName} taille={40} />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{d.displayName}</p>
+                        <p className="truncate text-xs text-neutral-500">{libelleRole(d.poste, 'Directeur régional')}</p>
                       </div>
-                      <LigneActivite a={d} />
                     </li>
                   ))}
                 </ul>
               </>
             ) : null}
 
-            <h4 className="mt-4 text-xs font-medium uppercase tracking-wide text-neutral-400">Chefs de secteur et promoteurs</h4>
-            {chefs.length === 0 ? (
-              <p className="mt-2 text-sm text-neutral-400">
-                {horsChef.length > 0 ? 'Aucun chef de secteur dans cette région.' : 'Aucun chef de secteur ni promoteur dans cette région.'}
-              </p>
+            {chefs.length === 0 && promoteurs.length === 0 ? (
+              <p className="mt-5 text-sm text-neutral-400">Aucun chef de secteur ni promoteur dans cette région.</p>
             ) : (
-              <ul className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {chefs.map((c) => (
-                  <li key={c.id} className="rounded-xl border border-neutral-100 p-3 dark:border-navy-700">
-                    <div className="flex items-center gap-3">
-                      <Photo id={c.id} nom={c.displayName} taille={44} />
-                      <div className="min-w-0">
-                        {ficheChefSecteur ? (
-                          <Link
-                            href={`/mon-equipe/${encodeURIComponent(c.id)}`}
-                            className={`block rounded-md text-sm font-semibold text-brand hover:underline dark:text-accent ${focus}`}
-                          >
-                            {c.displayName}
-                          </Link>
-                        ) : (
-                          <p className="text-sm font-semibold">{c.displayName}</p>
-                        )}
-                        <p className="text-xs text-neutral-500">
-                          {libelleRole(c.poste, 'Chef de secteur')} · {c.secteur ? `${c.secteur.nom} · ` : ''}
-                          {pluriel(c.nbClients, 'client')}
-                        </p>
-                      </div>
-                    </div>
-                    <LigneActivite a={c} />
-                    {c.promoteurs.length === 0 ? (
-                      <p className="mt-2 text-xs text-neutral-400">Aucun promoteur.</p>
-                    ) : (
-                      <ul className="mt-3 flex flex-col gap-3 border-t border-neutral-100 pt-3 dark:border-navy-700">
-                        {c.promoteurs.map((p) => (
-                          <li key={p.id} className="text-xs">
-                            <div className="flex items-center gap-2.5">
-                              <Photo id={p.id} nom={p.displayName} taille={32} />
-                              <div className="min-w-0 flex-1">
-                                <div className="flex items-baseline justify-between gap-2">
-                                  {fichePromoteur ? (
-                                    <Link
-                                      href={`/mon-equipe/promoteur/${encodeURIComponent(p.id)}`}
-                                      className={`min-w-0 truncate rounded-md text-sm font-medium hover:underline ${focus}`}
-                                    >
-                                      {p.displayName}
-                                    </Link>
-                                  ) : (
-                                    <span className="min-w-0 truncate text-sm font-medium">{p.displayName}</span>
-                                  )}
-                                  <span className="shrink-0 text-neutral-500">{pluriel(p.nbClients, 'client')}</span>
-                                </div>
-                                <p className="text-neutral-500">{libelleRole(p.poste, 'Promoteur')}</p>
-                              </div>
-                            </div>
-                            <LigneActivite a={p} />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {horsChef.length > 0 ? (
-              <>
-                <h4 className="mt-4 text-xs font-medium uppercase tracking-wide text-neutral-400">
-                  Autres promoteurs de la région
-                </h4>
-                <ul className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                  {horsChef.map((p) => (
-                    <li key={p.id} className="rounded-xl border border-neutral-100 p-3 text-xs dark:border-navy-700">
-                      <div className="flex items-center gap-2.5">
-                        <Photo id={p.id} nom={p.displayName} taille={32} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline justify-between gap-2">
-                            {fichePromoteur ? (
+              <div className="mt-5 grid items-start gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+                {/* Chefs de secteur : une carte chacun (CA, commandes, promoteurs rattachés) */}
+                <section aria-labelledby={`chefs-${r.id}`} className="rounded-2xl border border-neutral-100 p-3 dark:border-navy-700">
+                  <h4 id={`chefs-${r.id}`} className="text-sm font-semibold">
+                    Chefs de secteur
+                  </h4>
+                  {chefs.length === 0 ? (
+                    <p className="mt-3 text-sm text-neutral-400">Aucun chef de secteur dans cette région.</p>
+                  ) : (
+                    <ul className="mt-3 flex flex-col gap-3">
+                      {chefs.map((c) => (
+                        <li key={c.id} className="rounded-xl border border-neutral-100 p-3 dark:border-navy-700">
+                          <div className="flex items-center gap-2.5">
+                            <Photo id={c.id} nom={c.displayName} taille={32} />
+                            {ficheChefSecteur ? (
                               <Link
-                                href={`/mon-equipe/promoteur/${encodeURIComponent(p.id)}`}
-                                className={`min-w-0 truncate rounded-md text-sm font-medium hover:underline ${focus}`}
+                                href={`/mon-equipe/${encodeURIComponent(c.id)}`}
+                                className={`min-w-0 truncate rounded-md text-sm font-semibold hover:underline ${focus}`}
                               >
-                                {p.displayName}
+                                {c.displayName}
                               </Link>
                             ) : (
-                              <span className="min-w-0 truncate text-sm font-medium">{p.displayName}</span>
+                              <span className="min-w-0 truncate text-sm font-semibold">{c.displayName}</span>
                             )}
-                            <span className="shrink-0 text-neutral-500">{pluriel(p.nbClients, 'client')}</span>
                           </div>
-                          <p className="text-neutral-500">
-                            {libelleRole(p.poste, 'Promoteur')} · {p.chef ? `chef de secteur : ${p.chef}` : 'sans chef de secteur'}
+                          <p className="mt-3 text-lg font-bold tabular-nums">{euros(c.ca)}</p>
+                          <p className="mt-1 text-sm text-neutral-500">{pluriel(c.commandes, 'commande')}</p>
+                          <p className="mt-3 border-t border-neutral-100 pt-3 text-sm text-neutral-500 dark:border-navy-700">
+                            {pluriel(c.promoteurs.length, 'promoteur')} rattaché{c.promoteurs.length > 1 ? 's' : ''}
                           </p>
-                        </div>
-                      </div>
-                      <LigneActivite a={p} />
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                {/* Promoteurs : tableau collaborateur / commandes / CA, les plus gros CA d'abord */}
+                <section aria-labelledby={`promos-${r.id}`} className="rounded-2xl border border-neutral-100 p-3 dark:border-navy-700">
+                  <h4 id={`promos-${r.id}`} className="text-sm font-semibold">
+                    Promoteurs ({promoteurs.length})
+                  </h4>
+                  {promoteurs.length === 0 ? (
+                    <p className="mt-3 text-sm text-neutral-400">Aucun promoteur dans cette région.</p>
+                  ) : (
+                    <table className="mt-3 w-full text-sm">
+                      <thead>
+                        <tr className="text-left text-xs text-neutral-500">
+                          <th scope="col" className="pb-2 font-normal">
+                            Collaborateur
+                          </th>
+                          <th scope="col" className="pb-2 text-right font-normal">
+                            Cmd.
+                          </th>
+                          <th scope="col" className="pb-2 text-right font-normal">
+                            CA
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {promoteurs.map((p) => (
+                          <tr key={p.id} className="border-t border-neutral-100 dark:border-navy-700">
+                            <td className="py-2.5 pr-2">
+                              <div className="flex items-center gap-2.5">
+                                <Photo id={p.id} nom={p.displayName} taille={28} />
+                                {fichePromoteur ? (
+                                  <Link
+                                    href={`/mon-equipe/promoteur/${encodeURIComponent(p.id)}`}
+                                    className={`min-w-0 truncate rounded-md font-medium hover:underline ${focus}`}
+                                  >
+                                    {p.displayName}
+                                  </Link>
+                                ) : (
+                                  <span className="min-w-0 truncate font-medium">{p.displayName}</span>
+                                )}
+                              </div>
+                            </td>
+                            <td className={`py-2.5 text-right tabular-nums ${p.commandes > 0 ? 'text-brand dark:text-accent' : 'text-neutral-400'}`}>
+                              {p.commandes}
+                            </td>
+                            <td className={`py-2.5 text-right tabular-nums ${p.ca > 0 ? 'font-medium' : 'text-neutral-400'}`}>
+                              {euros(p.ca)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                  <p className="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-500 dark:border-navy-700">
+                    {pluriel(promoteurs.length, 'collaborateur')} · {pluriel(visites, 'visite')} ce mois-ci
+                  </p>
+                </section>
+              </div>
+            )}
           </motion.div>
-        ))}
+          );
+        })}
       </div>
     </section>
     </MotionConfig>

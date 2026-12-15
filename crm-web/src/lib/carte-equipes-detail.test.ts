@@ -61,19 +61,24 @@ const rendre = (regionInitiale: string | null, droits = { chef: true, promo: tru
 describe('détail d’une région sélectionnée', () => {
   it('sans région sélectionnée : aucun détail', () => {
     const html = rendre(null);
-    expect(html).not.toContain('Activité · ');
+    expect(html).not.toContain('Chiffre d’affaires');
     expect(html).not.toContain('Cindy RENARD');
   });
 
-  it('bilan du mois : visites, commandes, CA et comparaison à l’objectif', () => {
+  it('tuiles du mois : CA, commandes, visites et objectif, avec le mois et le fil d’Ariane', () => {
     const html = rendre('r1');
-    expect(html).toContain('Activité · Novembre 2026');
-    expect(html).toContain('>41<');
+    expect(html).toContain('Novembre 2026');
+    expect(html).toContain('Chiffre d’affaires');
+    expect(html).toContain('>31 200 €<');
     expect(html).toContain('>17<');
-    expect(html).toContain('31 200 €');
-    expect(html).toContain('sur 36 000 €');
-    expect(html).toContain('87 %');
-    expect(html).toContain('CA comparé à l&#x27;objectif');
+    expect(html).toContain('>41<');
+    expect(html).toContain('>36 000 €<');
+    expect(html).toContain('87 % atteint');
+    expect(html).toContain('aria-label="Fil d’Ariane"');
+    expect(html).toContain('>Régions<');
+    expect(html).toContain('aria-current="page">Nord-Est<');
+    // Sans objectif : « Non défini ».
+    expect(rendre('r2')).toContain('Non défini');
   });
 
   it('liste la direction, les chefs de secteur et les promoteurs avec leur rôle', () => {
@@ -81,31 +86,29 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).toContain('>Direction<');
     expect(html).toContain('Cindy RENARD');
     expect(html).toContain('Directrice Régionale des ventes');
+    expect(html).toContain('Chefs de secteur');
     expect(html).toContain('Nadia HAMEL');
-    expect(html).toContain('Cheffe de secteur');
+    expect(html).toContain('Promoteurs (3)');
     expect(html).toContain('Julien MARTIN');
-    expect(html).toContain('Promoteur des ventes');
     expect(html).toContain('Léa PETIT');
-    expect(html).toContain('Promotrice des ventes');
   });
 
-  it('chaque personne montre ses visites, commandes et son CA sur objectif', () => {
+  it('promoteurs en tableau (commandes, CA), les plus gros CA d’abord ; chef de secteur avec son CA et ses promoteurs rattachés', () => {
     const html = rendre('r1');
-    expect(html).toContain('14 visites');
-    expect(html).toContain('8 commandes');
-    expect(html).toContain('12 400 €');
-    expect(html).toContain('sur 12 000 €');
-    expect(html).toContain('103 %');
-    expect(html).toContain('73 %');
-    // Une personne sans objectif le dit, sans pourcentage.
-    expect(html).toContain('objectif non défini');
+    const tableau = html.slice(html.indexOf('Promoteurs (3)'));
+    expect(tableau).toContain('>12 400 €<');
+    expect(tableau).toContain('>9 100 €<');
+    expect(tableau.indexOf('Julien MARTIN')).toBeLessThan(tableau.indexOf('Léa PETIT'));
+    expect(tableau.indexOf('Léa PETIT')).toBeLessThan(tableau.indexOf('Inès GARCIA'));
+    expect(tableau).toContain('3 collaborateurs · 41 visites ce mois-ci');
+    const chefs = html.slice(html.indexOf('Chefs de secteur'), html.indexOf('Promoteurs (3)'));
+    expect(chefs).toContain('>0 €<');
+    expect(chefs).toContain('0 commande');
+    expect(chefs).toContain('2 promoteurs rattachés');
   });
 
-  it('les promoteurs sans chef de la région sont listés à part, avec le nom de leur chef', () => {
-    const html = rendre('r1');
-    expect(html).toContain('Autres promoteurs de la région');
-    expect(html).toContain('Inès GARCIA');
-    expect(html).toContain('chef de secteur : Karim BENALI');
+  it('les promoteurs sans chef de la région figurent aussi dans le tableau', () => {
+    expect(rendre('r1')).toContain('Inès GARCIA');
   });
 
   it('liens vers les fiches uniquement si le rôle y a droit (jamais pour la direction régionale)', () => {
@@ -130,14 +133,14 @@ describe('détail d’une région sélectionnée', () => {
     const html = rendre(null);
     expect(html).toContain('Carte des secteurs commerciaux');
     expect(html).toContain('Secteurs commerciaux');
-    expect(html).not.toContain('Retour à la carte');
+    expect(html).not.toContain('Fil d’Ariane');
   });
 
   it('avec une région : la carte et la liste des secteurs sont repliées, un bouton ramène à la carte', () => {
     const html = rendre('r1');
     expect(html).not.toContain('Carte des secteurs commerciaux');
     expect(html).not.toContain('Secteurs commerciaux');
-    expect(html).toContain('Retour à la carte');
+    expect(html).toContain('aria-label="Fil d’Ariane"');
     // Plus de pastilles de filtre : la carte et la liste des secteurs suffisent.
     expect(html).not.toContain('Filtrer par région');
   });
@@ -202,9 +205,9 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).not.toContain('Carte des secteurs commerciaux');
     expect(html).not.toContain('aria-label="Secteurs commerciaux"');
     expect(html).not.toContain('Filtrer par région');
-    expect(html).not.toContain('Retour à la carte');
+    expect(html).not.toContain('Fil d’Ariane');
     // Les équipes sont là : bilan du mois, direction, chefs de secteur et promoteurs de Nord-Est, et les autres régions reçues.
-    expect(html).toContain('Activité · Novembre 2026');
+    expect(html).toContain('Chiffre d’affaires');
     expect(html).toContain('Cindy RENARD');
     expect(html).toContain('Nadia HAMEL');
     expect(html).toContain('Julien MARTIN');
