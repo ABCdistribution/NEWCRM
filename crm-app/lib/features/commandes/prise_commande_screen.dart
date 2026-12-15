@@ -88,47 +88,65 @@ class _PriseCommandeScreenState extends ConsumerState<PriseCommandeScreen> {
   }
 }
 
-/// Étape 1 sur 2 : choix du client parmi les clients actifs du profil.
-class _ChoixClient extends ConsumerWidget {
+/// Étape 1 sur 2 : choix du client parmi les clients actifs du profil, avec recherche par nom, code ou adresse.
+class _ChoixClient extends ConsumerStatefulWidget {
   const _ChoixClient({required this.cmd});
 
   final CommandeEnCours cmd;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final magasins = ref.watch(magasinsProvider).where((m) => m.actif);
+  ConsumerState<_ChoixClient> createState() => _ChoixClientState();
+}
+
+class _ChoixClientState extends ConsumerState<_ChoixClient> {
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final magasins = ref
+        .watch(magasinsProvider)
+        .where((m) => m.actif && magasinCorrespond(m, _q))
+        .toList();
     return PageUnivers(
       entete: const TopbarEcran(
         titre: 'Nouvelle commande',
         sous: 'Étape 1 sur 2 · choisissez le client',
       ),
       enfants: [
-        ListePaginee<Magasin>(
-          elements: magasins.toList(),
-          constructeur: (m) => AppCarte(
-            onTap: () =>
-                ref.read(commandeEnCoursProvider.notifier).choisirMagasin(m.id),
-            child: AppLigne(
-              alignement: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      NomMagasin(m.nom, classe: m.classe),
-                      const SizedBox(height: 3),
-                      Text(m.adresse, style: AppText.sousCarte),
-                    ],
+        BarreRecherche(
+          hint: 'Nom, code ou adresse…',
+          onChanged: (q) => setState(() => _q = q),
+        ),
+        if (magasins.isEmpty)
+          const Vide('Aucun client ne correspond à cette recherche.')
+        else
+          ListePaginee<Magasin>(
+            elements: magasins,
+            constructeur: (m) => AppCarte(
+              onTap: () => ref
+                  .read(commandeEnCoursProvider.notifier)
+                  .choisirMagasin(m.id),
+              child: AppLigne(
+                alignement: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        NomMagasin(m.nom, classe: m.classe),
+                        const SizedBox(height: 3),
+                        Text(m.adresse, style: AppText.sousCarte),
+                      ],
+                    ),
                   ),
-                ),
-                Text(
-                  '›',
-                  style: AppText.corps.copyWith(color: AppColors.muted),
-                ),
-              ],
+                  Text(
+                    '›',
+                    style: AppText.corps.copyWith(color: AppColors.muted),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

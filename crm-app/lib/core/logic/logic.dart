@@ -13,5 +13,6 @@ export 'id_apk.dart';
 export 'objectifs.dart';
 export 'pem.dart';
 export 'planning.dart';
+export 'recherche_magasin.dart';
 export 'tri.dart';
 export 'visibilite.dart';

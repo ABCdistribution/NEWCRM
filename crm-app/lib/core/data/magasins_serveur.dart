@@ -30,6 +30,7 @@ Magasin magasinDepuisClient(ClientLocal c) {
     contact: c.contact,
     actif: c.actif,
     reel: true,
+    code: c.codeAs400,
   );
 }
 

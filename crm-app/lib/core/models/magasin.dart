@@ -20,9 +20,13 @@ class Magasin {
     this.secteurId,
     this.promoId,
     this.reel = false,
+    this.code = '',
   });
 
   final String id;
+
+  /// Code du client dans l'ERP (AS400) ; vide pour un client de la démonstration.
+  final String code;
 
   /// « Enseigne – Ville » (le tiret est un demi-cadratin avec espaces).
   final String nom;
