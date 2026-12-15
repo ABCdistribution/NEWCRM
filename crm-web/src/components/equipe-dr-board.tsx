@@ -46,6 +46,7 @@ export function EquipeDrBoard({ chefs, promos }: { chefs: CsCarte[]; promos: Pro
       <BannierePage
         titre="Mon équipe"
         icone={UsersRound}
+        image="equipe"
         sousTitre={
           <>
             {csFiltres.length} chef{csFiltres.length > 1 ? 's' : ''} de secteur · {promosFiltres.length} promoteur{promosFiltres.length > 1 ? 's' : ''}

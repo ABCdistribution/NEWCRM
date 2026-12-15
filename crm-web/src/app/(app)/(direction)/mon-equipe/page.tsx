@@ -14,7 +14,7 @@ const ROLES_AUTORISES: readonly Role[] = ['CHEF_SECTEUR', 'DIRECTEUR_REGIONAL', 
 function Indisponible() {
   return (
     <div className="flex flex-col gap-4">
-      <BannierePage titre="Mon équipe" icone={UsersRound} />
+      <BannierePage titre="Mon équipe" icone={UsersRound} image="equipe" />
       <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
         Équipe indisponible — l&apos;API est-elle démarrée ?
       </p>
@@ -41,6 +41,7 @@ export default async function MonEquipePage() {
         <BannierePage
           titre="Mon équipe"
           icone={UsersRound}
+          image="equipe"
           sousTitre={
             <>
               {promos.length} promoteur{promos.length > 1 ? 's' : ''}
@@ -59,7 +60,7 @@ export default async function MonEquipePage() {
   if (chefs.length === 0 && promoteurs.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <BannierePage titre="Mon équipe" icone={UsersRound} />
+        <BannierePage titre="Mon équipe" icone={UsersRound} image="equipe" />
         <div className={`${CARTE} p-10 text-center`}>
           <Users size={32} className="mx-auto text-accent" aria-hidden />
           <p className="mt-3 font-medium">Aucun chef de secteur ni promoteur dans votre périmètre.</p>

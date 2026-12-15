@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-export type ImageBanniere = 'cosmetiques' | 'planning' | 'prospection' | 'rapport';
+export type ImageBanniere = 'cosmetiques' | 'equipe' | 'planning' | 'prospection' | 'rapport';
 
 /**
  * Titre d'une page, fondu avec le haut du site : le dégradé est porté par la colonne de contenu (classe
