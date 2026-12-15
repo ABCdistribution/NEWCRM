@@ -338,7 +338,7 @@ export class RapportsService implements OnModuleInit, OnModuleDestroy {
     return this.etat(userId, lundi, now);
   }
 
-  // --- Clôture automatique : chaque lundi à 4 h (Paris), sur les semaines terminées non clôturées -------------------
+  // --- Clôture automatique : chaque lundi à 12 h (Paris), sur les semaines terminées non clôturées -------------------
 
   onModuleInit() {
     // Sans date de départ explicite, rien n'est clôturé : on ne verrouille jamais des semaines antérieures à la mise en service.

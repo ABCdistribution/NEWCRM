@@ -60,19 +60,22 @@ export function phaseDe(lundi: Date, now: Date = new Date()): PhaseSemaine {
   return jourParis(now) <= isoJour(lundi) ? 'PREVISION' : 'RAPPORT';
 }
 
-/** La semaine est terminée et la clôture automatique du lundi suivant, 4 h (Paris), est passée. */
+/** Heure (Paris) du lundi à partir de laquelle la semaine précédente est clôturée automatiquement. */
+export const HEURE_CLOTURE_AUTO = 12;
+
+/** La semaine est terminée et la clôture automatique du lundi suivant, 12 h (Paris), est passée. */
 export function clotureAutoDue(lundi: Date, now: Date = new Date()): boolean {
   const suivant = isoJour(ajouterJours(lundi, 7));
   const jour = jourParis(now);
-  return jour > suivant || (jour === suivant && heureParis(now) >= 4);
+  return jour > suivant || (jour === suivant && heureParis(now) >= HEURE_CLOTURE_AUTO);
 }
 
-/** Lundi de la dernière semaine dont la clôture automatique est due (la semaine précédant le lundi courant 4 h). */
+/** Lundi de la dernière semaine dont la clôture automatique est due (la semaine précédant le lundi courant 12 h). */
 export function derniereSemaineACloturer(now: Date = new Date()): Date {
   const aujourdhui = lundiDe(jourParis(now));
-  // Avant 4 h le lundi, la semaine qui vient de se terminer n'est pas encore due : on remonte d'une semaine de plus.
+  // Avant 12 h le lundi, la semaine qui vient de se terminer n'est pas encore due : on remonte d'une semaine de plus.
   const jourCourantEstLundi = jourParis(now) === isoJour(aujourdhui);
-  const dernier = ajouterJours(aujourdhui, jourCourantEstLundi && heureParis(now) < 4 ? -14 : -7);
+  const dernier = ajouterJours(aujourdhui, jourCourantEstLundi && heureParis(now) < HEURE_CLOTURE_AUTO ? -14 : -7);
   return dernier;
 }
 

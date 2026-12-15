@@ -24,7 +24,7 @@ void main() {
         expect(find.text('Semaine 45 · en cours'), findsOneWidget);
         expect(
           find.text(
-            '${role == Role.cs ? 4 : 8} lignes prévues · validation automatique lundi à 4 h',
+            '${role == Role.cs ? 4 : 8} lignes prévues · validation automatique lundi à 12 h',
           ),
           findsOneWidget,
         );
@@ -132,7 +132,7 @@ void main() {
       c.read(planningProvider.notifier).choisirPhase(PhasePlanning.rapport);
       await tester.pumpAndSettle();
       expect(
-        find.text('5 lignes saisies · validation automatique lundi à 4 h'),
+        find.text('5 lignes saisies · validation automatique lundi à 12 h'),
         findsOneWidget,
       );
       expect(find.text('Auto'), findsOneWidget);

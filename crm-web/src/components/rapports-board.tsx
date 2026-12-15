@@ -49,7 +49,7 @@ function Statut({ statut }: { statut: StatutRapport }) {
 /**
  * Consultation des rapports d'activité hebdomadaires des chefs de secteur et directeurs régionaux (lecture seule).
  * Pour chaque auteur : tournée prévue (photographie figée dès le mardi), tournée réalisée, et rapport validé
- * (« Validé auto » quand la clôture automatique du lundi à 4 h l'a clôturé).
+ * (« Validé auto » quand la clôture automatique du lundi à 12 h l'a clôturé).
  */
 export function RapportsBoard({ data, semaine, nonDisponible }: { data: RapportsListe | null; semaine: string; nonDisponible?: boolean }) {
   const [detail, setDetail] = useState<RapportDetail | null>(null);

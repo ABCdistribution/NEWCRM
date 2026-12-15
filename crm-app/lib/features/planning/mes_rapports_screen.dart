@@ -30,7 +30,7 @@ class MesRapportsScreen extends ConsumerWidget {
           : 'Prévision à saisir';
     } else {
       detail =
-          '${prevision?.length ?? etapes.length} lignes ${prevision != null ? 'prévues' : 'saisies'} · validation automatique lundi à 4 h';
+          '${prevision?.length ?? etapes.length} lignes ${prevision != null ? 'prévues' : 'saisies'} · validation automatique lundi à 12 h';
     }
 
     return PageUnivers(
