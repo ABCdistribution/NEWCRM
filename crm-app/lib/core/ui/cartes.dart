@@ -96,16 +96,40 @@ class PastilleClasse extends StatelessWidget {
 
 /// Nom d'un client suivi de sa pastille de classe (aucune pastille si la classe est inconnue).
 class NomMagasin extends StatelessWidget {
-  const NomMagasin(this.nom, {super.key, this.classe, this.style});
+  const NomMagasin(
+    this.nom, {
+    super.key,
+    this.classe,
+    this.style,
+    this.uneLigne = false,
+  });
 
   final String nom;
   final String? classe;
   final TextStyle? style;
 
+  /// Nom et classe sur une seule ligne : le nom est tronqué (…) plutôt que de renvoyer la classe à la ligne.
+  final bool uneLigne;
+
   @override
   Widget build(BuildContext context) {
-    final texte = Text(nom, style: style ?? AppText.titreCarte);
+    final texte = Text(
+      nom,
+      style: style ?? AppText.titreCarte,
+      maxLines: uneLigne ? 1 : null,
+      overflow: uneLigne ? TextOverflow.ellipsis : null,
+    );
     if (classeValide(classe).isEmpty) return texte;
+    if (uneLigne) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: texte),
+          const SizedBox(width: 8),
+          PastilleClasse(classe),
+        ],
+      );
+    }
     return Wrap(
       spacing: 8,
       runSpacing: 4,

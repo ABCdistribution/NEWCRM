@@ -50,6 +50,7 @@ class CarteLivraison extends ConsumerWidget {
                     NomMagasin(
                       magasin?.nom ?? c.magasinId,
                       classe: magasin?.classe,
+                      uneLigne: true,
                     ),
                     const SizedBox(height: 3),
                     Text.rich(

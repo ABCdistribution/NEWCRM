@@ -253,6 +253,7 @@ class _CarteAttenteCrm extends ConsumerWidget {
                     NomMagasin(
                       magasin?.nom ?? a.clientNom,
                       classe: magasin?.classe ?? a.clientClasse,
+                      uneLigne: true,
                     ),
                     const SizedBox(height: 3),
                     Text(
@@ -340,6 +341,7 @@ class _CarteAttente extends ConsumerWidget {
                     NomMagasin(
                       magasin?.nom ?? a.magasinId,
                       classe: magasin?.classe,
+                      uneLigne: true,
                     ),
                     const SizedBox(height: 3),
                     Text(
