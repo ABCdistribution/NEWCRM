@@ -83,7 +83,6 @@ class CarteLivraison extends ConsumerWidget {
                   ],
                 ),
               ),
-              PastilleLivraison(c),
             ],
           ),
           BarreLivraison(
@@ -97,9 +96,17 @@ class CarteLivraison extends ConsumerWidget {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              '🚚 ${c.transporteur != null ? '${c.transporteur} · ' : ''}$ligne',
-              style: AppText.t(12.5, c: AppColors.muted),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '🚚 ${c.transporteur != null ? '${c.transporteur} · ' : ''}$ligne',
+                    style: AppText.t(12.5, c: AppColors.muted),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                PastilleLivraison(c),
+              ],
             ),
           ),
           if (c.pasAvant != null)
