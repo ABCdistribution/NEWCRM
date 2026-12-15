@@ -265,7 +265,7 @@ void main() {
       expect(tuile.valeur, '${avant + 1}');
 
       // Lot visites : la liste la montre « À envoyer » (puis « Envoyée » après l'envoi simulé).
-      await tester.tap(nav('Visites'));
+      AppRoutes.allerOnglet(ctx(tester), OngletApp.visites);
       await tester.pumpAndSettle();
       expect(
         find.byWidgetPredicate(

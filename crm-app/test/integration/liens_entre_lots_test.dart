@@ -155,7 +155,7 @@ void main() {
         await fermerKilometrage(tester);
         AppRoutes.retourRacine(ctx(tester));
         await tester.pumpAndSettle();
-        await tester.tap(nav('Visites'));
+        AppRoutes.allerOnglet(ctx(tester), OngletApp.visites);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Carrefour Market – Versailles').first);
         await tester.pumpAndSettle();
@@ -346,7 +346,7 @@ void main() {
     });
   });
 
-  group('C5 · compte rendu → « Cliquez ici » → fiche client', () {
+  group('C5 · compte rendu → nom du client → fiche client', () {
     for (final (role, onglet) in [
       (Role.promoteur, 'Aperçu'),
       (Role.cs, 'Suivi'),
@@ -357,9 +357,9 @@ void main() {
       ) async {
         await lancerApp(tester, role);
         await ouvrir(tester, () => AppRoutes.compteRendu(ctx(tester), 'd0'));
-        await tester.ensureVisible(find.text('Cliquez ici'));
+        await tester.ensureVisible(find.text('CARREFOUR IVRY-SUR-SEINE'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Cliquez ici'));
+        await tester.tap(find.text('CARREFOUR IVRY-SUR-SEINE'));
         await tester.pumpAndSettle();
         expect(find.byType(FicheMagasinScreen), findsOneWidget);
         // L'onglet sélectionné est celui du rôle : « Aperçu » pour le promoteur, « Suivi » pour l'encadrement.

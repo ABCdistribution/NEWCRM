@@ -95,6 +95,8 @@ Visite? visiteDepuisJson(Map<String, dynamic> j, {String? parNom}) {
     propositionPemId: pem ? _texte(j['propositionPemId']) : null,
     articlesPem: articlesPem,
     libellesArticlesPem: libellesPem,
+    nomClient: client is Map ? (_texte(client['enseigne']) ?? '') : '',
+    classeClient: client is Map ? (_texte(client['niveauClass']) ?? '') : '',
   );
 }
 

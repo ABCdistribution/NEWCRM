@@ -242,7 +242,7 @@ void main() {
       expect(find.text('Obligatoire'), findsOneWidget);
 
       // Liste des visites : pastille « PEM ».
-      await tester.tap(ongletNav('Visites'));
+      AppRoutes.allerOnglet(contexteCoquille(tester), OngletApp.visites);
       await tester.pumpAndSettle();
       expect(find.text('PEM'), findsOneWidget);
 

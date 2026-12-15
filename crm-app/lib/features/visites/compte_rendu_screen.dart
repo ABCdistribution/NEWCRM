@@ -54,6 +54,10 @@ class CompteRenduScreen extends ConsumerWidget {
         ? const <ArticlePem>[]
         : ref.watch(articlesPemProvider).value ?? const [];
     final cpVille = m?.adresse.split(', ').last.toUpperCase() ?? '';
+    final classe = classeValide(m?.classe ?? v.classeClient);
+    final enseigne = (m?.nom ?? v.nomClient)
+        .replaceFirst(' – ', ' ')
+        .toUpperCase();
     return PageUnivers(
       entete: TopbarEcran(
         titre: v.num > 0 ? 'Visite #${v.num}' : 'Visite',
@@ -78,31 +82,27 @@ class CompteRenduScreen extends ConsumerWidget {
         SectionTitre('Le client', couleur: bleu),
         LigneCle(
           'Enseigne',
-          m == null ? '' : m.nom.replaceFirst(' – ', ' ').toUpperCase(),
-        ),
-        LigneCle(
-          'Fiche client',
           '',
           valeurWidget: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: m == null
                 ? null
                 : () => AppRoutes.ficheMagasin(context, m.id),
-            child: Text(
-              'Cliquez ici',
-              textAlign: TextAlign.right,
-              style: AppText.t(
-                14,
-                w: FontWeight.w700,
-                c: bleu,
-                deco: TextDecoration.underline,
-              ),
+            child: NomMagasin(
+              enseigne,
+              classe: classe,
+              style: m == null
+                  ? AppText.t(14, w: FontWeight.w700)
+                  : AppText.t(
+                      14,
+                      w: FontWeight.w700,
+                      c: bleu,
+                      deco: TextDecoration.underline,
+                    ),
             ),
           ),
         ),
-        if (m != null && classeValide(m.classe).isNotEmpty)
-          LigneCle('Classe', classeValide(m.classe)),
-        LigneCle('Adresse', '$cpVille (FR)'),
+        if (m != null) LigneCle('Adresse', '$cpVille (FR)'),
         SectionTitre('La visite', couleur: bleu),
         LigneCle('Réception visite', v.recu ?? '—'),
         LigneCle('Réalisée par', v.par),

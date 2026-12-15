@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
+import '../../core/logic/classes.dart';
 import '../../core/nav/nav.dart';
 import '../../core/state/state.dart';
 import '../../core/theme/theme.dart';
@@ -47,8 +48,10 @@ class VisitesScreen extends ConsumerWidget {
           for (final v in liste)
             _CarteVisite(
               ligne: v,
-              nomClient: etat.magasinParId(v.magasinId)?.nom ?? '',
-              classe: etat.classeMagasin(v.magasinId),
+              nomClient: etat.magasinParId(v.magasinId)?.nom ?? v.nomClient,
+              classe: etat.classeMagasin(v.magasinId).isNotEmpty
+                  ? etat.classeMagasin(v.magasinId)
+                  : classeValide(v.classeClient),
             ),
       ],
     );

@@ -118,19 +118,17 @@ void main() {
   }
 
   testWidgets(
-    'la barre du promoteur : 5 onglets puis « + » avec Catalogue et News',
+    'la barre du promoteur : 4 onglets puis « + » avec Catalogue et News',
     (tester) async {
       await lancerEtChoisir(tester, Role.promoteur);
-      for (final l in [
-        'Accueil',
-        'Visites',
-        'Commandes',
-        'Clients',
-        'Planning',
-      ]) {
+      for (final l in ['Accueil', 'Commandes', 'Clients', 'Planning']) {
         expect(dansNav(l), findsOneWidget);
       }
       expect(dansNav('Prospects'), findsNothing);
+      expect(
+        dansNav('Visites'),
+        findsNothing,
+      ); // la liste des visites n'est plus un onglet du promoteur
       await tester.tap(boutonPlus);
       await tester.pumpAndSettle();
       expect(

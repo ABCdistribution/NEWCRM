@@ -150,6 +150,8 @@ class Visite {
     this.planningId,
     this.articlesPem = const {},
     this.libellesArticlesPem = const {},
+    this.nomClient = '',
+    this.classeClient = '',
   });
 
   final String id;
@@ -157,6 +159,13 @@ class Visite {
   /// Numéro de visite affiché (« Visite #218081 »).
   final int num;
   final String magasinId;
+
+  /// Nom du client tel que le CRM le donne avec la visite : sert quand le client n'est pas dans la liste synchronisée
+  /// sur le téléphone (client inactif, hors portefeuille).
+  final String nomClient;
+
+  /// Classe du client (« A » à « G ») donnée avec la visite, même usage que [nomClient].
+  final String classeClient;
 
   /// Auteur de la visite (nom court du promoteur).
   final String par;
@@ -286,6 +295,8 @@ class Visite {
       planningId: planningId ?? this.planningId,
       articlesPem: articlesPem ?? this.articlesPem,
       libellesArticlesPem: libellesArticlesPem ?? this.libellesArticlesPem,
+      nomClient: nomClient,
+      classeClient: classeClient,
     );
   }
 }

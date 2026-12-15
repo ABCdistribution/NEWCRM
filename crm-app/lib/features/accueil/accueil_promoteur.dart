@@ -115,8 +115,11 @@ class AccueilPromoteur extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   NomMagasin(
-                    etat.magasinParId(v.magasinId)?.nom ?? v.magasinId,
-                    classe: etat.classeMagasin(v.magasinId),
+                    etat.magasinParId(v.magasinId)?.nom ??
+                        (v.nomClient.isEmpty ? v.magasinId : v.nomClient),
+                    classe: etat.classeMagasin(v.magasinId).isNotEmpty
+                        ? etat.classeMagasin(v.magasinId)
+                        : classeValide(v.classeClient),
                   ),
                   const SizedBox(height: 3),
                   Text(

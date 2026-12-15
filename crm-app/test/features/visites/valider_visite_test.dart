@@ -14,7 +14,8 @@ Visite visite(WidgetTester tester, String id) =>
     storeApp(tester).visites.firstWhere((v) => v.id == id);
 
 /// Parcourt les étapes avec « Suivant » puis touche « ✓ Terminer la visite » (la visite doit être complète).
-Future<void> ouvrirValidation(WidgetTester tester) => terminerLeParcours(tester);
+Future<void> ouvrirValidation(WidgetTester tester) =>
+    terminerLeParcours(tester);
 
 void main() {
   group('Valider la visite (svalider l.1397-1400, v-valider-ok l.1562-1567)', () {
@@ -132,7 +133,7 @@ void main() {
         await ouvrirValidation(tester);
         await tester.tap(find.text('Valider'));
         await tester.pumpAndSettle();
-        await tester.tap(ongletNav('Visites'));
+        AppRoutes.allerOnglet(contexteCoquille(tester), OngletApp.visites);
         await tester.pumpAndSettle();
         expect(find.text('Mes visites · 5 résultats'), findsOneWidget);
         expect(find.text('À envoyer'), findsOneWidget);

@@ -13,6 +13,8 @@ class LigneVisite {
   const LigneVisite({
     required this.id,
     required this.magasinId,
+    this.nomClient = '',
+    this.classeClient = '',
     required this.par,
     required this.date,
     required this.age,
@@ -23,6 +25,12 @@ class LigneVisite {
 
   final String id;
   final String magasinId;
+
+  /// Nom du client donné par le CRM avec la visite (repli quand le client n'est pas synchronisé).
+  final String nomClient;
+
+  /// Classe du client donnée par le CRM avec la visite (repli, comme [nomClient]).
+  final String classeClient;
   final String par;
 
   /// « 4 nov. 08:30 ».
@@ -48,6 +56,8 @@ List<LigneVisite> visitesFiltrees(CrmEtat e, FiltresVisites f) {
       LigneVisite(
         id: v.id,
         magasinId: v.magasinId,
+        nomClient: v.nomClient,
+        classeClient: v.classeClient,
         par: me,
         date: v.date,
         age: ageDeVisite(v),
@@ -61,6 +71,8 @@ List<LigneVisite> visitesFiltrees(CrmEtat e, FiltresVisites f) {
       LigneVisite(
         id: v.id,
         magasinId: v.magasinId,
+        nomClient: v.nomClient,
+        classeClient: v.classeClient,
         par: v.par,
         date: v.date,
         age: v.age,
@@ -76,7 +88,7 @@ List<LigneVisite> visitesFiltrees(CrmEtat e, FiltresVisites f) {
     if (f.periode == PeriodeVisites.jour && v.age != 0) return false;
     if (f.periode == PeriodeVisites.semaine && v.age > 7) return false;
     if (q.isEmpty) return true;
-    final nom = e.magasinParId(v.magasinId)?.nom ?? '';
+    final nom = e.magasinParId(v.magasinId)?.nom ?? v.nomClient;
     return '$nom ${v.par}'.toLowerCase().contains(q);
   }
 

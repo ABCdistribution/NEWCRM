@@ -37,8 +37,9 @@ void main() {
       expect(find.text('LE CLIENT'), findsOneWidget);
       expect(find.text('Enseigne'), findsOneWidget);
       expect(find.text('CARREFOUR IVRY-SUR-SEINE'), findsOneWidget);
-      expect(find.text('Fiche client'), findsOneWidget);
-      expect(find.text('Cliquez ici'), findsOneWidget);
+      // Plus de ligne « Fiche client » : le nom du client est le lien vers sa fiche.
+      expect(find.text('Fiche client'), findsNothing);
+      expect(find.text('Cliquez ici'), findsNothing);
       expect(find.text('Adresse'), findsOneWidget);
       expect(find.text('94200 IVRY-SUR-SEINE (FR)'), findsOneWidget);
 
@@ -198,28 +199,24 @@ void main() {
       expect(find.text('DISTRIBUTION NUMÉRIQUE PAR KIT'), findsNothing);
     });
 
-    testWidgets(
-      '« Cliquez ici » ouvre la fiche client, un kit sa composition',
-      (tester) async {
-        await ouvrirCompteRendu(tester, Role.promoteur, 'd0');
-        await toucher(tester, find.text('Kit racines brun ›'));
-        await tester.pumpAndSettle();
-        expect(find.byType(KitDetailSheet), findsOneWidget);
-        expect(
-          find.text('Réf. 900024 · 4 produits dans le kit'),
-          findsOneWidget,
-        );
-        await tester.tap(find.text('Fermer'));
-        await tester.pumpAndSettle();
+    testWidgets('le nom du client ouvre sa fiche, un kit sa composition', (
+      tester,
+    ) async {
+      await ouvrirCompteRendu(tester, Role.promoteur, 'd0');
+      await toucher(tester, find.text('Kit racines brun ›'));
+      await tester.pumpAndSettle();
+      expect(find.byType(KitDetailSheet), findsOneWidget);
+      expect(find.text('Réf. 900024 · 4 produits dans le kit'), findsOneWidget);
+      await tester.tap(find.text('Fermer'));
+      await tester.pumpAndSettle();
 
-        await toucher(tester, find.text('Cliquez ici'));
-        await tester.pumpAndSettle();
-        final fiche = tester.widget<FicheMagasinScreen>(
-          find.byType(FicheMagasinScreen),
-        );
-        expect(fiche.magasinId, 'm4');
-      },
-    );
+      await toucher(tester, find.text('CARREFOUR IVRY-SUR-SEINE'));
+      await tester.pumpAndSettle();
+      final fiche = tester.widget<FicheMagasinScreen>(
+        find.byType(FicheMagasinScreen),
+      );
+      expect(fiche.magasinId, 'm4');
+    });
 
     testWidgets('le retour revient à la liste', (tester) async {
       await ouvrirCompteRendu(tester, Role.cs, 'x0');

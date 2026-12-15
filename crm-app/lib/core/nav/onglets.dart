@@ -42,7 +42,6 @@ ConfigNav configNavPour(Role role) => switch (role) {
   Role.promoteur => const ConfigNav(
     barre: [
       OngletApp.accueil,
-      OngletApp.visites,
       OngletApp.commandes,
       OngletApp.clients,
       OngletApp.planning,
