@@ -132,7 +132,7 @@ void main() {
       expect(f.visites.first.photos, 4);
       expect(f.commandes.map((c) => c.id), ['CDE-9']);
       expect(f.derniereCommande!.magasinId, 'c1');
-      expect(f.derniereCommande!.statut, StatutLivraison.pasLivree);
+      expect(f.derniereCommande!.statut, StatutLivraison.expediee);
       expect(f.derniereCommande!.transporteur, 'Geodis');
       // 11 mois de 2026 (10 x 100 + 200) + décembre 2025 (50)
       expect(f.ca12Mois, 1250);

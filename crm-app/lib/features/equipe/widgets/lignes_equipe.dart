@@ -353,9 +353,11 @@ class CarteCommandeLecture extends StatelessWidget {
     detail: detail,
     pastille: Pastille(
       statut.libelle,
-      variante: statut == StatutLivraison.livree
-          ? VariantePastille.vert
-          : VariantePastille.jaune,
+      variante: switch (statut) {
+        StatutLivraison.livree => VariantePastille.vert,
+        StatutLivraison.expediee => VariantePastille.bleu,
+        StatutLivraison.enPreparation => VariantePastille.jaune,
+      },
     ),
   );
 }

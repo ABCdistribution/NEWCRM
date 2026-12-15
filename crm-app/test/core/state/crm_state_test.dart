@@ -109,7 +109,7 @@ void main() {
         date: '4 nov.',
         ht: '100,00 €',
         lignes: 1,
-        statut: StatutLivraison.pasLivree,
+        statut: StatutLivraison.enPreparation,
         eta: 'ven. 6 nov.',
         colis: 1,
         evenements: [EvenementTransport('Commande reçue', '4 nov. 14:23')],

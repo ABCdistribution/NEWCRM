@@ -171,7 +171,7 @@ List<Alerte> calculerAlertes({
   }
   final parId = {for (final m in magasins) m.id: m};
   for (final c in commandes) {
-    if (c.statut != StatutLivraison.pasLivree || !c.eta.contains('aujourd')) {
+    if (c.statut == StatutLivraison.livree || !c.eta.contains('aujourd')) {
       continue;
     }
     final m = parId[c.magasinId];

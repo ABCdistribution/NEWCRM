@@ -1,17 +1,26 @@
 /// Commande et suivi de livraison : maquette `COMMANDES`, `STATUTS_LIV`.
 library;
 
-/// Statut de livraison (`STATUTS_LIV`).
+/// Statut de livraison (`STATUTS_LIV`) : en préparation, expédiée ou livrée.
 enum StatutLivraison {
-  pasLivree('PAS_LIVREE', 'Pas livrée'),
+  enPreparation('EN_PREPARATION', 'En préparation'),
+  expediee('EXPEDIEE', 'Expédiée'),
   livree('LIVREE', 'Livrée');
 
   const StatutLivraison(this.code, this.libelle);
   final String code;
   final String libelle;
 
+  /// Statut d'après celui du CRM : « livrée partiellement » reste « expédiée » tant que tout n'est pas livré, et un
+  /// statut inconnu compte pour « en préparation ».
+  static StatutLivraison depuisApi(Object? code) => switch (code) {
+    'LIVREE' => livree,
+    'EXPEDIEE' || 'LIVREE_PARTIELLE' => expediee,
+    _ => enPreparation,
+  };
+
   /// Ordre d'affichage : les commandes pas encore livrées d'abord (`ordreLiv`).
-  int get ordre => this == pasLivree ? 0 : 1;
+  int get ordre => this == livree ? 1 : 0;
 }
 
 /// Un événement du suivi de transport (« Expédiée », « 3 nov. 18:40 · Geodis »).

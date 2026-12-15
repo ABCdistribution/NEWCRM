@@ -54,7 +54,8 @@ class FiltresCommandesSheet extends ConsumerWidget {
         const TitreFiltre('État'),
         for (final (valeur, libelle) in const [
           (EtatCommande.tous, 'Tous les états'),
-          (EtatCommande.pasLivree, 'Pas livrée'),
+          (EtatCommande.enPreparation, 'En préparation'),
+          (EtatCommande.expediee, 'Expédiée'),
           (EtatCommande.livree, 'Livrée'),
         ])
           OptionRadio(

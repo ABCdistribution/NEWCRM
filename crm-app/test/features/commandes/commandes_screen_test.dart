@@ -28,10 +28,13 @@ void main() {
       expect(find.text('Commandes'), findsOneWidget);
       expect(find.text('Mes commandes · 5 résultats'), findsOneWidget);
       expect(find.text('Client, n° de commande…'), findsOneWidget);
-      expect(find.text('Pas livrées'), findsOneWidget);
+      // Tuile « En préparation » + la pastille des 2 commandes en préparation (CDE-2039, CDE-2027).
+      expect(find.text('En préparation'), findsNWidgets(3));
+      expect(find.text('Expédiées'), findsOneWidget);
       expect(find.text('Livrées'), findsOneWidget);
-      // 2 pas livrées (CDE-2039, CDE-2027) et 3 livrées (CDE-2018, CDE-1984, CDE-1930) sur ses 4 clients.
+      // 2 en préparation (CDE-2039, CDE-2027), aucune expédiée et 3 livrées (CDE-2018, CDE-1984, CDE-1930) sur ses 4 clients.
       expect(find.text('2'), findsOneWidget);
+      expect(find.text('0'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
       // Les commandes pas encore livrées d'abord, l'ordre d'origine sinon (tri stable de `ordreLiv`).
       expect(idsCartes(tester), [
@@ -58,7 +61,7 @@ void main() {
         expect(find.text('EDI'), findsNWidgets(4)); // 2039, 2027, 2018, 1930
         Finder pastille(String t) =>
             find.byWidgetPredicate((w) => w is Pastille && w.label == t);
-        expect(pastille('Pas livrée'), findsNWidgets(2));
+        expect(pastille('En préparation'), findsNWidgets(2));
         expect(pastille('Livrée'), findsNWidgets(3));
         expect(
           find.text('🚚 Geodis · Livraison prévue jeu. 5 nov.'),
@@ -146,7 +149,7 @@ void main() {
         expect(find.text('Mes commandes · 1 résultat'), findsOneWidget);
         expect(idsCartes(tester), ['CDE-2018']);
         // Les compteurs suivent la recherche (mais pas le filtre d'état).
-        expect(find.text('0'), findsOneWidget);
+        expect(find.text('0'), findsNWidgets(2));
         expect(find.text('1'), findsWidgets);
 
         await tester.enterText(champ, 'versailles');
@@ -180,7 +183,7 @@ void main() {
         "Commandes saisies dans l'appli",
         'ÉTAT',
         'Tous les états',
-        'Pas livrée',
+        'En préparation',
         'PÉRIODE',
         'Toutes les dates',
         "Aujourd'hui",
@@ -202,7 +205,7 @@ void main() {
       await pumpEcran(tester, const CommandesScreen(), role: Role.promoteur);
       await _ouvrirFiltres(tester);
 
-      await toucher(tester, dansFeuille(find.text('Pas livrée')));
+      await toucher(tester, dansFeuille(find.text('En préparation')));
       expect(find.text('Voir 2 commandes'), findsOneWidget);
       expect(idsCartes(tester), ['CDE-2039', 'CDE-2027']);
 
@@ -213,7 +216,7 @@ void main() {
         dansFeuille(find.text("Commandes saisies dans l'appli")),
       );
       await tester.pumpAndSettle();
-      // Aucune commande « Pas livrée » saisie dans l'appli : « Voir 0 commande » au singulier.
+      // Aucune commande « En préparation » saisie dans l'appli : « Voir 0 commande » au singulier.
       expect(find.text('Voir 0 commande'), findsOneWidget);
 
       await toucher(tester, dansFeuille(find.text('Tous les états')));

@@ -225,7 +225,7 @@ ActivitePromoteur activitePromoteur({
         ht: cmds[i][1],
         statut: cmds[i][2] == 'LIVREE'
             ? StatutLivraison.livree
-            : StatutLivraison.pasLivree,
+            : StatutLivraison.enPreparation,
         date: dates[i + 1],
       ),
   ];

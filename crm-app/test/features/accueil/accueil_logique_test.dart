@@ -124,7 +124,7 @@ void main() {
     test('promoteur : CDE-2039 (m8) puis CDE-2027 (m1), pas les livrées', () {
       final l = livraisonsEnCours(CrmEtat.initial(Role.promoteur));
       expect(l.map((c) => c.id), ['CDE-2039', 'CDE-2027']);
-      expect(l.every((c) => c.statut == StatutLivraison.pasLivree), isTrue);
+      expect(l.every((c) => c.statut == StatutLivraison.enPreparation), isTrue);
     });
 
     test('directeur : toutes les commandes pas livrées de la région', () {

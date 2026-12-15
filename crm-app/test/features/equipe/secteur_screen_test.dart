@@ -265,7 +265,7 @@ void main() {
       expect(find.text('1 540,00 € HT'), findsNWidgets(4));
       expect(find.text('958,70 € HT'), findsNWidgets(4));
       expect(find.text('Livrée'), findsNWidgets(5));
-      expect(find.text('Pas livrée'), findsNWidgets(8));
+      expect(find.text('En préparation'), findsNWidgets(8));
       expect(find.text('Lecture seule.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });

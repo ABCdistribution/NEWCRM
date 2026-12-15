@@ -69,7 +69,7 @@ void main() {
         final c = commandeDepuisJson(_cmd('CDE-1'))!;
         expect(c.id, 'CDE-1');
         expect(c.magasinId, 'c1');
-        expect(c.statut, StatutLivraison.pasLivree);
+        expect(c.statut, StatutLivraison.enPreparation);
         expect(c.ht, '1540,00 €');
         expect(c.lignes, 9);
         expect(c.src, 'EDI');

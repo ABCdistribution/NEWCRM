@@ -262,7 +262,7 @@ void main() {
       );
       expect(find.text('958,70 € HT'), findsOneWidget);
       expect(find.text('CDE-2027 · Auchan – Rouen · 2 nov.'), findsOneWidget);
-      expect(find.text('Pas livrée'), findsNWidgets(2));
+      expect(find.text('En préparation'), findsNWidgets(2));
       expect(find.text('Livrée'), findsOneWidget);
     });
   });

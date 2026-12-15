@@ -179,7 +179,8 @@ class _CommandesScreenState extends ConsumerState<CommandesScreen> {
             const SizedBox(height: 6),
           ],
           KpiRangee([
-            KpiItem('Pas livrées', '${nb(StatutLivraison.pasLivree)}'),
+            KpiItem('En préparation', '${nb(StatutLivraison.enPreparation)}'),
+            KpiItem('Expédiées', '${nb(StatutLivraison.expediee)}'),
             KpiItem('Livrées', '${nb(StatutLivraison.livree)}'),
           ]),
           if (liste.isEmpty)

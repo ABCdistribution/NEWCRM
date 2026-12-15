@@ -66,18 +66,18 @@ const List<String> _visitesAttendues = [
 ];
 
 const List<String> _commandesAttendues = [
-  'CDE-2041|Super U – Versailles|3 nov.|Moi|EDI|PAS_LIVREE|1 540,00 €',
+  'CDE-2041|Super U – Versailles|3 nov.|Moi|EDI|EN_PREPARATION|1 540,00 €',
   'CDE-2039|Carrefour – Paris|3 nov.|Moi|Appli|LIVREE|1 980,00 €',
-  'CDE-2048|Carrefour – Ivry-sur-Seine|3 nov.|Julien M.|Appli|PAS_LIVREE|1 540,00 €',
+  'CDE-2048|Carrefour – Ivry-sur-Seine|3 nov.|Julien M.|Appli|EN_PREPARATION|1 540,00 €',
   'CDE-2046|U Express – Boulogne-Billancourt|3 nov.|Julien M.|Appli|LIVREE|1 980,00 €',
-  'CDE-2055|Carrefour Market – Rouen|3 nov.|Léa P.|Appli|PAS_LIVREE|1 540,00 €',
+  'CDE-2055|Carrefour Market – Rouen|3 nov.|Léa P.|Appli|EN_PREPARATION|1 540,00 €',
   'CDE-2053|U Express – Paris|3 nov.|Léa P.|EDI|LIVREE|1 980,00 €',
-  'CDE-2062|Carrefour – Versailles|3 nov.|Amine K.|EDI|PAS_LIVREE|1 540,00 €',
+  'CDE-2062|Carrefour – Versailles|3 nov.|Amine K.|EDI|EN_PREPARATION|1 540,00 €',
   'CDE-2060|U Express – Paris|3 nov.|Amine K.|Appli|LIVREE|1 980,00 €',
-  'CDE-2027|Auchan – Rouen|2 nov.|Moi|Appli|PAS_LIVREE|958,70 €',
-  'CDE-2034|E.Leclerc – Paris|2 nov.|Julien M.|EDI|PAS_LIVREE|958,70 €',
-  'CDE-2041|Carrefour – Rouen|2 nov.|Léa P.|Appli|PAS_LIVREE|958,70 €',
-  'CDE-2048|E.Leclerc – Paris|2 nov.|Amine K.|Appli|PAS_LIVREE|958,70 €',
+  'CDE-2027|Auchan – Rouen|2 nov.|Moi|Appli|EN_PREPARATION|958,70 €',
+  'CDE-2034|E.Leclerc – Paris|2 nov.|Julien M.|EDI|EN_PREPARATION|958,70 €',
+  'CDE-2041|Carrefour – Rouen|2 nov.|Léa P.|Appli|EN_PREPARATION|958,70 €',
+  'CDE-2048|E.Leclerc – Paris|2 nov.|Amine K.|Appli|EN_PREPARATION|958,70 €',
   'CDE-2032|Carrefour Market – Rouen|30 oct.|Léa P.|Appli|LIVREE|2 340,00 €',
 ];
 

@@ -47,7 +47,7 @@ void main() {
         },
       ),
     )!;
-    expect(c.statut, StatutLivraison.pasLivree);
+    expect(c.statut, StatutLivraison.enPreparation);
     expect(c.libelleStatut, 'En retard · partielle');
   });
 
@@ -57,7 +57,16 @@ void main() {
     expect(c.statut, StatutLivraison.livree);
     expect(c.libelleStatut, 'Livrée');
     final d = commandeDepuisJson(_cmd(statut: 'EXPEDIEE'))!;
-    expect(d.libelleStatut, 'Pas livrée');
+    expect(d.libelleStatut, 'Expédiée');
+    // « Livrée partiellement » n'a pas de libellé propre : la commande reste « expédiée ».
+    expect(
+      commandeDepuisJson(_cmd(statut: 'LIVREE_PARTIELLE'))!.libelleStatut,
+      'Expédiée',
+    );
+    expect(
+      commandeDepuisJson(_cmd(statut: 'EN_PREPARATION'))!.libelleStatut,
+      'En préparation',
+    );
   });
 
   test('groupe inconnu : « En cours »', () {

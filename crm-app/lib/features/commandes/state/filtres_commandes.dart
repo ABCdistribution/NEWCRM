@@ -13,13 +13,15 @@ enum TypeCommande { tous, edi, appli }
 /// État de livraison filtré (`etat`).
 enum EtatCommande {
   tous,
-  pasLivree,
+  enPreparation,
+  expediee,
   livree;
 
   /// Le statut de livraison correspondant, nul pour « Tous les états ».
   StatutLivraison? get statut => switch (this) {
     EtatCommande.tous => null,
-    EtatCommande.pasLivree => StatutLivraison.pasLivree,
+    EtatCommande.enPreparation => StatutLivraison.enPreparation,
+    EtatCommande.expediee => StatutLivraison.expediee,
     EtatCommande.livree => StatutLivraison.livree,
   };
 }

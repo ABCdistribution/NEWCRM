@@ -278,7 +278,7 @@ void main() {
       expect(find.byType(CarteLivraison), findsNWidgets(2));
       expect(find.textContaining('CDE-2039'), findsOneWidget);
       expect(find.textContaining('CDE-2027'), findsOneWidget);
-      expect(find.text('Pas livrée'), findsNWidgets(2));
+      expect(find.text('En préparation'), findsNWidgets(2));
       expect(find.text("Voir l'historique des commandes ›"), findsOneWidget);
       expect(conteneurMonte(tester).read(livraisonsOuvertesProvider), isTrue);
 
@@ -298,7 +298,7 @@ void main() {
         date: '4 nov.',
         ht: '100,00 €',
         lignes: 1,
-        statut: StatutLivraison.pasLivree,
+        statut: StatutLivraison.enPreparation,
         eta: 'lun. 9 nov.',
         colis: 1,
         evenements: const [

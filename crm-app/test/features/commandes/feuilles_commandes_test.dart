@@ -54,7 +54,7 @@ void main() {
         await lancerApp(tester, Role.promoteur);
         await _ouvrir(tester, (c) => AppRoutes.detailLivraison(c, 'CDE-2041'));
         expect(find.text('CDE-2041 · E.Leclerc – Paris'), findsOneWidget);
-        expect(dansFeuille(find.text('Pas livrée')), findsOneWidget);
+        expect(dansFeuille(find.text('En préparation')), findsOneWidget);
         expect(
           find.text('1 540,00 € HT · 9 références · 8 colis'),
           findsOneWidget,
@@ -151,7 +151,7 @@ void main() {
                 date: '4 nov.',
                 ht: '20,76 €',
                 lignes: 1,
-                statut: StatutLivraison.pasLivree,
+                statut: StatutLivraison.enPreparation,
                 eta: 'à partir du 16 nov.',
                 colis: 1,
                 evenements: [

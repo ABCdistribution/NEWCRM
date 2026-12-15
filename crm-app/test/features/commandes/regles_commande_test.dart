@@ -275,7 +275,7 @@ void main() {
       final e = etat(Role.dir);
       const base = FiltresCommandes(portee: PorteeCommandes.toutes);
       expect(
-        commandesListe(e, base.copyWith(etat: EtatCommande.pasLivree)),
+        commandesListe(e, base.copyWith(etat: EtatCommande.enPreparation)),
         hasLength(5),
       );
       expect(

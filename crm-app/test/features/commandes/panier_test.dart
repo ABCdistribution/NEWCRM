@@ -373,7 +373,7 @@ void main() {
       expect(c.date, '4 nov.');
       expect(c.ht, '20,76 €');
       expect(c.lignes, 1);
-      expect(c.statut, StatutLivraison.pasLivree);
+      expect(c.statut, StatutLivraison.enPreparation);
       expect(c.eta, 'ven. 6 nov.');
       expect(c.colis, 1);
       expect(c.pasAvant, isNull);

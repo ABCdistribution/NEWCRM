@@ -15,7 +15,7 @@ String porteeTexte(Role role) => switch (role) {
 };
 
 /// Commandes des clients visibles, filtrées puis triées : les pas livrées d'abord, l'ordre d'origine sinon.
-/// `ignorerEtat` sert aux compteurs « Pas livrées » et « Livrées », qui ne dépendent pas du filtre d'état.
+/// `ignorerEtat` sert aux compteurs « En préparation », « Expédiées » et « Livrées », qui ne dépendent pas du filtre d'état.
 List<Commande> commandesListe(
   CrmEtat etat,
   FiltresCommandes f, {

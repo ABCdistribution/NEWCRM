@@ -235,7 +235,7 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
       date: DemoTemps.jourCourt,
       ht: total,
       lignes: courante.lignes.length,
-      statut: StatutLivraison.pasLivree,
+      statut: StatutLivraison.enPreparation,
       eta: courante.pas
           ? 'à partir du ${dateFr(courante.dateMin)}'
           : DemoTemps.livraisonPrevue,

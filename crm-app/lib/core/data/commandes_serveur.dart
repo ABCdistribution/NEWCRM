@@ -55,7 +55,19 @@ Commande? commandeDepuisJson(Map<String, dynamic> j) {
   final livraison = log != null
       ? (log.dateLivraison ?? log.datePrevue)
       : _date(j['dateLivraison']);
-  final livree = log != null ? log.livree : j['statutLivraison'] == 'LIVREE';
+  final statutCrm = StatutLivraison.depuisApi(j['statutLivraison']);
+  final StatutLivraison statut;
+  if (log == null) {
+    statut = statutCrm;
+  } else if (log.livree) {
+    statut = StatutLivraison.livree;
+  } else {
+    // La logistique dit « pas livrée » : une commande marquée livrée dans le CRM redevient « expédiée ».
+    statut = statutCrm == StatutLivraison.livree
+        ? StatutLivraison.expediee
+        : statutCrm;
+  }
+  final livree = statut == StatutLivraison.livree;
   final transporteur = log?.transporteur ?? _texte(j['transporteur']);
   final auteur = j['auteur'];
   final total = (j['total'] as num?)?.toDouble() ?? 0;
@@ -65,7 +77,7 @@ Commande? commandeDepuisJson(Map<String, dynamic> j) {
     date: dateCmd == null ? '—' : _jourMois(dateCmd),
     ht: euros(total),
     lignes: (j['nbLignes'] as num?)?.toInt() ?? 0,
-    statut: livree ? StatutLivraison.livree : StatutLivraison.pasLivree,
+    statut: statut,
     eta: livraison == null
         ? 'à confirmer'
         : (livree ? 'livrée le ${_jourMois(livraison)}' : _jourMois(livraison)),

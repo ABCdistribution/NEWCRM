@@ -148,7 +148,7 @@ void main() {
       );
       // Commande la plus récente de m1 : CDE-2027 (pas livrée).
       expect(find.text('Commande CDE-2027'), findsOneWidget);
-      expect(find.text('958,70 € HT · Pas livrée'), findsOneWidget);
+      expect(find.text('958,70 € HT · En préparation'), findsOneWidget);
       expect(find.text('Alerte rupture'), findsOneWidget);
       expect(find.text('Sérum éclat 30 ml absent du rayon'), findsOneWidget);
       expect(find.text('Visite promoteur'), findsOneWidget);
@@ -171,7 +171,7 @@ void main() {
               date: '4 nov.',
               ht: '210,00 €',
               lignes: 2,
-              statut: StatutLivraison.pasLivree,
+              statut: StatutLivraison.enPreparation,
               eta: 'lun. 9 nov.',
               colis: 1,
               evenements: [],
@@ -180,7 +180,7 @@ void main() {
           );
       await tester.pumpAndSettle();
       expect(find.text('Commande CDE-2042'), findsOneWidget);
-      expect(find.text('210,00 € HT · Pas livrée'), findsOneWidget);
+      expect(find.text('210,00 € HT · En préparation'), findsOneWidget);
     });
 
     testWidgets('« Commandes » : de la plus récente à la plus ancienne', (
@@ -194,7 +194,7 @@ void main() {
       expect(find.text('CDE-1984 · 5 oct.'), findsOneWidget);
       expect(find.text('1 105,40 € HT'), findsOneWidget);
       expect(find.text('CDE-1930 · 14 sept. · EDI'), findsOneWidget);
-      expect(find.text('Pas livrée'), findsOneWidget);
+      expect(find.text('En préparation'), findsOneWidget);
       expect(find.text('Livrée'), findsNWidgets(2));
       final y2027 = tester.getTopLeft(find.text('958,70 € HT')).dy;
       final y1984 = tester.getTopLeft(find.text('1 420,00 € HT')).dy;
@@ -616,7 +616,7 @@ void main() {
       await choisirOnglet(tester, 'Commandes');
       expect(find.text('1 540,00 € HT'), findsOneWidget);
       expect(find.text('CDE-2041 · 3 nov.'), findsOneWidget);
-      expect(find.text('Pas livrée'), findsOneWidget);
+      expect(find.text('En préparation'), findsOneWidget);
     });
   });
 

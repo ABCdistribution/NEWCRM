@@ -3,13 +3,16 @@ import 'package:flutter/material.dart';
 import '../models/models.dart';
 import 'cartes.dart';
 
-/// Couleur de la pastille de livraison : la logistique par groupe, sinon vert (livrée) ou jaune (pas livrée).
+/// Couleur de la pastille de livraison : la logistique par groupe, sinon vert (livrée), bleu (expédiée) ou jaune
+/// (en préparation).
 VariantePastille variantePastilleLivraison(Commande c) {
   final l = c.logistique;
   if (l == null) {
-    return c.statut == StatutLivraison.livree
-        ? VariantePastille.vert
-        : VariantePastille.jaune;
+    return switch (c.statut) {
+      StatutLivraison.livree => VariantePastille.vert,
+      StatutLivraison.expediee => VariantePastille.bleu,
+      StatutLivraison.enPreparation => VariantePastille.jaune,
+    };
   }
   return switch (l.groupe) {
     'DELIVERED' => VariantePastille.vert,
