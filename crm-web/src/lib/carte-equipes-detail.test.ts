@@ -145,14 +145,10 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).not.toContain('Filtrer par région');
   });
 
-  it('CA réalisé / objectif à date, à côté de la recherche : état « bientôt disponible » tant que l’API ne le fournit pas', () => {
-    const html = rendre(null);
-    expect(html).toContain('CA réalisé / Objectif à date');
-    expect(html).toContain('— / —');
-    expect(html).toContain('bientôt disponible');
-    // Affiché aussi quand une région est ouverte (il ne dépend pas de la carte), et placé avec la recherche.
-    expect(rendre('r1')).toContain('CA réalisé / Objectif à date');
-    expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('CA réalisé / Objectif à date'));
+  it('CA réalisé / objectif à date : rien n’est affiché tant que l’API ne fournit pas la donnée', () => {
+    expect(rendre(null)).not.toContain('CA réalisé / Objectif à date');
+    expect(rendre(null)).not.toContain('bientôt disponible');
+    expect(rendre('r1')).not.toContain('CA réalisé / Objectif à date');
   });
 
   it('CA réalisé / objectif à date avec donnée : montants, pourcentage et barre', () => {
@@ -162,6 +158,9 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).toContain('82 %');
     expect(html).toContain('width:82%');
     expect(html).not.toContain('bientôt disponible');
+    // Placé après la recherche, et aussi quand une région est ouverte.
+    expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('CA réalisé / Objectif à date'));
+    expect(rendre('r1', undefined, { ca: 1, objectif: 2 })).toContain('CA réalisé / Objectif à date');
   });
 
   it('liste des secteurs et détail suivent l’ordre de l’annuaire, les régions inconnues à la fin', () => {
@@ -213,9 +212,8 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).toContain('Julien MARTIN');
     expect(html).toContain('Île-de-France');
     expect(html).toContain('Benelux');
-    // La recherche et la tuile de CA restent.
+    // La recherche reste.
     expect(html).toContain('type="search"');
-    expect(html).toContain('CA réalisé / Objectif à date');
   });
 
   it('avec carte (par défaut) : la carte est là, sans pastilles de filtre', () => {
@@ -237,6 +235,19 @@ describe('détail d’une région sélectionnée', () => {
     const autre = rendreMoi('un-autre-id');
     expect(autre).toContain('Cindy RENARD');
     expect(autre).toContain('>Direction<');
+  });
+
+  it('une région sans tracé sur la carte et sans collaborateur n’est pas listée, mais une région sans tracé avec des collaborateurs l’est', () => {
+    const donnees: Donnees = {
+      periode: DONNEES.periode,
+      regions: [vide('a', 'IDF', 'Île-de-France', 7), vide('b', 'CENTRALES', 'CENTRALES', 0), vide('c', 'EST', 'RÉGION EST', 0), vide('d', 'AUTRE', 'Autre région', 2)],
+    };
+    const html = nbsp(renderToStaticMarkup(createElement(CarteEquipes, { data: donnees, ficheChefSecteur: true, fichePromoteur: true })));
+    const liste = html.slice(html.indexOf('aria-label="Secteurs commerciaux"'));
+    expect(liste).toContain('>Île-de-France<');
+    expect(liste).toContain('>Autre région<');
+    expect(liste).not.toContain('CENTRALES');
+    expect(liste).not.toContain('RÉGION EST');
   });
 
   it('une région sans membre l’annonce', () => {

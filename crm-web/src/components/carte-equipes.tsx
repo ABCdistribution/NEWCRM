@@ -116,6 +116,9 @@ export function CarteEquipes({
   const regions = useMemo(
     () =>
       data.regions
+        // Régions de l'annuaire sans tracé sur la carte et sans aucun collaborateur (anciennes régions « Centrales »,
+        // « Région Est »…) : rien à montrer, elles n'encombrent pas la liste.
+        .filter((r) => formeRegionFdv(r.code) !== undefined || r.nbCollaborateurs > 0)
         .map((r) => ({ ...r, couleur: teinteRegion(r.code).point }))
         .sort((a, b) => rangRegion(a.code) - rangRegion(b.code) || a.nom.localeCompare(b.nom, 'fr')),
     [data.regions],
@@ -179,7 +182,8 @@ export function CarteEquipes({
           className={`h-full min-h-12 w-full rounded-2xl border border-neutral-200 bg-neutral-50 py-3.5 pl-12 pr-4 text-sm dark:border-navy-700 dark:bg-navy-900 ${focus}`}
         />
       </div>
-      <CaObjectifADate donnee={data.caADate ?? null} />
+      {/* Tuile « CA réalisé / Objectif à date » : seulement quand l'API fournit la donnée (rien d'affiché sinon). */}
+      {data.caADate ? <CaObjectifADate donnee={data.caADate} /> : null}
       </div>
 
       {/* Carte + liste des secteurs : repliées (fondu, réduction, hauteur → 0) dès qu'une région est choisie.
