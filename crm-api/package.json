@@ -11,7 +11,8 @@
     "import:articles": "node scripts/import-articles.cjs",
     "import:centrales": "node scripts/import-centrales.cjs",
     "import:tarifs": "node scripts/import-tarifs.cjs",
-    "import:commandes": "node scripts/import-commandes.cjs"
+    "import:commandes": "node scripts/import-commandes.cjs",
+    "import:objectifs": "node scripts/import-objectifs.cjs"
   },
   "dependencies": {
     "@crm/database": "workspace:*",
