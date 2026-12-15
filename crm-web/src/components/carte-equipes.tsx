@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
-import { ArrowRight, CalendarCheck, Search, ShoppingCart, Target, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarCheck, ShoppingCart, Target, Wallet } from 'lucide-react';
 import { euros, libellePeriode, libelleRole } from '@/lib/activite';
 import { teinteRegion } from '@/lib/carte-palette';
 import { FORMES_REGIONS_FDV, formeRegionFdv } from '@/lib/carte-regions-fdv';
@@ -12,12 +12,6 @@ import { CaObjectifADate, LigneCa } from './activite-equipe';
 import { Avatar } from './avatar';
 import { CarteRegionsSvg } from './carte-regions-svg';
 import { initiales } from './equipe-ui';
-
-const normaliser = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
 
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
@@ -64,7 +58,7 @@ const focus =
 
 /**
  * Carte « Les équipes Force de Vente » (DR / ADMIN / DIRECTION) : régions colorées avec effectif,
- * phrase d'introduction (effectif total et nombre de secteurs), recherche par nom,
+ * phrase d'introduction (effectif total et nombre de secteurs),
  * liste des secteurs sous la carte (nom, effectif, flèche) et détail chefs de secteur → promoteurs.
  * Les noms des chefs de secteur et des promoteurs renvoient vers leurs fiches (/mon-equipe/...) UNIQUEMENT
  * quand le rôle de l'utilisateur peut les ouvrir (`ficheChefSecteur`, `fichePromoteur`, calculés côté serveur
@@ -94,7 +88,6 @@ export function CarteEquipes({
   moiId?: string;
 }) {
   const [regionId, setRegionId] = useState<string | null>(regionInitiale);
-  const [recherche, setRecherche] = useState('');
 
   // La carte se replie dès qu'une région est choisie : le focus passe alors sur « Régions » du fil d'Ariane (le bouton
   // cliqué disparaît), et revient sur le titre quand on la rouvre. Rien au premier rendu. `preventScroll` : le focus
@@ -126,65 +119,35 @@ export function CarteEquipes({
 
   const basculer = (id: string) => setRegionId((cur) => (cur === id ? null : id));
 
-  const q = normaliser(recherche.trim());
-  const aRecherche = q.length > 0;
-
-  // Détail : région sélectionnée, ou toutes les régions si une recherche est en cours.
+  // Détail : la région sélectionnée, ou toutes les régions reçues sans carte (directeur régional).
   const detail = useMemo(() => {
-    const sources = regionId ? regions.filter((r) => r.id === regionId) : aRecherche || sansCarte ? regions : [];
+    const sources = regionId ? regions.filter((r) => r.id === regionId) : sansCarte ? regions : [];
     return sources
-      .map((r) => {
-        const chefs = r.chefsSecteur
-          .map((c) => {
-            if (!aRecherche) return c;
-            const chefOk = normaliser(c.displayName).includes(q);
-            const promos = c.promoteurs.filter((p) => normaliser(p.displayName).includes(q));
-            if (chefOk) return c;
-            return promos.length > 0 ? { ...c, promoteurs: promos } : null;
-          })
-          .filter((c): c is NonNullable<typeof c> => c !== null);
+      .map((r) => ({
+        r,
+        chefs: r.chefsSecteur,
         // Je ne me liste pas moi-même : mon activité du mois est sous mon nom dans le bandeau du haut.
-        const directeurs = r.directeurs.filter((d) => d.id !== moiId && (!aRecherche || normaliser(d.displayName).includes(q)));
-        const horsChef = r.promoteursHorsChef.filter((p) => !aRecherche || normaliser(p.displayName).includes(q));
-        return { r, directeurs, chefs, horsChef };
-      })
-      .filter(
-        (x) => x.chefs.length > 0 || x.directeurs.length > 0 || x.horsChef.length > 0 || (!aRecherche && (regionId === x.r.id || sansCarte)),
-      );
-  }, [regions, regionId, aRecherche, q, sansCarte, moiId]);
+        directeurs: r.directeurs.filter((d) => d.id !== moiId),
+        horsChef: r.promoteursHorsChef,
+      }))
+      .filter((x) => x.chefs.length > 0 || x.directeurs.length > 0 || x.horsChef.length > 0 || regionId === x.r.id || sansCarte);
+  }, [regions, regionId, sansCarte, moiId]);
 
   return (
     // `reducedMotion="user"` : les animations de déplacement sont coupées pour qui a demandé moins de mouvement.
     <MotionConfig reducedMotion="user">
     <section className="rounded-2xl bg-white p-5 shadow-card" aria-labelledby="carte-equipes-titre">
-      {/* Le titre de la page est déjà au-dessus : la recherche prend sa place ; le titre reste pour les lecteurs d'écran
-          (nom de la section, et cible du focus quand on rouvre la carte). */}
+      {/* Le titre de la page est déjà au-dessus : il reste pour les lecteurs d'écran (nom de la section, et cible du focus
+          quand on rouvre la carte). */}
       <h2 id="carte-equipes-titre" ref={titreRef} tabIndex={-1} className="sr-only">
         Les équipes Force de Vente
       </h2>
-      {/* Recherche (pleine largeur, haute comme celle de l'annuaire) + CA réalisé / objectif à date à sa droite */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-      <div className="relative min-w-0 flex-1">
-        <label htmlFor="carte-recherche" className="sr-only">
-          Rechercher un collaborateur
-        </label>
-        <Search
-          size={18}
-          className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400"
-          aria-hidden
-        />
-        <input
-          id="carte-recherche"
-          type="search"
-          value={recherche}
-          onChange={(e) => setRecherche(e.target.value)}
-          placeholder="Rechercher un collaborateur par son nom…"
-          className={`h-full min-h-12 w-full rounded-2xl border border-neutral-200 bg-neutral-50 py-3.5 pl-12 pr-4 text-sm dark:border-navy-700 dark:bg-navy-900 ${focus}`}
-        />
-      </div>
       {/* Tuile « CA réalisé / Objectif à date » : seulement quand l'API fournit la donnée (rien d'affiché sinon). */}
-      {data.caADate ? <CaObjectifADate donnee={data.caADate} /> : null}
-      </div>
+      {data.caADate ? (
+        <div className="flex justify-end">
+          <CaObjectifADate donnee={data.caADate} />
+        </div>
+      ) : null}
 
       {/* Carte + liste des secteurs : repliées (fondu, réduction, hauteur → 0) dès qu'une région est choisie.
           `initial={false}` : ouvrir la page sur une région n'anime rien. La marge interne laisse la place au halo de la région. */}
@@ -264,15 +227,11 @@ export function CarteEquipes({
       {/* Détail de la région (maquette « page région ») : fil d'Ariane, tuiles du mois, chefs de secteur à gauche et
           tableau des promoteurs à droite. Le focus va sur « Régions » quand la carte se replie (retour à la carte). */}
       <div aria-live="polite" className="mt-5">
-        {detail.length === 0 && aRecherche ? (
-          <p className="text-sm text-neutral-400">Aucun collaborateur ne correspond à « {recherche.trim()} ».</p>
-        ) : null}
         {detail.map(({ r, directeurs, chefs, horsChef }) => {
           // Tous les promoteurs de la région (ceux de ses chefs de secteur puis les autres), les plus gros CA d'abord.
           const promoteurs = [...chefs.flatMap((c) => c.promoteurs), ...horsChef].sort(
             (a, b) => b.ca - a.ca || a.displayName.localeCompare(b.displayName, 'fr'),
           );
-          const visites = aRecherche ? promoteurs.reduce((n, p) => n + p.visites, 0) : r.stats.visites;
           return (
           <motion.div
             key={r.id}
@@ -323,9 +282,8 @@ export function CarteEquipes({
               </p>
             </div>
 
-            {/* Tuiles du mois de la région (masquées pendant une recherche : la liste est alors celle des résultats) */}
-            {aRecherche ? null : (
-              <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {/* Tuiles du mois de la région */}
+            <dl className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Tuile icone={<Wallet size={14} aria-hidden />} libelle="Chiffre d’affaires" valeur={euros(r.stats.ca)} />
                 <Tuile icone={<ShoppingCart size={14} aria-hidden />} libelle="Commandes" valeur={String(r.stats.commandes)} />
                 <Tuile icone={<CalendarCheck size={14} aria-hidden />} libelle="Visites" valeur={String(r.stats.visites)} />
@@ -335,8 +293,7 @@ export function CarteEquipes({
                   valeur={r.stats.objectif == null ? 'Non défini' : euros(r.stats.objectif)}
                   detail={r.stats.tauxPct == null ? null : `${r.stats.tauxPct} % atteint`}
                 />
-              </dl>
-            )}
+            </dl>
 
             {directeurs.length > 0 ? (
               <>
@@ -446,7 +403,7 @@ export function CarteEquipes({
                     </table>
                   )}
                   <p className="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-500 dark:border-navy-700">
-                    {pluriel(promoteurs.length, 'collaborateur')} · {pluriel(visites, 'visite')} ce mois-ci
+                    {pluriel(promoteurs.length, 'collaborateur')} · {pluriel(r.stats.visites, 'visite')} ce mois-ci
                   </p>
                 </section>
               </div>

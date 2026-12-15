@@ -158,8 +158,7 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).toContain('82 %');
     expect(html).toContain('width:82%');
     expect(html).not.toContain('bientôt disponible');
-    // Placé après la recherche, et aussi quand une région est ouverte.
-    expect(html.indexOf('type="search"')).toBeLessThan(html.indexOf('CA réalisé / Objectif à date'));
+    // Aussi quand une région est ouverte.
     expect(rendre('r1', undefined, { ca: 1, objectif: 2 })).toContain('CA réalisé / Objectif à date');
   });
 
@@ -191,10 +190,11 @@ describe('détail d’une région sélectionnée', () => {
     expect(rendre('r1')).not.toContain('aria-label="Secteurs commerciaux"');
   });
 
-  it('la recherche remplace le titre visible (déjà en haut de page), qui reste pour les lecteurs d’écran', () => {
+  it('plus de recherche de collaborateur ; le titre reste pour les lecteurs d’écran seulement', () => {
     const html = rendre(null);
     expect(html).toMatch(/<h2[^>]*class="sr-only"[^>]*>Les équipes Force de Vente<\/h2>/);
-    expect(html).toContain('type="search"');
+    expect(html).not.toContain('type="search"');
+    expect(html).not.toContain('Rechercher un collaborateur');
   });
 
   it('sans carte (directeur régional) : ni carte, ni liste des secteurs, mais les équipes de chaque région directement', () => {
@@ -212,8 +212,7 @@ describe('détail d’une région sélectionnée', () => {
     expect(html).toContain('Julien MARTIN');
     expect(html).toContain('Île-de-France');
     expect(html).toContain('Benelux');
-    // La recherche reste.
-    expect(html).toContain('type="search"');
+    expect(html).not.toContain('type="search"');
   });
 
   it('avec carte (par défaut) : la carte est là, sans pastilles de filtre', () => {
