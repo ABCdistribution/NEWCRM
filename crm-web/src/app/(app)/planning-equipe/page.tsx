@@ -1,4 +1,4 @@
-import { CalendarCog, Repeat } from 'lucide-react';
+import { CalendarCog } from 'lucide-react';
 import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
 import { listPlannings, listRegles } from '@/lib/api';
@@ -6,7 +6,7 @@ import { clientsDuPromoteur, listerUtilisateurs } from '@/lib/equipe';
 import { ajouterJours, estUuid, iso, lundiDemande, zoneDe } from '@/lib/equipe-utils';
 import { ENCADREMENT, requireRole } from '@/lib/roles';
 import { ROUTES } from '@/lib/routes';
-import { CARTE, FOCUS, NavSemaine } from '@/components/equipe-ui';
+import { CARTE, NavSemaine } from '@/components/equipe-ui';
 import { PlanningEquipeBoard, SelecteurPromoteur, type JourPlanning } from '@/components/planning-equipe-board';
 import { RecurrenceCard } from '@/components/recurrence-card';
 
@@ -121,23 +121,12 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
             Règles de récurrence indisponibles pour ce promoteur.
           </p>
         ) : aucunClient ? null : (
-          <details className={`${CARTE} group`}>
-            <summary className={`flex cursor-pointer list-none items-center gap-2 px-5 py-4 ${FOCUS}`}>
-              <Repeat size={16} className="text-brand" aria-hidden />
-              <span className="font-semibold">Clients récurrents</span>
-              <span className="text-sm text-neutral-500">
-                {regles.length} règle{regles.length > 1 ? 's' : ''} active{regles.length > 1 ? 's' : ''}
-              </span>
-            </summary>
-            <div className="px-3 pb-3">
-              <RecurrenceCard
-                promoteurId={promo.id}
-                semaineIso={semaine}
-                regles={regles}
-                portefeuille={clients.map((c) => ({ id: c.id, enseigne: c.enseigne, ville: c.ville, niveauClass: c.niveauClass }))}
-              />
-            </div>
-          </details>
+          <RecurrenceCard
+            promoteurId={promo.id}
+            semaineIso={semaine}
+            regles={regles}
+            portefeuille={clients.map((c) => ({ id: c.id, enseigne: c.enseigne, ville: c.ville, niveauClass: c.niveauClass }))}
+          />
         )}
       </div>
     );

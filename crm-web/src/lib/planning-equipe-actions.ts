@@ -84,7 +84,7 @@ export async function creerRegle(input: {
   if (!estUuid(input.clientId)) return { error: 'Choisissez un client.' };
   const jours = [...new Set(input.jours)].filter((n) => Number.isInteger(n) && n >= 1 && n <= 6);
   if (jours.length === 0) return { error: 'Cochez au moins un jour.' };
-  if (!Number.isInteger(input.recurrence) || input.recurrence < 1 || input.recurrence > 4) {
+  if (!Number.isInteger(input.recurrence) || input.recurrence < 1 || input.recurrence > 8) {
     return { error: 'Fréquence invalide.' };
   }
   if (!DATE_RE.test(input.dateDebut)) return { error: 'Date invalide.' };
