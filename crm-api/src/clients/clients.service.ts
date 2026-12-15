@@ -365,10 +365,19 @@ export class ClientsService {
   /**
    * Fiche magasin complète : relations CRM + compteurs (visites, commandes). Limitée au périmètre de l'appelant (même
    * règle que « Mes clients ») : un magasin hors périmètre répond 404, comme un magasin inexistant.
+   *
+   * Exception : un promoteur (COMMERCIAL) peut CONSULTER la fiche de tout client ACTIF de la société (liste « Tous les
+   * clients » de l'app). Hors de son portefeuille, la fiche est amputée : ni notes, ni objectif de CA, ni compteurs de
+   * visites et de commandes, ni coordonnées directes des contacts (`horsPerimetre: true`). L'historique, le journal et les écritures restent bornés au périmètre.
    */
   async findOneDetail(id: string, user: { id: string; role: string; idRepr: string | null; regionId?: string | null }) {
+    const filtrePerimetre = await filtreClientsDuPerimetre(this.prisma, user);
+    const dansPerimetre =
+      (await this.prisma.client.count({ where: { id, deletedAt: null, ...filtrePerimetre } })) > 0;
+    const lectureElargie = !dansPerimetre && user.role === 'COMMERCIAL';
+    if (!dansPerimetre && !lectureElargie) throw new NotFoundException(`Client ${id} introuvable`);
     const client = await this.prisma.client.findFirst({
-      where: { id, deletedAt: null, ...(await filtreClientsDuPerimetre(this.prisma, user)) },
+      where: { id, deletedAt: null, ...(lectureElargie ? { actif: true } : {}) },
       include: {
         secteur: { select: { id: true, code: true, nom: true } },
         centrale: { select: { id: true, code: true, nom: true } },
@@ -410,6 +419,15 @@ export class ClientsService {
     });
     if (!client) {
       throw new NotFoundException(`Client ${id} introuvable`);
+    }
+    if (lectureElargie) {
+      const { notes, objectifs, _count, contacts, ...reste } = client;
+      void notes;
+      void objectifs;
+      void _count;
+      // Contacts nommés sans leurs coordonnées directes (téléphones, e-mail) : réservées au périmètre.
+      const contactsSansCoordonnees = contacts.map((c) => ({ ...c, fixe: null, portable: null, mail: null }));
+      return { ...reste, contacts: contactsSansCoordonnees, notes: [], objectifs: [], horsPerimetre: true as const };
     }
     return { ...client, objectifs: client.objectifs.map((o) => ({ annee: o.annee, cibleCa: Number(o.cibleCa) })) };
   }

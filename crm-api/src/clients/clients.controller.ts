@@ -234,7 +234,10 @@ export class ClientsController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: "Détail d'un client (limité au périmètre de l'appelant : hors périmètre = 404)" })
+  @ApiOperation({
+    summary:
+      "Détail d'un client (limité au périmètre de l'appelant : hors périmètre = 404, sauf un promoteur qui consulte un client actif : fiche amputée, horsPerimetre: true)",
+  })
   async findOne(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: { id: string; role: string; idRepr: string | null; regionId: string | null },
