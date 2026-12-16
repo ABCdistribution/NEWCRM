@@ -6,6 +6,7 @@ import '../../core/sync/journal_contacts_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/logic/briefing.dart';
 import '../../core/logic/classes.dart';
 import '../../core/models/models.dart';
 import '../../core/nav/nav.dart';
@@ -222,6 +223,15 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
         ]),
         // « CA / objectif » et opérations promotionnelles : données de démonstration, jamais pour un vrai client.
         if (!m.reel) BlocObjectifsMagasin(m),
+        // Vrai client : CA du mois sur le douzième de son objectif annuel, seulement quand l'objectif est connu.
+        if (m.reel && fiche != null)
+          ...switch (objectifDuMois(
+            caMois: fiche.caMois,
+            objectifAnnuel: fiche.objectifAnnuel,
+          )) {
+            final o? => [BlocObjectifMoisClient(o)],
+            null => const <Widget>[],
+          },
         OngletsPills(
           libelles: [for (final o in onglets) o.libelle],
           index: onglets.indexOf(actif),

@@ -64,6 +64,52 @@ class BlocObjectifsMagasin extends StatelessWidget {
   }
 }
 
+/// « CA du mois / objectif mensuel » d'un vrai client : CA réalisé du mois (historique du CRM) sur le douzième de son
+/// objectif annuel importé, avec le taux d'atteinte et sa barre. Rien n'est affiché sans objectif ou sans CA connu.
+class BlocObjectifMoisClient extends StatelessWidget {
+  const BlocObjectifMoisClient(this.objectif, {super.key});
+
+  final ObjectifMois objectif;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = objectif;
+    return AppCarte(
+      margeBas: 12,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'CA du mois / objectif mensuel',
+                style: AppText.t(12, c: AppColors.muted),
+              ),
+              Text(
+                '${o.taux} %',
+                style: AppText.t(
+                  12,
+                  w: FontWeight.w700,
+                  c: couleurObjectif(o.taux),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${eur(o.ca)} / ${eur(o.objectif)}',
+              style: AppText.t(18, w: FontWeight.w800),
+            ),
+          ),
+          BarreObjectif(real: o.ca, cible: o.objectif),
+        ],
+      ),
+    );
+  }
+}
+
 /// Une opération promotionnelle (`.ecart` sans rond) : nom, période, pastille d'état.
 class _LigneOp extends StatelessWidget {
   const _LigneOp(this.op);
