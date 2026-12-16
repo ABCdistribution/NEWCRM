@@ -35,7 +35,7 @@ export function GaugeCard({
 
       {clamped !== null ? (
         <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-navy-800">
-          <div className="h-full rounded-full bg-brand dark:bg-accent" style={{ width: `${clamped}%` }} />
+          <div className="barre-anim h-full rounded-full bg-brand dark:bg-accent" style={{ width: `${clamped}%` }} />
         </div>
       ) : placeholder ? (
         <p className="mt-3 rounded-lg border border-dashed border-neutral-300 px-3 py-2 text-xs text-neutral-400">

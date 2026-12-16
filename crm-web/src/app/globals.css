@@ -304,8 +304,67 @@ body {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
-.page-in { animation: page-in 0.2s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .page-in { animation: none; } }
+.page-in { animation: page-in var(--duree-anim) var(--courbe-anim) backwards; }
+
+/*
+ * Animations communes : durées 150-250 ms, courbe ease-out. Opacité et léger glissement uniquement
+ * (aucune propriété qui change la taille de la boîte : pas de décalage de mise en page).
+ */
+:root {
+  --duree-anim: 0.2s;
+  --courbe-anim: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes fondu-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ligne-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes barre-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* Lignes de tableau : apparition échelonnée (12 premières lignes, 18 ms d'écart, 216 ms au plus). */
+.shadow-card tbody tr { animation: ligne-in 0.18s var(--courbe-anim) backwards; }
+.shadow-card tbody tr:nth-child(2) { animation-delay: 18ms; }
+.shadow-card tbody tr:nth-child(3) { animation-delay: 36ms; }
+.shadow-card tbody tr:nth-child(4) { animation-delay: 54ms; }
+.shadow-card tbody tr:nth-child(5) { animation-delay: 72ms; }
+.shadow-card tbody tr:nth-child(6) { animation-delay: 90ms; }
+.shadow-card tbody tr:nth-child(7) { animation-delay: 108ms; }
+.shadow-card tbody tr:nth-child(8) { animation-delay: 126ms; }
+.shadow-card tbody tr:nth-child(9) { animation-delay: 144ms; }
+.shadow-card tbody tr:nth-child(10) { animation-delay: 162ms; }
+.shadow-card tbody tr:nth-child(11) { animation-delay: 180ms; }
+.shadow-card tbody tr:nth-child(n + 12) { animation-delay: 198ms; }
+
+/* Cartes d'une grille ou liste marquée .stagger : même principe. */
+.stagger > * { animation: ligne-in 0.2s var(--courbe-anim) backwards; }
+.stagger > :nth-child(2) { animation-delay: 30ms; }
+.stagger > :nth-child(3) { animation-delay: 60ms; }
+.stagger > :nth-child(4) { animation-delay: 90ms; }
+.stagger > :nth-child(5) { animation-delay: 120ms; }
+.stagger > :nth-child(n + 6) { animation-delay: 150ms; }
+
+/* Barres de progression : remplissage depuis la gauche (la largeur reste celle posée en ligne). */
+.barre-anim { transform-origin: left center; animation: barre-in 0.5s var(--courbe-anim) backwards; }
+
+/* Panneaux, listes déroulantes, dialogues, contenu d'onglet, détails dépliés : ouverture en fondu. */
+[role='dialog'], [role='listbox'], [role='menu'], [role='tabpanel'], details[open] > :not(summary) {
+  animation: fondu-in 0.18s var(--courbe-anim) backwards;
+}
+
+/* Retours d'interaction : transition douce des états (en couche base, les utilitaires Tailwind gardent la priorité). */
+@layer base {
+  a, button, summary, [role='tab'], input, select, textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity;
+    transition-duration: 0.15s;
+    transition-timing-function: ease-out;
+  }
+}
+
+/* Mouvement réduit : plus aucune animation ni transition de mouvement, le contenu s'affiche tout de suite. */
+@media (prefers-reduced-motion: reduce) {
+  .page-in, .shadow-card tbody tr, .stagger > *, .barre-anim,
+  [role='dialog'], [role='listbox'], [role='menu'], [role='tabpanel'], details[open] > :not(summary) {
+    animation: none !important;
+  }
+  *, *::before, *::after { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
 
 /*
  * Blanc explicite sur surface sombre : les règles `.dark :where(.text-neutral-*)` ci-dessus

@@ -150,7 +150,7 @@ function KpiCa({
             CA {anneeCa} · objectif {anneeObjectif} : {euros(objectif)}
           </p>
           <span aria-hidden className="mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-navy-800">
-            <span className="block h-full rounded-full bg-neutral-400" style={{ width: `${Math.min(100, taux)}%` }} />
+            <span className="barre-anim block h-full rounded-full bg-neutral-400" style={{ width: `${Math.min(100, taux)}%` }} />
           </span>
           <p className="mt-1 text-xs text-neutral-500 tabular-nums">{taux} % de l&apos;objectif {anneeObjectif}</p>
         </>

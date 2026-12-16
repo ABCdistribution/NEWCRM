@@ -38,7 +38,7 @@ function Ligne({
           <BarreObjectif a={{ ca: realise, objectif, tauxPct: taux }} />
         ) : (
           <span aria-hidden className="block h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-navy-800">
-            <span className="block h-full rounded-full bg-neutral-400" style={{ width: `${Math.min(100, taux)}%` }} />
+            <span className="barre-anim block h-full rounded-full bg-neutral-400" style={{ width: `${Math.min(100, taux)}%` }} />
           </span>
         )}
       </div>

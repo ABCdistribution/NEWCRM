@@ -35,7 +35,7 @@ export function CaObjectif({ ca, objectif, className = '' }: { ca: number | null
         aria-valuenow={Math.round(ca ?? 0)}
         aria-valuetext={`${ca != null ? EUR.format(ca) : '—'} sur ${objectif != null ? EUR.format(objectif) : 'objectif non défini'}`}
       >
-        <div className="h-full rounded-full bg-brand" style={{ width: `${largeur}%` }} />
+        <div className="barre-anim h-full rounded-full bg-brand" style={{ width: `${largeur}%` }} />
       </div>
     </div>
   );

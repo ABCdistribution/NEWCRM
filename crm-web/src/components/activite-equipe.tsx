@@ -30,7 +30,7 @@ export function BarreObjectif({ a }: { a: Pick<Activite, 'ca' | 'objectif' | 'ta
       aria-label={phraseObjectif(a)}
       className="block h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-navy-800"
     >
-      <span className={`block h-full rounded-full ${COULEUR_BARRE[niveau]}`} style={{ width: `${Math.min(100, a.tauxPct ?? 0)}%` }} />
+      <span className={`barre-anim block h-full rounded-full ${COULEUR_BARRE[niveau]}`} style={{ width: `${Math.min(100, a.tauxPct ?? 0)}%` }} />
     </span>
   );
 }
