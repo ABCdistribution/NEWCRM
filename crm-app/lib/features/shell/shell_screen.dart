@@ -5,6 +5,7 @@ import '../../core/nav/nav_bar.dart';
 import '../../core/nav/onglets.dart';
 import '../../core/state/state.dart';
 import '../../core/ui/page_univers.dart';
+import '../../core/ui/transitions.dart';
 import 'ecran_onglet.dart';
 
 /// Coquille de l'application pour un profil : l'écran de l'onglet courant, la barre de navigation du rôle
@@ -35,9 +36,14 @@ class ShellScreen extends ConsumerWidget {
             backgroundColor: Colors.white,
             body: FondSousBarre(
               hauteur: hauteurNav + bas,
-              child: KeyedSubtree(
-                key: ValueKey('${role.name}-${onglet.name}'),
-                child: ecranPourOnglet(onglet),
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 220),
+                switchInCurve: Curves.easeOutCubic,
+                transitionBuilder: transitionOnglet,
+                child: KeyedSubtree(
+                  key: ValueKey('${role.name}-${onglet.name}'),
+                  child: ecranPourOnglet(onglet),
+                ),
               ),
             ),
             bottomNavigationBar: AppNavBar(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/role.dart';
 import 'app_colors.dart';
 import 'app_text.dart';
+import '../ui/transitions.dart';
 import 'univers_palette.dart';
 
 /// `ThemeData` Material 3 de l'application, un par univers.
@@ -70,12 +71,12 @@ class AppTheme {
       hoverColor: Colors.transparent,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
-          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.android: GlissePageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: GlissePageTransitionsBuilder(),
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: GlissePageTransitionsBuilder(),
+          TargetPlatform.fuchsia: GlissePageTransitionsBuilder(),
         },
       ),
       bottomSheetTheme: const BottomSheetThemeData(
