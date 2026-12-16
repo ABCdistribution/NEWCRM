@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { createHash } from 'crypto';
-import { open, readFile } from 'fs/promises';
+import { open, readdir, readFile, stat } from 'fs/promises';
 import type { FileHandle } from 'fs/promises';
 import { join } from 'path';
 
@@ -16,6 +16,19 @@ export interface ApkInfo {
 }
 
 const NOM_APK = 'crm-app.apk';
+
+/** Nombre de versions conservées par le dépôt (le workflow build-apk purge au-delà). */
+const NB_VERSIONS = 5;
+
+/** Version archivée du dépôt (`<nom>.apk` + `<nom>.apk.json`). */
+export interface ApkVersion {
+  nom: string;
+  version?: string;
+  commit?: string;
+  construitLe?: string;
+  tailleOctets: number;
+  modifieLe: string;
+}
 
 /** Nom proposé au téléchargement quand le dépôt n'en donne pas (ou un nom invalide). */
 const NOM_TELECHARGEMENT = 'abc-crm.apk';
@@ -34,11 +47,11 @@ export class ApkService {
     return join(this.dossier, NOM_APK);
   }
 
-  /** Ouvre l'APK une seule fois : taille et contenu viennent du même descripteur. */
-  private async ouvrirFichier(): Promise<FileHandle | null> {
+  /** Ouvre un APK une seule fois : taille et contenu viennent du même descripteur. */
+  private async ouvrirFichier(chemin: string = this.chemin): Promise<FileHandle | null> {
     let fh: FileHandle | null = null;
     try {
-      fh = await open(this.chemin, 'r');
+      fh = await open(chemin, 'r');
       if ((await fh.stat()).isFile()) return fh;
     } catch {
       /* absent ou illisible */
@@ -113,5 +126,53 @@ export class ApkService {
     // Le flux est borné à la taille mesurée : Content-Length colle au corps envoyé ; il ferme le descripteur.
     const { nom } = await this.meta();
     return { flux: fh.createReadStream({ start: 0, end: Math.max(size - 1, 0) }), taille: size, nom: nom ?? NOM_TELECHARGEMENT };
+  }
+
+  /** Versions archivées (5 plus récentes, la plus récente d'abord) ; liste vide si le dossier est absent. */
+  async versions(): Promise<ApkVersion[]> {
+    let noms: string[];
+    try {
+      noms = await readdir(this.dossier);
+    } catch {
+      return [];
+    }
+    const jeu = new Set(noms);
+    const liste: ApkVersion[] = [];
+    for (const f of noms) {
+      if (!f.endsWith('.json')) continue;
+      const nom = f.slice(0, -'.json'.length);
+      if (nom === NOM_APK || !NOM_VALIDE.test(nom) || !jeu.has(nom)) continue;
+      try {
+        const s = await stat(join(this.dossier, nom));
+        if (!s.isFile()) continue;
+        const j: unknown = JSON.parse(await readFile(join(this.dossier, f), 'utf8'));
+        const o = j && typeof j === 'object' ? (j as Record<string, unknown>) : {};
+        const t = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : undefined);
+        liste.push({
+          nom,
+          version: t(o.version),
+          commit: t(o.commit),
+          construitLe: t(o.construitLe),
+          tailleOctets: s.size,
+          modifieLe: s.mtime.toISOString(),
+        });
+      } catch {
+        /* entrée illisible : ignorée */
+      }
+    }
+    const date = (v: ApkVersion) => v.construitLe ?? v.modifieLe;
+    return liste.sort((a, b) => date(b).localeCompare(date(a))).slice(0, NB_VERSIONS);
+  }
+
+  /**
+   * Ouvre une version archivée. Le nom reçu n'est jamais utilisé pour construire un chemin :
+   * il sert uniquement à retrouver l'entrée de la liste lue dans le dossier.
+   */
+  async ouvrirVersion(nomDemande: string) {
+    const trouvee = NOM_VALIDE.test(nomDemande) ? (await this.versions()).find((v) => v.nom === nomDemande) : undefined;
+    const fh = trouvee ? await this.ouvrirFichier(join(this.dossier, trouvee.nom)) : null;
+    if (!trouvee || !fh) throw new NotFoundException("Cette version de l'APK n'est pas disponible.");
+    const { size } = await fh.stat();
+    return { flux: fh.createReadStream({ start: 0, end: Math.max(size - 1, 0) }), taille: size, nom: trouvee.nom };
   }
 }

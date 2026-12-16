@@ -1,7 +1,7 @@
 import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { apiBase, getToken } from './session';
-import type { ApkInfo } from './apk';
+import type { ApkInfo, ApkVersion } from './apk';
 import type { AppareilsResult, QueryAppareils } from './appareils';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -835,6 +835,18 @@ export async function getAdminApk(): Promise<ApkInfo | null> {
     return (await res.json()) as ApkInfo;
   } catch {
     return null;
+  }
+}
+
+/** Versions archivées de l'APK (ADMIN) ; liste vide si l'API est injoignable ou refuse. */
+export async function getAdminApkVersions(): Promise<ApkVersion[]> {
+  try {
+    const res = await serverFetch('/admin/apk/versions');
+    if (!res.ok) return [];
+    const j: unknown = await res.json();
+    return Array.isArray(j) ? (j as ApkVersion[]) : [];
+  } catch {
+    return [];
   }
 }
 

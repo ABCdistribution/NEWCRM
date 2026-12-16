@@ -102,6 +102,10 @@ jobs:
   deposer:
     needs: apk
     runs-on: [self-hosted, helios]
+    # Un seul dépôt à la fois : évite que deux builds se marchent dessus (fichiers .part, purge, « dernière version »).
+    concurrency:
+      group: build-apk-depot
+      cancel-in-progress: false
     permissions:
       contents: read
     timeout-minutes: 10
@@ -117,14 +121,53 @@ jobs:
           COMMIT: ${{ github.sha }}
           NOM_APK: ${{ needs.apk.outputs.nom }}
         run: |
+          set -euo pipefail
           DEST=/var/www/imports/apk
+          GARDER=5
           mkdir -p "$DEST"
-          cp "apk-recu/$NOM_APK" "$DEST/crm-app.apk.part"
           NOM_SUR=$(printf '%s' "$NOM_APK" | tr -cd 'A-Za-z0-9._-')
           VERSION_SURE=$(printf '%s' "$VERSION" | tr -cd 'A-Za-z0-9._-')
-          printf '{"version":"%s","nom":"%s","commit":"%s","construitLe":"%s"}\n' "$VERSION_SURE" "$NOM_SUR" "${COMMIT:0:7}" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$DEST/crm-app.apk.json.part"
-          # APK d'abord, puis ses informations : la console ne voit jamais des infos d'une autre version que le fichier.
+          # Nom exploitable seulement : forme abc-crm-*.apk, et jamais le nom réservé à la dernière version.
+          if [[ ! "$NOM_SUR" =~ ^[A-Za-z0-9._-]{1,80}\.apk$ || "$NOM_SUR" == "crm-app.apk" ]]; then
+            echo "Nom d'APK invalide : $NOM_SUR" >&2
+            exit 1
+          fi
+          CONSTRUIT=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          JSON=$(printf '{"version":"%s","nom":"%s","commit":"%s","construitLe":"%s"}\n' "$VERSION_SURE" "$NOM_SUR" "${COMMIT:0:7}" "$CONSTRUIT")
+
+          # 1. Version archivée : APK d'abord, puis ses informations (écriture atomique .part puis mv).
+          #    Même nom de version : le build le plus récent remplace l'ancien.
+          cp "apk-recu/$NOM_APK" "$DEST/$NOM_SUR.part"
+          printf '%s\n' "$JSON" > "$DEST/$NOM_SUR.json.part"
+          mv "$DEST/$NOM_SUR.part" "$DEST/$NOM_SUR"
+          mv "$DEST/$NOM_SUR.json.part" "$DEST/$NOM_SUR.json"
+
+          # 2. « Dernière version » (crm-app.apk + .json), inchangée pour la console : lien dur si possible, sinon copie.
+          ln -f "$DEST/$NOM_SUR" "$DEST/crm-app.apk.part" 2>/dev/null || cp "$DEST/$NOM_SUR" "$DEST/crm-app.apk.part"
+          printf '%s\n' "$JSON" > "$DEST/crm-app.apk.json.part"
           mv "$DEST/crm-app.apk.part" "$DEST/crm-app.apk"
           mv "$DEST/crm-app.apk.json.part" "$DEST/crm-app.apk.json"
+
+          # 3. Purge : ne garder que les $GARDER APK les plus récents (date de construction), jamais celui qu'on vient de déposer.
+          #    Seuls les noms strictement valides, listés par leur .json, sont candidats ; aucun rm sur un glob.
+          LISTE=()
+          for j in "$DEST"/*.apk.json; do
+            [ -f "$j" ] || continue
+            base=${j##*/}
+            [ "$base" = "crm-app.apk.json" ] && continue
+            [[ "$base" =~ ^[A-Za-z0-9._-]{1,80}\.apk\.json$ ]] || continue
+            date=$(sed -n 's/.*"construitLe":"\([^"]*\)".*/\1/p' "$j" | head -n1)
+            LISTE+=("$(printf '%s\t%s' "${date:-0}" "${base%.json}")")
+          done
+          i=0
+          while IFS=$'\t' read -r _ nom; do
+            i=$((i + 1))
+            [ "$i" -le "$GARDER" ] && continue
+            [ "$nom" = "$NOM_SUR" ] && continue
+            [ -n "$nom" ] || continue
+            echo "Purge de $nom"
+            rm -f -- "$DEST/$nom" "$DEST/$nom.json"
+          done < <(printf '%s\n' "${LISTE[@]}" | sort -r)
+
           rm -rf apk-recu
           ls -l "$DEST"

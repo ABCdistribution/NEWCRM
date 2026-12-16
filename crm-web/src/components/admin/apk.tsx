@@ -1,13 +1,13 @@
 import { Download, Smartphone } from 'lucide-react';
-import { getAdminApk } from '@/lib/api';
-import { formaterDateApk, formaterTailleMo } from '@/lib/apk';
+import { getAdminApk, getAdminApkVersions } from '@/lib/api';
+import { formaterDateApk, formaterTailleMo, nomApkValide } from '@/lib/apk';
 
 const LIEN_TELECHARGER =
   'inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
 
 /** Onglet « Application mobile » : état de l'APK de crm-app déposé sur le serveur. */
 export async function AdminApkOnglet() {
-  const apk = await getAdminApk();
+  const [apk, versions] = await Promise.all([getAdminApk(), getAdminApkVersions()]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -57,6 +57,51 @@ export async function AdminApkOnglet() {
           </>
         )}
       </section>
+
+      {versions.length > 0 && (
+        <section aria-labelledby="apk-versions-titre" className="rounded-2xl bg-white p-5 shadow-card">
+          <h2 id="apk-versions-titre" className="text-base font-semibold">
+            Versions précédentes
+          </h2>
+          <p className="mt-1 text-sm text-neutral-600">Les {versions.length} dernières versions conservées sur le serveur.</p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-neutral-200 text-xs font-medium uppercase tracking-wide text-neutral-500">
+                  <th scope="col" className="py-2 pr-4">Version</th>
+                  <th scope="col" className="py-2 pr-4">Construit le</th>
+                  <th scope="col" className="py-2 pr-4">Taille</th>
+                  <th scope="col" className="py-2 text-right">
+                    <span className="sr-only">Télécharger</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {versions.map((v) => (
+                  <tr key={v.nom} className="border-b border-neutral-100 last:border-0">
+                    <td className="py-2.5 pr-4 font-medium">{v.nom.replace(/\.apk$/i, '')}</td>
+                    <td className="py-2.5 pr-4">{formaterDateApk(v.construitLe ?? v.modifieLe)}</td>
+                    <td className="py-2.5 pr-4">{formaterTailleMo(v.tailleOctets)}</td>
+                    <td className="py-2.5 text-right">
+                      {nomApkValide(v.nom) && (
+                        <a
+                          href={`/admin/apk/${encodeURIComponent(v.nom)}`}
+                          download={v.nom}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-brand px-3 py-1.5 text-sm font-semibold text-brand transition hover:bg-brand/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+                        >
+                          <Download size={16} aria-hidden />
+                          Télécharger
+                          <span className="sr-only"> {v.nom}</span>
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

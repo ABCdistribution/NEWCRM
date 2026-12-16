@@ -30,3 +30,26 @@ export function formaterDateApk(iso: string | undefined | null): string {
   if (Number.isNaN(d.getTime())) return '—';
   return d.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Paris' });
 }
+
+/** Version archivée de l'APK (GET /admin/apk/versions). */
+export type ApkVersion = {
+  nom: string;
+  version?: string;
+  commit?: string;
+  construitLe?: string;
+  tailleOctets: number;
+  modifieLe: string;
+};
+
+/** Nom de fichier d'APK accepté par le relais (même règle que l'API) : jamais de chemin, `.apk` obligatoire. */
+const NOM_APK_VALIDE = /^[A-Za-z0-9._-]{1,80}\.apk$/;
+
+/** Vrai si le nom est un nom d'APK sûr (lettres, chiffres, `.`, `_`, `-`, extension `.apk`, pas de `..`). */
+export function nomApkValide(nom: unknown): nom is string {
+  return typeof nom === 'string' && NOM_APK_VALIDE.test(nom) && !nom.includes('..');
+}
+
+/** Chemin API du téléchargement d'une version ; null si le nom est invalide. */
+export function cheminTelechargementVersion(nom: unknown): string | null {
+  return nomApkValide(nom) ? `/admin/apk/telecharger/${encodeURIComponent(nom)}` : null;
+}

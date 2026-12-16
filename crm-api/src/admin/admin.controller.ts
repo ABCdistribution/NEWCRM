@@ -1,4 +1,4 @@
-import { Controller, Get, Query, StreamableFile, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Query, StreamableFile, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@crm/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -50,6 +50,23 @@ export class AdminController {
   @ApiOperation({ summary: "Télécharge l'APK de crm-app (404 s'il est absent)" })
   async apkTelecharger() {
     const { flux, taille, nom } = await this.apk.ouvrir();
+    return new StreamableFile(flux, {
+      type: 'application/vnd.android.package-archive',
+      disposition: `attachment; filename="${nom}"`,
+      length: taille,
+    });
+  }
+
+  @Get('apk/versions')
+  @ApiOperation({ summary: "Versions de l'APK de crm-app conservées sur le serveur (5 dernières, la plus récente d'abord)" })
+  apkVersions() {
+    return this.apk.versions();
+  }
+
+  @Get('apk/telecharger/:nom')
+  @ApiOperation({ summary: "Télécharge une version précise de l'APK (nom issu de apk/versions ; 404 sinon)" })
+  async apkTelechargerVersion(@Param('nom') nomDemande: string) {
+    const { flux, taille, nom } = await this.apk.ouvrirVersion(nomDemande);
     return new StreamableFile(flux, {
       type: 'application/vnd.android.package-archive',
       disposition: `attachment; filename="${nom}"`,
