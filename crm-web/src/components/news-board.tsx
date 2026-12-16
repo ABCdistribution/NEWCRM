@@ -4,8 +4,9 @@ import { BannierePage } from '@/components/banniere-page';
 import { useActionState, useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, Eye, EyeOff, Image as ImageIcon, Newspaper, Pencil, Plus, Trash2, User, X } from 'lucide-react';
+import { CalendarDays, Eye, EyeOff, FileText, Image as ImageIcon, Newspaper, Pencil, Plus, Trash2, User, X } from 'lucide-react';
 import type { News, NewsPage } from '@/lib/news';
+import { ACCEPT_FICHIER_NEWS, estImageNews, estPdfNews, tailleLisible, urlFichierNews } from '@/lib/news-fichier';
 import { saveNews, setNewsPubliee, deleteNews, type NewsFormState } from '@/lib/news-actions';
 
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -21,15 +22,39 @@ function dateNews(n: News): string {
   return DATE_FMT.format(new Date(n.publieeAt ?? n.createdAt));
 }
 
-function Thumb({ src }: { src: string | null }) {
+/** Image de la news : le fichier envoyé (relayé par /news-fichier) prime sur l'adresse saisie. */
+function srcImage(n: News): string | null {
+  if (estImageNews(n.fichier)) return urlFichierNews(n.id, `${n.updatedAt}-${n.fichier?.taille}`);
+  return n.imageUrl;
+}
+
+function Thumb({ news }: { news: News }) {
+  const src = srcImage(news);
   if (src) {
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-11 w-14 shrink-0 rounded-lg border border-neutral-100 object-cover dark:border-navy-700" />;
   }
+  const Icone = estPdfNews(news.fichier) ? FileText : ImageIcon;
   return (
     <span className="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-brand dark:text-accent" aria-hidden>
-      <ImageIcon size={18} />
+      <Icone size={18} />
     </span>
+  );
+}
+
+/** Lien « Ouvrir le PDF » : nouvel onglet, le PDF vient de /news-fichier (jamais de contenu HTML). */
+function LienPdf({ news }: { news: News }) {
+  if (!news.fichier || !estPdfNews(news.fichier)) return null;
+  return (
+    <a
+      href={urlFichierNews(news.id, `${news.updatedAt}-${news.fichier.taille}`)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={`mt-3 inline-flex max-w-full items-center gap-2 rounded-full bg-brand/10 px-3 py-1.5 text-sm font-medium text-brand transition hover:bg-brand/20 dark:text-accent ${focus}`}
+    >
+      <FileText size={15} aria-hidden className="shrink-0" />
+      <span className="truncate">Ouvrir le PDF ({news.fichier.nom}, {tailleLisible(news.fichier.taille)})</span>
+    </a>
   );
 }
 
@@ -102,7 +127,7 @@ export function NewsBoard({ data, canManage }: { data: NewsPage; canManage: bool
                 onClick={() => setDetailId(n.id)}
                 className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-neutral-50 dark:hover:bg-navy-800 ${focus}`}
               >
-                <Thumb src={n.imageUrl} />
+                <Thumb news={n} />
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold">{n.titre}</span>
@@ -137,10 +162,11 @@ export function NewsBoard({ data, canManage }: { data: NewsPage; canManage: bool
             <span className="inline-flex items-center gap-1"><CalendarDays size={12} aria-hidden />{dateNews(detail)}</span>
             {canManage ? <Pastille publiee={detail.publiee} /> : null}
           </div>
-          {detail.imageUrl ? (
+          {srcImage(detail) ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={detail.imageUrl} alt={`Illustration : ${detail.titre}`} referrerPolicy="no-referrer" className="mt-3 max-h-72 w-full rounded-xl object-cover" />
+            <img src={srcImage(detail) ?? ''} alt={`Illustration : ${detail.titre}`} referrerPolicy="no-referrer" className="mt-3 max-h-72 w-full rounded-xl object-cover" />
           ) : null}
+          <LienPdf news={detail} />
           {/* Texte brut : rendu comme texte (jamais en HTML), retours à la ligne conservés. */}
           <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-relaxed">{detail.contenu}</p>
           {canManage ? (
@@ -199,24 +225,48 @@ function Formulaire({ news, onClose }: { news: News | null; onClose: () => void 
     if (state.ok) onClose();
   }, [state, onClose]);
 
+  // News déjà créée par un envoi précédent dont le fichier a échoué : on la modifie au lieu d'en créer une autre.
+  const id = news?.id ?? state.newsId;
+  const v = state.valeurs;
+  const fichierActuel = news?.fichier ?? null;
+
   return (
-    <Feuille titre={news ? 'Modifier la news' : 'Nouvelle news'} onClose={onClose}>
+    <Feuille titre={id ? 'Modifier la news' : 'Nouvelle news'} onClose={onClose}>
       <form action={action} className="flex flex-col gap-3">
-        {news ? <input type="hidden" name="id" value={news.id} /> : null}
+        {id ? <input type="hidden" name="id" value={id} /> : null}
         <label className="flex flex-col gap-1 text-xs font-medium text-neutral-500">
           Titre
-          <input name="titre" required maxLength={200} defaultValue={news?.titre ?? ''} className={field} />
+          <input name="titre" required maxLength={200} defaultValue={v?.titre ?? news?.titre ?? ''} className={field} />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-neutral-500">
           Contenu (texte brut)
-          <textarea name="contenu" required maxLength={20000} rows={8} defaultValue={news?.contenu ?? ''} className={field} />
+          <textarea name="contenu" required maxLength={20000} rows={8} defaultValue={v?.contenu ?? news?.contenu ?? ''} className={field} />
         </label>
+        <div className="flex flex-col gap-1.5">
+          <label className="flex flex-col gap-1 text-xs font-medium text-neutral-500">
+            Photo ou PDF (10 Mo max)
+            <input
+              type="file"
+              name="fichier"
+              accept={ACCEPT_FICHIER_NEWS}
+              className={`${field} file:mr-3 file:rounded-md file:border-0 file:bg-brand/10 file:px-3 file:py-1 file:text-sm file:font-medium file:text-brand dark:file:text-accent`}
+            />
+          </label>
+          {fichierActuel ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="retirerFichier" className="h-4 w-4 accent-brand" />
+              <span>
+                Retirer le fichier actuel : {fichierActuel.nom} ({tailleLisible(fichierActuel.taille)})
+              </span>
+            </label>
+          ) : null}
+        </div>
         <label className="flex flex-col gap-1 text-xs font-medium text-neutral-500">
-          Image (adresse https ou chemin commençant par « / », facultatif)
-          <input name="imageUrl" maxLength={500} defaultValue={news?.imageUrl ?? ''} placeholder="https://…" className={field} />
+          Ou image par adresse (https, ou chemin commençant par « / »)
+          <input name="imageUrl" maxLength={500} defaultValue={v?.imageUrl ?? news?.imageUrl ?? ''} placeholder="https://…" className={field} />
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="publiee" defaultChecked={news?.publiee ?? false} className="h-4 w-4 accent-brand" />
+          <input type="checkbox" name="publiee" defaultChecked={v?.publiee ?? news?.publiee ?? false} className="h-4 w-4 accent-brand" />
           Publiée (visible par tous les utilisateurs)
         </label>
         {state.error ? <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p> : null}

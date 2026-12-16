@@ -70,6 +70,7 @@ const INCHANGEES = [
   `/avatar/${ID}`,
   `/pj/${ID}/${ID_EXEMPLE_2}`,
   `/visite-photo/${ID}/${ID_EXEMPLE_2}`,
+  `/news-fichier/${ID}`,
   `/visites/${ID}`,
 ];
 

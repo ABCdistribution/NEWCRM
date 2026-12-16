@@ -1637,11 +1637,27 @@ model News {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime? // suppression logique
+  fichier   NewsFichier? // pièce jointe unique (image ou PDF)
 
   @@index([publiee, publieeAt])
   @@index([deletedAt])
   @@index([auteurId])
   @@map("news")
+}
+
+/// Fichier unique attaché à une news (image ou PDF), stocké en base comme les photos de visite.
+/// Les octets (`donnees`) ne sont jamais sélectionnés dans les listes.
+model NewsFichier {
+  id        String   @id @default(uuid()) @db.Uuid
+  newsId    String   @unique @db.Uuid
+  news      News     @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  nom       String
+  mime      String
+  taille    Int
+  donnees   Bytes
+  createdAt DateTime @default(now())
+
+  @@map("news_fichiers")
 }
 
 // --- Suivi logistique DeliveryFlow (lecture seule) -------------------

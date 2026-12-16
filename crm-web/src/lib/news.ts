@@ -1,4 +1,5 @@
 import { serverFetch, qs, type Role } from './api';
+import type { FichierNews } from './news-fichier';
 
 /** Une news telle que renvoyée par l'API (`/news`). Le contenu est du TEXTE BRUT. */
 export type News = {
@@ -7,6 +8,8 @@ export type News = {
   extrait: string;
   contenu: string;
   imageUrl: string | null;
+  /** Photo ou PDF envoyé (octets servis par `/news-fichier/:id`) ; null si aucun. */
+  fichier: FichierNews | null;
   publiee: boolean;
   publieeAt: string | null;
   createdAt: string;
@@ -27,7 +30,9 @@ export async function listNews(page: number, pageSize = 10): Promise<NewsPage | 
   try {
     const res = await serverFetch(`/news${qs({ page, pageSize })}`);
     if (!res.ok) return null;
-    return (await res.json()) as NewsPage;
+    const data = (await res.json()) as NewsPage;
+    // API plus ancienne que le front : sans le champ `fichier`, la news n'a simplement pas de fichier.
+    return { ...data, items: data.items.map((n) => ({ ...n, fichier: n.fichier ?? null })) };
   } catch {
     return null;
   }

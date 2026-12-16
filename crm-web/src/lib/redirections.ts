@@ -30,7 +30,7 @@
  * Adresses INCHANGÉES, donc sans redirection (une source ici masquerait la vraie page) :
  *  - ABC Sales : /, /agenda, /clients, /clients/:id, /commandes, /commandes/:id, /news, /parametres,
  *    /produits, /promos, /qualite, /visites ;
- *  - ABC Sales et ABC Pilot : /login, /avatar/:id ; ABC Pilot seul : /pj/:id/:pjId ;
+ *  - ABC Sales et ABC Pilot : /login, /avatar/:id ; ABC Pilot seul : /pj/:id/:pjId ; nouveau : /news-fichier/:id ;
  *  - l'ancienne racine « / » d'ABC Pilot renvoyait vers /pilotage : « / » est désormais l'accueil.
  * Volontairement NON reprise : l'ancien rewrite /api/:path* vers l'API (le navigateur n'appelle jamais l'API,
  * uniquement serverFetch et les Server Actions).

@@ -25,7 +25,7 @@ const HORS_TABLE = new Map<string, string>([
 ]);
 
 /** Route handlers attendus (hors table : ils relaient l'API avec le JWT du cookie, l'API reste juge). */
-const ROUTE_HANDLERS_ATTENDUS = ['/admin/apk', '/admin/apk/[nom]', '/avatar/[id]', '/pj/[id]/[pjId]', '/visite-photo/[id]/[photoId]'];
+const ROUTE_HANDLERS_ATTENDUS = ['/admin/apk', '/admin/apk/[nom]', '/avatar/[id]', '/news-fichier/[id]', '/pj/[id]/[pjId]', '/visite-photo/[id]/[photoId]'];
 
 describe('table ROUTES', () => {
   it('aucun href en double', () => {
