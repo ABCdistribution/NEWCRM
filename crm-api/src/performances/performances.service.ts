@@ -3,6 +3,7 @@ import { Prisma } from '@crm/database';
 import { niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
+import { anneeObjectif } from '../common/annee-objectif.util';
 
 @Injectable()
 export class PerformancesService {
@@ -30,6 +31,8 @@ export class PerformancesService {
       dateAnnulation: null,
       dateCommande: { gte: debut, lt: fin },
     };
+
+    const anneeObj = await anneeObjectif(this.prisma, annee);
 
     const [caMois, caMoisN1, nbCommandes, commandants, portefeuille, sansCommande, courbe, objectif, classement, visitesMois] =
       await Promise.all([
@@ -85,7 +88,7 @@ export class PerformancesService {
         this.prisma.objectif.aggregate({
           _sum: { cibleCa: true },
           where: {
-            annee,
+            annee: anneeObj,
             client: {
               deletedAt: null,
               OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }],

@@ -5,6 +5,7 @@ import { PlanningsService } from '../plannings/plannings.service';
 import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { REGIONS_FR, regionFromDept } from '../common/regions-fr.util';
+import { anneeObjectif } from '../common/annee-objectif.util';
 
 /** Clé canonique d'un code représentant : « 068 » et « 68 » comptent ensemble. */
 function canonRepr(code: string): string {
@@ -88,6 +89,7 @@ export class DashboardService {
 
     // CA du mois vs objectif : cible mensuelle = somme des objectifs annuels
     // des magasins du périmètre / 12.
+    const anneeObj = await anneeObjectif(this.prisma, now.getFullYear());
     const [caMoisAgg, objAgg] = await Promise.all([
       this.prisma.commande.aggregate({
         _sum: { montantTotal: true },
@@ -96,7 +98,7 @@ export class DashboardService {
       this.prisma.objectif.aggregate({
         _sum: { cibleCa: true },
         where: {
-          annee: now.getFullYear(),
+          annee: anneeObj,
           ...(idRepr
             ? {
                 client: {
@@ -335,6 +337,7 @@ export class DashboardService {
       commandes: { none: { dateAnnulation: null, dateCommande: { gte: debut, lt: fin } } },
     };
 
+    const anneeObj = await anneeObjectif(this.prisma, annee);
     const [commandants, magasinsTotal, sansCommandeCount, sansCommandeExemples, objectifs, secteurs] =
       await Promise.all([
         emptyScope
@@ -362,7 +365,7 @@ export class DashboardService {
         // pour reconstituer l'objectif de chaque représentant (mensuel = /12).
         this.prisma.objectif.findMany({
           where: {
-            annee,
+            annee: anneeObj,
             client: {
               deletedAt: null,
               ...(scopeSecteur

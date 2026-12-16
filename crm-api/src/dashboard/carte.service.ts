@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 import { CARTE_LIMITE_POINTS, canonRepr } from './carte.util';
 import { QueryCarteSecteurDto } from './dto/query-carte-secteur.dto';
+import { anneeObjectif } from '../common/annee-objectif.util';
 
 type Appelant = Pick<User, 'id' | 'role' | 'regionId'>;
 
@@ -77,6 +78,7 @@ export class CarteService {
     const debut = new Date(annee, mois - 1, 1);
     const fin = new Date(annee, mois, 1);
     const codes = me.idRepr?.trim() ? idReprVariants(me.idRepr.trim()) : [];
+    const anneeObj = await anneeObjectif(this.prisma, annee);
     const [cmd, obj, visites] = await Promise.all([
       codes.length
         ? this.prisma.commande.aggregate({
@@ -88,7 +90,7 @@ export class CarteService {
       codes.length
         ? this.prisma.objectif.aggregate({
             where: {
-              annee,
+              annee: anneeObj,
               client: { deletedAt: null, OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] },
             },
             _sum: { cibleCa: true },
@@ -191,6 +193,7 @@ export class CarteService {
     const codes = new Set<string>();
     for (const u of users) if (u.idRepr) for (const v of idReprVariants(u.idRepr)) codes.add(v);
     const codesListe = [...codes];
+    const anneeObj = await anneeObjectif(this.prisma, annee);
     const [cmdRows, objRows, visRows] = await Promise.all([
       codesListe.length
         ? this.prisma.commande.groupBy({
@@ -203,7 +206,7 @@ export class CarteService {
       codesListe.length
         ? this.prisma.objectif.findMany({
             where: {
-              annee,
+              annee: anneeObj,
               client: {
                 deletedAt: null,
                 OR: [{ idCommercial1: { in: codesListe } }, { idCommercial2: { in: codesListe } }],
