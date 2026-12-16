@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Filter, RotateCcw, Search } from 'lucide-react';
-import { BandeauExemple } from './bandeau-exemple';
 import { RappelDetail } from './rappel-detail';
 
 /** Bordereau de retour de produits rappelés, saisi en magasin par le promoteur. */
@@ -102,18 +101,9 @@ export function RappelsBoard() {
   const selectCls =
     'rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs outline-none transition focus:border-brand dark:border-navy-700 dark:bg-navy-950 dark:focus:border-accent';
 
-  // Les bordereaux (et leurs lignes, générées) sont fictifs : le dire, sans quoi ils passent pour des rappels réels.
-  const bandeau = (
-    <BandeauExemple>
-      Les bordereaux de retour et leurs lignes sont fictifs : le flux de rappels n'est pas encore branché sur l'API. Ne vous
-      en servez pas pour agir ni pour décider.
-    </BandeauExemple>
-  );
-
   if (detail) {
     return (
       <div className="flex min-w-0 flex-col gap-3">
-        {bandeau}
         <RappelDetail bordereau={detail} onRetour={() => setDetail(null)} />
       </div>
     );
@@ -121,7 +111,6 @@ export function RappelsBoard() {
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
-      {bandeau}
 
       {/* Filtres */}
       <div className="flex flex-wrap items-end gap-2 rounded-2xl bg-white p-3 shadow-card">
