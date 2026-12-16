@@ -1,4 +1,5 @@
 import 'package:crm_app/core/models/models.dart';
+import 'package:crm_app/core/theme/theme.dart';
 import 'package:crm_app/core/ui/ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,4 +58,26 @@ void main() {
     expect(fond.a, 1);
     expect(fond, isNot(Colors.white));
   });
+
+  testWidgets(
+    'SelecteurJours : sélection pleine, le jour en cours reste teinté',
+    (tester) async {
+      await pumpEcran(
+        tester,
+        SelecteurJours(
+          jours: jours,
+          index: 2,
+          selectionPleine: true,
+          onChanged: (_) {},
+        ),
+        role: Role.promoteur,
+      );
+      final acc = tester.element(find.text('Mer')).univers.acc;
+      expect(_fondTuile(tester, 'Mer'), acc);
+      final enCours = _fondTuile(tester, 'Mar')!;
+      expect(enCours, isNot(acc));
+      expect(enCours.a, lessThan(0.5));
+      expect(_fondTuile(tester, 'Lun'), isNot(acc));
+    },
+  );
 }

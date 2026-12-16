@@ -197,6 +197,9 @@ class JourItem {
 }
 
 /// Sélecteur de jours de la semaine (`.jours` / `.jour`) : cinq tuiles, la sélectionnée en blanc.
+///
+/// `selectionPleine` : la tuile sélectionnée prend la couleur pleine de l'univers (texte blanc), comme le jour en cours
+/// sélectionné ; le jour en cours reste une teinte légère de cette couleur.
 class SelecteurJours extends StatelessWidget {
   const SelecteurJours({
     super.key,
@@ -204,23 +207,33 @@ class SelecteurJours extends StatelessWidget {
     required this.index,
     required this.onChanged,
     this.margeHaut = 14,
+    this.selectionPleine = false,
   });
 
   final List<JourItem> jours;
   final int index;
   final ValueChanged<int> onChanged;
   final double margeHaut;
+  final bool selectionPleine;
 
-  /// Fond d'une tuile : jour en cours sélectionné = couleur pleine, jour en cours = teinte de la couleur,
-  /// jour sélectionné = blanc, autre = blanc translucide.
-  static Color _fond(bool aujourdhui, bool selectionne, Color acc) {
-    if (aujourdhui) return selectionne ? acc : acc.withValues(alpha: 0.16);
+  /// Fond d'une tuile : tuile pleine (jour en cours sélectionné, ou sélection pleine) = couleur pleine, jour en cours =
+  /// teinte de la couleur, jour sélectionné = blanc, autre = blanc translucide.
+  static Color _fond(
+    bool aujourdhui,
+    bool selectionne,
+    Color acc,
+    bool pleine,
+  ) {
+    if (pleine) return acc;
+    if (aujourdhui) return acc.withValues(alpha: 0.16);
     return selectionne ? Colors.white : Colors.white.withValues(alpha: 0.6);
   }
 
   @override
   Widget build(BuildContext context) {
     final u = context.univers;
+    bool pleine(int i) =>
+        i == index && (jours[i].aujourdhui || selectionPleine);
     return Padding(
       padding: EdgeInsets.only(top: margeHaut),
       child: Row(
@@ -233,7 +246,12 @@ class SelecteurJours extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 9),
                   decoration: BoxDecoration(
-                    color: _fond(jours[i].aujourdhui, i == index, u.acc),
+                    color: _fond(
+                      jours[i].aujourdhui,
+                      i == index,
+                      u.acc,
+                      pleine(i),
+                    ),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: i == index ? u.ombreDouce : null,
                   ),
@@ -244,7 +262,7 @@ class SelecteurJours extends StatelessWidget {
                         style: AppText.t(
                           12,
                           w: FontWeight.w600,
-                          c: jours[i].aujourdhui && i == index
+                          c: pleine(i)
                               ? Colors.white
                               : i == index || jours[i].aujourdhui
                               ? u.acc
@@ -258,7 +276,7 @@ class SelecteurJours extends StatelessWidget {
                           style: AppText.t(
                             19,
                             w: FontWeight.w700,
-                            c: jours[i].aujourdhui && i == index
+                            c: pleine(i)
                                 ? Colors.white
                                 : jours[i].aujourdhui
                                 ? u.acc
@@ -271,7 +289,7 @@ class SelecteurJours extends StatelessWidget {
                         style: AppText.t(
                           10.5,
                           w: FontWeight.w700,
-                          c: jours[i].aujourdhui && i == index
+                          c: pleine(i)
                               ? Colors.white
                               : i == index || jours[i].aujourdhui
                               ? u.acc

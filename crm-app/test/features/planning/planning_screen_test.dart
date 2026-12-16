@@ -2,6 +2,7 @@ import 'package:crm_app/core/models/models.dart';
 import 'package:crm_app/core/nav/nav.dart';
 import 'package:crm_app/core/state/state.dart';
 import 'package:crm_app/core/ui/ui.dart';
+import 'package:crm_app/features/clients/fiche_magasin_screen.dart';
 import 'package:crm_app/features/planning/formulaire_rdv_sheet.dart';
 import 'package:crm_app/features/planning/planning_screen.dart';
 import 'package:crm_app/features/planning/state/planning_state.dart';
@@ -23,55 +24,62 @@ Future<void> attendreToast(WidgetTester tester) =>
 
 void main() {
   group('promoteur : planning en lecture seule', () {
-    testWidgets('en-tête, jours et lignes du planning composé par l’encadrement', (
-      tester,
-    ) async {
-      await pumpEcran(tester, const PlanningScreen(), role: Role.promoteur);
-      expect(find.text('Mon planning'), findsOneWidget);
-      expect(find.text('Semaine 45 · 2 – 6 novembre'), findsOneWidget);
-      expect(find.text('‹'), findsOneWidget);
-      expect(find.text('›'), findsOneWidget);
-      for (final j in ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven']) {
-        expect(find.text(j), findsOneWidget);
-      }
-      for (final n in ['2', '3', '4', '5', '6']) {
-        expect(find.text(n), findsOneWidget);
-      }
-      // Lundi 1, mardi 1, mercredi 2, jeudi 1, vendredi 1.
-      expect(find.text('1 RDV'), findsNWidgets(4));
-      expect(find.text('2 RDV'), findsOneWidget);
+    testWidgets(
+      'en-tête, jours et lignes du planning composé par l’encadrement',
+      (tester) async {
+        await pumpEcran(tester, const PlanningScreen(), role: Role.promoteur);
+        expect(find.text('Mon planning'), findsOneWidget);
+        expect(find.text('Semaine 45 · 2 – 6 novembre'), findsOneWidget);
+        expect(find.text('‹'), findsOneWidget);
+        expect(find.text('›'), findsOneWidget);
+        for (final j in ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven']) {
+          expect(find.text(j), findsOneWidget);
+        }
+        for (final n in ['2', '3', '4', '5', '6']) {
+          expect(
+            find.descendant(
+              of: find.byType(SelecteurJours),
+              matching: find.text(n),
+            ),
+            findsOneWidget,
+          );
+        }
+        // Lundi 1, mardi 1, mercredi 2, jeudi 1, vendredi 1.
+        expect(find.text('1 RDV'), findsNWidgets(4));
+        expect(find.text('2 RDV'), findsOneWidget);
 
-      // Bandeau en lecture seule : œil, pas de phase, pas de « Prévu vs réalisé », pas de bouton.
-      expect(find.text('👁'), findsOneWidget);
-      expect(find.text('Planning de la semaine'), findsOneWidget);
-      expect(find.text('Rapport en cours'), findsNothing);
-      expect(find.text('Prévu vs réalisé'), findsNothing);
-      expect(find.text('Enregistrer la prévision'), findsNothing);
+        // Pas de bandeau de phase, pas de « Prévu vs réalisé », pas de bouton.
+        expect(find.text('👁'), findsNothing);
+        expect(find.text('Planning de la semaine'), findsNothing);
+        expect(find.text('Rapport en cours'), findsNothing);
+        expect(find.text('Prévu vs réalisé'), findsNothing);
+        expect(find.text('Enregistrer la prévision'), findsNothing);
 
-      // Mercredi : deux visites chez des clients, la première déjà faite ; aucun « Visite simple » en lecture seule.
-      expect(find.text('09:30'), findsOneWidget);
-      expect(find.text('Carrefour – Ivry-sur-Seine'), findsOneWidget);
-      expect(find.text('Fait ✓'), findsOneWidget);
-      expect(find.text('11:00'), findsOneWidget);
-      expect(find.text('Carrefour Market – Versailles'), findsOneWidget);
-      expect(find.text('Client'), findsOneWidget);
-      expect(find.text('Visite simple'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+        // Mercredi : deux visites chez des clients, la première déjà faite ; aucun « Visite simple » en lecture seule.
+        expect(find.text('09:30'), findsOneWidget);
+        expect(find.text('Carrefour – Ivry-sur-Seine'), findsOneWidget);
+        expect(find.text('Fait ✓'), findsOneWidget);
+        expect(find.text('11:00'), findsOneWidget);
+        expect(find.text('Carrefour Market – Versailles'), findsOneWidget);
+        expect(find.text('Client'), findsOneWidget);
+        expect(find.text('Visite simple'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('ni bouton « + », ni crayon, ni ouverture au toucher', (
+    testWidgets('ni bouton « + », ni crayon, ni formulaire de RDV', (
       tester,
     ) async {
       await pumpEcran(tester, const PlanningScreen(), role: Role.promoteur);
       expect(find.byType(AppFab), findsNothing);
+      expect(find.bySemanticsLabel('Ajouter un RDV'), findsNothing);
+      expect(find.textContaining('Ajouter'), findsNothing);
       expect(find.text('✎'), findsNothing);
       await tester.tap(find.text('Carrefour Market – Versailles'));
       await tester.pumpAndSettle();
       expect(find.byType(FormulaireRdvSheet), findsNothing);
-      expect(
-        ModalRoute.of(tester.element(find.byType(PlanningScreen)))!.isCurrent,
-        isTrue,
-      );
+      // Le toucher ouvre la fiche du client.
+      expect(find.byType(FicheMagasinScreen), findsOneWidget);
     });
 
     testWidgets('changer de jour change aussi le jour de l’accueil', (

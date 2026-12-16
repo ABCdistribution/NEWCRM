@@ -11,39 +11,35 @@ import '../../core/ui/ui.dart';
 import 'logic/logique_planning.dart';
 import 'state/planning_state.dart';
 import 'widgets/ecarts_carte.dart';
+import 'widgets/planning_promoteur.dart';
 
 /// Onglet « Mon planning » (tous les rôles). Maquette : `pageTournee` l.1010-1039 et `salesPlanning` l.1052.
 ///
-/// Le promoteur voit son planning en lecture seule (composé par son encadrement). Le chef de secteur et le directeur
-/// éditent le leur : jours, bandeau de phase (prévision, rapport en cours, validé), « Prévu vs réalisé », lignes du jour
-/// et bouton « ＋ » qui ouvre le formulaire de RDV.
+/// Le promoteur a son propre écran, en lecture seule (`PlanningPromoteur`) : son planning est composé par son
+/// encadrement. Le chef de secteur et le directeur éditent le leur : jours, bandeau de phase (prévision, rapport en
+/// cours, validé), « Prévu vs réalisé », lignes du jour et bouton « ＋ » qui ouvre le formulaire de RDV.
 class PlanningScreen extends ConsumerWidget {
   const PlanningScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final role = ref.watch(roleActifProvider);
-    final profil = ref.watch(profilActifProvider);
+    if (ref.watch(roleActifProvider) == Role.promoteur) {
+      return const PlanningPromoteur();
+    }
     final etat = ref.watch(crmProvider);
     final plan = ref.watch(planningProvider);
     final jour = ref.watch(jourPlanningProvider);
-    final promoteur = role == Role.promoteur;
     // Connecté, le planning vient du CRM : l'encadrement y ajoute des lignes (envoyées au CRM) mais ne modifie pas
     // les lignes existantes ni la prévision depuis l'application.
     final reel = DemoTemps.reel;
-    final lectureSeule = promoteur || reel;
-    final peutAjouter = !promoteur && !plan.verrouillee;
+    final lectureSeule = reel;
+    final peutAjouter = !plan.verrouillee;
     final u = context.univers;
 
-    // Connecté : le planning du CRM sur quelques semaines, semaine par semaine. Démonstration : le promoteur lit le
-    // planning que son encadrement a composé pour lui (semaine courante).
+    // Connecté : le planning du CRM sur quelques semaines, semaine par semaine.
     final decalage = reel ? ref.watch(semainePlanningProvider) : 0;
-    final lignesPlan = reel
-        ? etat.planningFenetre
-        : promoteur
-        ? etat.planDe(profil.nom)
-        : etat.etapes;
-    final sem = reel || promoteur ? decalage : null;
+    final lignesPlan = reel ? etat.planningFenetre : etat.etapes;
+    final sem = reel ? decalage : null;
     final lignes = lignesDuJour(lignesPlan, jour, sem: sem);
     final modifiee = previsionModifiee(plan.prevision, etat.etapes);
     final info = semaineInfo(decalage);
@@ -155,8 +151,8 @@ class PlanningScreen extends ConsumerWidget {
             ? 'Prévision figée${jourPrevu == null ? '' : ' le $jourPrevu'} (${nbLignes(nbPrevision)}).'
             : 'Prévision non renseignée cette semaine.';
     }
-    // Le promoteur n'a pas de rapport ; les semaines voisines n'ont pas la phase de la semaine courante.
-    if (promoteur || (reel && !semaineCourante)) {
+    // Les semaines voisines n'ont pas la phase de la semaine courante.
+    if (reel && !semaineCourante) {
       icone = '👁';
       titre = 'Planning de la semaine';
       detail = null;
@@ -186,7 +182,7 @@ class PlanningScreen extends ConsumerWidget {
     );
 
     final montrerEcarts =
-        !promoteur && semaineCourante && plan.phase != PhasePlanning.prevision;
+        semaineCourante && plan.phase != PhasePlanning.prevision;
     return PageUnivers(
       entete: entete,
       paddingBasFab: true,
@@ -217,7 +213,6 @@ class PlanningScreen extends ConsumerWidget {
             _CarteLigne(
               ligne: e,
               lectureSeule: lectureSeule,
-              promoteur: promoteur,
               masquerFait: plan.phase == PhasePlanning.prevision,
               prospect: e.cible == CiblePlanning.prospect
                   ? etat.prospectParId(e.ref ?? '')
@@ -249,24 +244,21 @@ class PlanningScreen extends ConsumerWidget {
   }
 }
 
-/// Une ligne du jour : heure et carte colorée. Au toucher (chef de secteur, directeur) : la fiche du client ou du
-/// prospect, sinon le formulaire de modification ; le crayon « ✎ » ouvre toujours le formulaire.
+/// Une ligne du jour : heure et carte colorée. Au toucher : la fiche du client ou du prospect, sinon le formulaire de
+/// modification ; le crayon « ✎ » ouvre toujours le formulaire.
 class _CarteLigne extends ConsumerWidget {
   const _CarteLigne({
     required this.ligne,
     required this.lectureSeule,
-    required this.promoteur,
     required this.masquerFait,
     required this.prospect,
   });
 
   final EtapePlanning ligne;
 
-  /// Aucune modification : promoteur, ou connecté au CRM (rien ne repart vers le CRM).
+  /// Aucune modification : connecté au CRM (rien ne repart vers le CRM).
   final bool lectureSeule;
 
-  /// Le promoteur ne consulte pas les fiches depuis son planning ; l'encadrement, oui.
-  final bool promoteur;
   final bool masquerFait;
   final Prospect? prospect;
 
@@ -288,10 +280,10 @@ class _CarteLigne extends ConsumerWidget {
       libelle: style.libelle,
       fond: Color(style.fond),
       texte: Color(style.texte),
-      detail: detailLigne(e, lectureSeule: promoteur),
+      detail: detailLigne(e, lectureSeule: false),
       classe: ref.watch(crmProvider.select((s) => s.classeEtape(e))),
       // Sans modification possible, seule une ligne qui vise un client ou un prospect s'ouvre (sa fiche).
-      onTap: promoteur || (lectureSeule && !avecFiche)
+      onTap: lectureSeule && !avecFiche
           ? null
           : () => _ouvrir(context, avecFiche),
       onModifier: !lectureSeule && avecFiche

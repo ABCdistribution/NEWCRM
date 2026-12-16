@@ -293,8 +293,8 @@ void main() {
   group('lecture seule du promoteur', () {
     testWidgets('la phase ne change pas son bandeau', (tester) async {
       await monter(tester, Role.promoteur, PhasePlanning.valide);
-      expect(find.text('👁'), findsOneWidget);
-      expect(find.text('Planning de la semaine'), findsOneWidget);
+      expect(find.text('👁'), findsNothing);
+      expect(find.text('Planning de la semaine'), findsNothing);
       expect(find.text('🔒'), findsNothing);
       expect(find.text('Aucune ligne ce jour.'), findsNothing);
     });

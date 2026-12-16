@@ -49,6 +49,65 @@ String detailLigne(EtapePlanning e, {required bool lectureSeule}) => [
 /// « 3 lignes », « 1 ligne ».
 String nbLignes(int n) => '$n ligne${n > 1 ? 's' : ''}';
 
+/// Une ligne qui compte comme visite : un client ou un prospect (ADM et lignes libres n'en sont pas).
+bool estVisitePlanning(EtapePlanning e) =>
+    e.cible == CiblePlanning.client || e.cible == CiblePlanning.prospect;
+
+/// Avancement des visites d'un ensemble de lignes : combien sont faites sur combien.
+class ProgressionVisites {
+  const ProgressionVisites({required this.faites, required this.total});
+
+  final int faites;
+  final int total;
+
+  /// Part faite, entre 0 et 1 (0 sans visite).
+  double get ratio => total == 0 ? 0 : faites / total;
+
+  /// « 2 / 4 visites », « 0 / 1 visite ».
+  String get libelle => '$faites / $total visite${total > 1 ? 's' : ''}';
+}
+
+/// Avancement des visites parmi `lignes` (les lignes ADM et libres ne comptent pas).
+ProgressionVisites progressionVisites(List<EtapePlanning> lignes) {
+  final visites = lignes.where(estVisitePlanning).toList();
+  return ProgressionVisites(
+    faites: visites.where((e) => e.fait).length,
+    total: visites.length,
+  );
+}
+
+/// Chiffres d'une semaine du planning : visites prévues et faites, clients distincts à voir.
+class ResumeSemaine {
+  const ResumeSemaine({required this.visites, required this.clients});
+
+  final ProgressionVisites visites;
+
+  /// Nombre de clients différents visés par les lignes « client » de la semaine.
+  final int clients;
+}
+
+/// Résumé de la semaine de décalage `sem` (nul : les lignes de la semaine courante) d'après les lignes du planning.
+ResumeSemaine resumeSemaine(List<EtapePlanning> lignesPlan, {int? sem}) {
+  final semaine = [
+    for (var i = 0; i < 5; i++) ...lignesDuJour(lignesPlan, i, sem: sem),
+  ];
+  return ResumeSemaine(
+    visites: progressionVisites(semaine),
+    clients: {
+      for (final e in semaine)
+        if (e.cible == CiblePlanning.client && e.ref != null) e.ref,
+    }.length,
+  );
+}
+
+/// Le bouton « Démarrer la visite » est proposé sur une ligne client, visite, pas encore faite, le jour en cours.
+bool peutDemarrerVisite(EtapePlanning e, {required bool jourEnCours}) =>
+    jourEnCours &&
+    e.cible == CiblePlanning.client &&
+    e.ref != null &&
+    e.visite &&
+    !e.fait;
+
 /// Rapport de la semaine 45 une fois validée : ligne ajoutée en tête des rapports précédents (`pageRapportsMes`).
 ///
 /// `ecarts` : comparaison prévision / planning ; nulle sans prévision (aucun pourcentage, aucun écart).
@@ -86,7 +145,8 @@ List<Magasin> clientsDe(String nom, List<Magasin> magasins) {
 /// date de validation.
 String piedValidation(DateTime? valideAt, {required bool auto}) {
   if (valideAt == null) return 'Rapport non validé';
-  final heure = '${deuxChiffres(valideAt.hour)}:${deuxChiffres(valideAt.minute)}';
+  final heure =
+      '${deuxChiffres(valideAt.hour)}:${deuxChiffres(valideAt.minute)}';
   return 'Validé${auto ? ' automatiquement' : ''} le ${DemoTemps.libelleJour(valideAt)} à $heure';
 }
 

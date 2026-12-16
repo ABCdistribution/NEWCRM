@@ -45,7 +45,7 @@ void main() {
   testWidgets('promoteur : onglet Planning en lecture seule', (tester) async {
     await allerAuPlanning(tester, Role.promoteur);
     expect(find.text('Mon planning'), findsOneWidget);
-    expect(find.text('Planning de la semaine'), findsOneWidget);
+    expect(find.text('Planning de la semaine'), findsNothing);
     expect(find.byType(AppFab), findsNothing);
     expect(tester.takeException(), isNull);
   });
