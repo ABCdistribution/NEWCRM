@@ -2,6 +2,7 @@
 library;
 
 export 'alertes.dart';
+export 'anciennete.dart';
 export 'briefing.dart';
 export 'classes.dart';
 export 'code_barres.dart';

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/accueil/alertes_sheet.dart';
+import '../../features/accueil/widgets/choix_client_visite_sheet.dart';
 import '../../features/catalogue/fiche_produit_sheet.dart';
 import '../../features/catalogue/filtres_catalogue_sheet.dart';
 import '../../features/catalogue/news_detail_sheet.dart';
@@ -164,6 +165,10 @@ class AppRoutes {
       ouvrirFiltresProspects(context);
 
   // ---- Visites ------------------------------------------------------------
+
+  /// Feuille « Nouvelle visite » : choix du client dans le portefeuille, puis démarrage de la visite chez lui.
+  static Future<void> nouvelleVisite(BuildContext context) =>
+      ouvrirChoixClientVisite(context);
 
   /// Écran d'une visite (`visite`) : étapes si c'est un brouillon, compte rendu sinon.
   static Future<void> visite(BuildContext context, String visiteId) =>

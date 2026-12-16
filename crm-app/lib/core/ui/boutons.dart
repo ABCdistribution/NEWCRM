@@ -36,6 +36,7 @@ class AppBouton extends StatelessWidget {
     this.petit = false,
     this.pleineLargeur = true,
     this.paddingH = 18,
+    this.icone,
   });
 
   final String label;
@@ -46,6 +47,9 @@ class AppBouton extends StatelessWidget {
   /// Vrai : occupe toute la largeur disponible. Faux : largeur du texte (`flex:none; width:auto`).
   final bool pleineLargeur;
   final double paddingH;
+
+  /// Icône SVG (une constante d'`AppIcons`) affichée avant le libellé, dans la couleur du texte.
+  final String? icone;
 
   @override
   Widget build(BuildContext context) {
@@ -80,6 +84,12 @@ class AppBouton extends StatelessWidget {
         fond = AppColors.pBleuFond;
         texte = AppColors.pBleuTexte;
     }
+    final libelle = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: AppText.t(petit ? 13 : 14, w: FontWeight.w700, c: texte),
+    );
     final corps = Container(
       height: hauteur,
       width: pleineLargeur ? double.infinity : null,
@@ -94,12 +104,16 @@ class AppBouton extends StatelessWidget {
         border: bordure,
         boxShadow: ombre,
       ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppText.t(petit ? 13 : 14, w: FontWeight.w700, c: texte),
-      ),
+      child: icone == null
+          ? libelle
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppIcon(icone!, size: petit ? 16 : 18, color: texte),
+                const SizedBox(width: 6),
+                Flexible(child: libelle),
+              ],
+            ),
     );
     final actif = onPressed != null;
     return Semantics(

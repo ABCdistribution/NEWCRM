@@ -14,9 +14,12 @@ import 'accueil_logique.dart';
 import 'widgets/bloc_envoi.dart';
 import 'widgets/bloc_livraisons.dart';
 import 'widgets/bloc_visites_pem.dart';
+import 'widgets/carte_clients_a_visiter.dart';
+import 'widgets/carte_planning_accueil.dart';
 
-/// Accueil du promoteur (maquette : `salesAccueil` l.1138-1156) : tuiles « Visites » et « CA / objectif du mois »,
-/// bouton « Nouvelle commande », suivi des livraisons, tournée du jour et brouillons de visite.
+/// Accueil du promoteur : assistant du jour. Tuiles « Visites » (faites / prévues) et « CA » (objectif du mois),
+/// actions « Nouvelle visite » et « Nouvelle commande », recherche d'un client, carte « Mon planning » de la semaine,
+/// « Mes clients à visiter », puis brouillons de visite, tournée du jour, visites PEM et suivi des livraisons.
 class AccueilPromoteur extends ConsumerWidget {
   const AccueilPromoteur({super.key});
 
@@ -29,11 +32,17 @@ class AccueilPromoteur extends ConsumerWidget {
     final moi = connecte ? null : promoteurParNom(etat.nomProfil)!;
     final ca = connecte ? (perf?.ca ?? 0) : moi!.real;
     final cible = connecte ? (perf?.cible ?? 0) : moi!.cible;
+    final pct = cible > 0 ? (ca / cible * 100).round() : 0;
     final lignes = lignesTournee(etat);
     final realisees = lignes
         .where((l) => l.etat == EtatTournee.realisee)
         .length;
-    final prochaine = prochaineVisitePrevue(etat);
+    // Connecté : planning du CRM sur plusieurs semaines. Démonstration : planning composé pour ce promoteur.
+    final planning = connecte
+        ? etat.planningFenetre
+        : etat.planDe(etat.nomProfil);
+    final faites = connecte ? (perf?.visites ?? 0) : realisees;
+    final prevues = connecte ? visitesPrevuesDuMois(planning) : lignes.length;
     final brouillons = etat.visites
         .where((v) => v.etat == EtatVisite.brouillon)
         .toList();
@@ -44,27 +53,42 @@ class AccueilPromoteur extends ConsumerWidget {
           children: [
             const BandeauBonjour(),
             TuilesRangee([
-              if (connecte)
-                Tuile(
-                  libelle: 'Visites du mois',
-                  valeur: '${perf?.visites ?? 0}',
-                )
-              else
-                Tuile(
-                  libelle: 'Visites',
-                  valeur: '$realisees',
-                  complement: '/ ${lignes.length}',
-                ),
               Tuile(
-                flex: 2,
-                libelle: 'CA / objectif du mois',
+                libelle: 'Visites',
+                valeur: '$faites',
+                complement: prevues > 0 ? '/ $prevues prévues' : null,
+                tailleComplement: 13,
+                poidsComplement: FontWeight.w600,
+                opaciteComplement: 0.7,
+              ),
+              Tuile(
+                libelle: 'CA',
                 valeur: eur(ca),
                 complement: '/ ${eur(cible)}',
                 tailleValeur: 19,
                 tailleComplement: 13,
                 poidsComplement: FontWeight.w600,
                 opaciteComplement: 0.7,
-                child: BarreObjectif(real: ca, cible: cible),
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: BarreObjectif(
+                          real: ca,
+                          cible: cible,
+                          margeHaut: 0,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Pastille(
+                        '$pct %',
+                        variante: VariantePastille.bleu,
+                        petite: true,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ]),
           ],
@@ -72,42 +96,25 @@ class AccueilPromoteur extends ConsumerWidget {
       ),
       enfants: [
         const BlocEnvoi(),
-        AppBouton(
-          '＋ Nouvelle commande',
-          variante: VarianteBouton.plein,
-          onPressed: () => AppRoutes.priseCommande(context),
+        Rangee(
+          children: [
+            AppBouton(
+              'Nouvelle visite',
+              variante: VarianteBouton.plein,
+              icone: AppIcons.plus,
+              onPressed: () => AppRoutes.nouvelleVisite(context),
+            ),
+            AppBouton(
+              'Nouvelle commande',
+              variante: VarianteBouton.tonal,
+              icone: AppIcons.panier,
+              onPressed: () => AppRoutes.priseCommande(context),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
-        BlocLivraisons(livraisons: livraisonsEnCours(etat)),
-        if (!connecte || lignes.isNotEmpty)
-          const TitreLigne('Ma tournée du jour', taille: 18),
-        for (final l in lignes) _CarteTournee(ligne: l),
-        const BlocVisitesPem(),
-        if (prochaine != null) ...[
-          const TitreLigne('Prochaine visite', taille: 16, margeHaut: 18),
-          AppCarte(
-            onTap: () => AppRoutes.ficheMagasin(context, prochaine.magasin.id),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                NomMagasin(
-                  prochaine.magasin.nom,
-                  classe: prochaine.magasin.classe,
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  [
-                    prochaine.date,
-                    if (prochaine.heure.isNotEmpty) prochaine.heure,
-                  ].join(' · '),
-                  style: AppText.sousCarte,
-                ),
-              ],
-            ),
-          ),
-        ],
         if (brouillons.isNotEmpty) ...[
-          const TitreLigne('Brouillons', taille: 16, margeHaut: 18),
+          const TitreLigne('Brouillons', taille: 16),
           for (final v in brouillons)
             AppCarte(
               onTap: () => AppRoutes.visite(context, v.id),
@@ -130,7 +137,58 @@ class AccueilPromoteur extends ConsumerWidget {
               ),
             ),
         ],
+        _BarreRechercheClient(
+          onTap: () => AppRoutes.allerOnglet(context, OngletApp.clients),
+        ),
+        CartePlanningAccueil(rdv: rdvParJour(planning)),
+        CarteClientsAVisiter(clients: clientsAVisiter(etat)),
+        if (!connecte || lignes.isNotEmpty)
+          const TitreLigne('Ma tournée du jour', taille: 18),
+        for (final l in lignes) _CarteTournee(ligne: l),
+        const BlocVisitesPem(),
+        BlocLivraisons(livraisons: livraisonsEnCours(etat)),
       ],
+    );
+  }
+}
+
+/// Fausse barre de recherche : un appui ouvre l'onglet Clients, où la recherche se fait.
+class _BarreRechercheClient extends StatelessWidget {
+  const _BarreRechercheClient({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final u = context.univers;
+    return Semantics(
+      button: true,
+      label: 'Rechercher un client',
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          height: 42,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: u.ombreDouce,
+          ),
+          child: Row(
+            children: [
+              const AppIcon(AppIcons.loupe, size: 18, color: AppColors.muted),
+              const SizedBox(width: 10),
+              Text(
+                'Rechercher un client',
+                style: AppText.t(14, c: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

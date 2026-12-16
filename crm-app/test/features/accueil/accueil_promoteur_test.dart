@@ -39,14 +39,15 @@ void main() {
     ) async {
       await monter(tester);
       expect(find.text('Visites'), findsOneWidget);
-      expect(find.text('1 / 3'), findsOneWidget);
+      expect(find.text('1 / 3 prévues'), findsOneWidget);
     });
 
-    testWidgets('tuile CA / objectif du mois : 4 200 € sur 4 900 €', (
+    testWidgets('tuile CA : 4 200 € sur 4 900 €, 86 % et barre', (
       tester,
     ) async {
       await monter(tester);
-      expect(find.text('CA / objectif du mois'), findsOneWidget);
+      expect(find.text('CA'), findsOneWidget);
+      expect(find.text('86 %'), findsOneWidget);
       expect(find.text('4 200 € / 4 900 €'), findsOneWidget);
       final barre = tester.widget<BarreObjectif>(find.byType(BarreObjectif));
       expect([barre.real, barre.cible], [4200, 4900]);
@@ -103,13 +104,20 @@ void main() {
       );
     });
 
-    testWidgets('aucune étape : la tuile affiche 0 / 0 et rien sous le titre', (
+    testWidgets('aucune étape : la tuile affiche 0 sans « prévues » ni tournée', (
       tester,
     ) async {
       await monter(tester);
       storeMonte(tester).mutate((e) => e.copyWith(tournee: const []));
       await tester.pumpAndSettle();
-      expect(find.text('0 / 0'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.widgetWithText(Tuile, 'Visites'),
+          matching: find.text('0'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('prévues'), findsNothing);
       expect(find.text('Ma tournée du jour'), findsOneWidget);
       expect(find.text('Démarrer la visite'), findsNothing);
       expect(tester.takeException(), isNull);
@@ -137,7 +145,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('2 / 3'), findsOneWidget);
+      expect(find.text('2 / 3 prévues'), findsOneWidget);
       expect(find.text('Réalisée'), findsNWidgets(2));
       // Le bouton passe à la visite suivante (m8).
       expect(
@@ -188,7 +196,7 @@ void main() {
       expect(find.text('En cours'), findsOneWidget);
       expect(find.text('▶'), findsOneWidget);
       // Un brouillon n'est pas une visite faite : la tuile reste à 1 / 3.
-      expect(find.text('1 / 3'), findsOneWidget);
+      expect(find.text('1 / 3 prévues'), findsOneWidget);
       // Section « Brouillons ».
       expect(find.text('Brouillons'), findsOneWidget);
       expect(
@@ -247,8 +255,8 @@ void main() {
       tester,
     ) async {
       await lancerApp(tester, Role.promoteur);
-      expect(find.text('＋ Nouvelle commande'), findsOneWidget);
-      await toucher(tester, find.text('＋ Nouvelle commande'));
+      expect(find.text('Nouvelle commande'), findsOneWidget);
+      await toucher(tester, find.text('Nouvelle commande'));
       expect(routeCourante(tester), 'cmd');
       final ecran = tester.widget<PriseCommandeScreen>(
         find.byType(PriseCommandeScreen),
