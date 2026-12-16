@@ -26,6 +26,9 @@ import { ContactsCard } from '@/components/contacts-card';
 import { NotesCard } from '@/components/notes-card';
 import { PeriodiciteCard } from '@/components/periodicite-card';
 import { MagasinTourneeButton } from '@/components/magasin-tournee-button';
+import { ObjectifClientCard } from '@/components/objectif-client-card';
+import { calculerObjectifClient } from '@/lib/objectif-client';
+import { aujourdhuiParis } from '@/lib/planning-dates';
 
 export const metadata = { title: 'Fiche client' };
 
@@ -86,6 +89,17 @@ export default async function ClientFiche({ params }: { params: Promise<{ id: st
 
   // Formes équivalentes de MON code représentant, pour repérer mes commandes.
   const mesCodes = me.idRepr ? idReprVariants(me.idRepr) : [];
+
+  // Objectif de CA comparé au réalisé (année et mois à Paris) : seulement avec l'historique (CA) et un objectif défini.
+  const maintenant = aujourdhuiParis();
+  const objectifClient = histo
+    ? calculerObjectifClient({
+        objectifs: client.objectifs,
+        anneeCourante: maintenant.getFullYear(),
+        mois: maintenant.getMonth() + 1,
+        courbeN: histo.ca.courbeN,
+      })
+    : null;
 
   const adresse = [client.adresse1, client.adresse2, client.adresse3].filter(Boolean).join(', ');
   const villeLigne = [client.codePostal, client.ville].filter(Boolean).join(' ');
@@ -249,6 +263,8 @@ export default async function ClientFiche({ params }: { params: Promise<{ id: st
       {/* Historique : CA N/N-1 + commandes + visites */}
       {histo ? (
         <>
+          {objectifClient ? <ObjectifClientCard o={objectifClient} anneeCa={histo.ca.anneeN} /> : null}
+
           <section className={card}>
             <h2 className={cardHeader}>
               <Store size={17} className="text-brand" />

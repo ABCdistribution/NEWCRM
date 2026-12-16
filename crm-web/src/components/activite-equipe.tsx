@@ -11,7 +11,7 @@ const COULEUR_BARRE: Record<NiveauObjectif, string> = {
   bas: 'bg-red-500',
   aucun: 'bg-neutral-300',
 };
-const COULEUR_TEXTE: Record<NiveauObjectif, string> = {
+export const COULEUR_TEXTE: Record<NiveauObjectif, string> = {
   bon: 'text-emerald-700',
   moyen: 'text-amber-700',
   bas: 'text-red-700',
@@ -21,7 +21,7 @@ const COULEUR_TEXTE: Record<NiveauObjectif, string> = {
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
 /** Barre d'avancement du CA sur l'objectif (plafonnée à 100 % pour le tracé, le pourcentage réel reste écrit). */
-function BarreObjectif({ a }: { a: Pick<Activite, 'ca' | 'objectif' | 'tauxPct'> }) {
+export function BarreObjectif({ a }: { a: Pick<Activite, 'ca' | 'objectif' | 'tauxPct'> }) {
   const niveau = niveauObjectif(a.tauxPct);
   return (
     // <span> en bloc : la barre peut aussi se trouver dans un <button> (liste des secteurs).

@@ -138,6 +138,8 @@ export type ClientDetail = {
   periodicites: { id: string; periodicite: { id: string; code: number | null; libelle: string } }[];
   /** Absent pour le marketing (qui n'a accès ni aux commandes ni aux visites). */
   _count?: { visites: number; commandes: number };
+  /** Objectifs de CA annuels de l'année en cours et des suivantes ; vide hors du périmètre de l'appelant. */
+  objectifs?: { annee: number; cibleCa: number }[];
 };
 
 /** Groupe de suivi logistique (DeliveryFlow, synchronisé côté serveur). */
