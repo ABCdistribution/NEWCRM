@@ -9,6 +9,10 @@ export type ObjectifClient = {
   annuel: number;
   /** Douzième de l'objectif annuel. */
   mensuel: number;
+  /** Année du réalisé comparé (celle de la courbe de CA). */
+  anneeCa: number;
+  /** Faux quand l'objectif et le réalisé portent sur deux années différentes : à dire explicitement à l'écran. */
+  memeAnnee: boolean;
   /** CA du mois en cours (année N), 0 si inconnu. */
   caMois: number;
   /** CA cumulé de l'année N. */
@@ -43,14 +47,19 @@ export function calculerObjectifClient(args: {
   anneeCourante: number;
   mois: number;
   courbeN: number[];
+  /** Année de `courbeN` ; par défaut l'année en cours. */
+  anneeCa?: number;
 }): ObjectifClient | null {
   const o = objectifRetenu(args.objectifs, args.anneeCourante);
   if (!o) return null;
+  const anneeCa = args.anneeCa ?? args.anneeCourante;
   const mensuel = o.cibleCa / 12;
   const caAnnee = args.courbeN.reduce((n, v) => n + (Number(v) || 0), 0);
   const caMois = Number(args.courbeN[args.mois - 1]) || 0;
   return {
     annee: o.annee,
+    anneeCa,
+    memeAnnee: anneeCa === o.annee,
     annuel: o.cibleCa,
     mensuel,
     caMois,

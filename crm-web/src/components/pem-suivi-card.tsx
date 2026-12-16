@@ -18,6 +18,7 @@ export function PemSuiviCard({
   peutAdministrer,
   frequenceSemaines,
   propositionOuverte,
+  integre = false,
 }: {
   clientId: string;
   suiviPem: boolean;
@@ -26,6 +27,8 @@ export function PemSuiviCard({
   frequenceSemaines: number | null;
   /** Proposition ouverte du magasin au chargement de la page (null si aucune). */
   propositionOuverte?: PropositionPem | null;
+  /** Rendu sans cadre ni titre de carte, à l'intérieur de la carte « Suivi commercial ». */
+  integre?: boolean;
 }) {
   const [actif, setActif] = useState(suiviPem);
   const [confirmation, setConfirmation] = useState(false);
@@ -59,8 +62,14 @@ export function PemSuiviCard({
   };
 
   return (
-    <div className="rounded-2xl bg-white shadow-card">
-      <h2 className="flex items-center gap-2 border-b border-neutral-100 px-5 py-3 font-semibold dark:border-navy-700">
+    <div className={integre ? '' : 'rounded-[10px] bg-white shadow-card'}>
+      <h2
+        className={
+          integre
+            ? 'flex items-center gap-2 text-sm font-semibold'
+            : 'flex items-center gap-2 border-b border-neutral-100 px-4 py-3 font-semibold dark:border-navy-700'
+        }
+      >
         <ClipboardCheck size={17} className="text-brand" />
         Suivi PEM
         <span
@@ -72,7 +81,7 @@ export function PemSuiviCard({
         </span>
       </h2>
 
-      <div className="flex flex-col gap-3 px-5 py-4">
+      <div className={`flex flex-col gap-3 ${integre ? 'mt-2' : 'px-4 py-4'}`}>
         {actif && frequenceSemaines !== null ? (
           <p className="text-sm text-neutral-600">Visite PEM tous les {libelleSemaines(frequenceSemaines)}.</p>
         ) : null}

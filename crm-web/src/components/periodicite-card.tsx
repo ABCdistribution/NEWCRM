@@ -15,11 +15,14 @@ export function PeriodiciteCard({
   actuelle,
   referentiel,
   peutEditer,
+  integre = false,
 }: {
   clientId: string;
   actuelle: PeriodiciteRef | null;
   referentiel: PeriodiciteRef[];
   peutEditer: boolean;
+  /** Rendu sans cadre ni titre de carte, à l'intérieur de la carte « Suivi commercial ». */
+  integre?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -35,8 +38,14 @@ export function PeriodiciteCard({
   };
 
   return (
-    <div className="rounded-2xl bg-white shadow-card">
-      <h2 className="flex items-center gap-2 border-b border-neutral-100 px-5 py-3 font-semibold dark:border-navy-700">
+    <div className={integre ? '' : 'rounded-[10px] bg-white shadow-card'}>
+      <h2
+        className={
+          integre
+            ? 'flex items-center gap-2 text-sm font-semibold'
+            : 'flex items-center gap-2 border-b border-neutral-100 px-4 py-3 font-semibold dark:border-navy-700'
+        }
+      >
         <CalendarClock size={17} className="text-brand" />
         Périodicité de visite
         {peutEditer ? (
@@ -51,7 +60,7 @@ export function PeriodiciteCard({
         ) : null}
       </h2>
 
-      <div className="px-5 py-4">
+      <div className={integre ? 'mt-2' : 'px-4 py-4'}>
         {peutEditer && editing ? (
           <form ref={formRef} action={submit} className="flex flex-wrap items-center gap-2">
             <input type="hidden" name="clientId" value={clientId} />

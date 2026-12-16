@@ -50,7 +50,7 @@ function ContactForm({
   }, [state.ok, onClose]);
 
   return (
-    <form action={action} className="flex flex-col gap-2.5 border-t border-neutral-100 bg-neutral-50/60 px-5 py-4 dark:border-navy-700 dark:bg-navy-950/40">
+    <form action={action} className="flex flex-col gap-2.5 border-t border-neutral-100 bg-neutral-50/60 px-4 py-4 dark:border-navy-700 dark:bg-navy-950/40">
       <input type="hidden" name="clientId" value={clientId} />
       {contact ? <input type="hidden" name="contactId" value={contact.id} /> : null}
 
@@ -114,8 +114,8 @@ export function ContactsCard({
   const [editing, setEditing] = useState<string | null>(null);
 
   return (
-    <div className="rounded-2xl bg-white shadow-card">
-      <h2 className="flex items-center gap-2 border-b border-neutral-100 px-5 py-3 font-semibold dark:border-navy-700">
+    <div className="rounded-[10px] bg-white shadow-card">
+      <h2 className="flex items-center gap-2 border-b border-neutral-100 px-4 py-3 font-semibold dark:border-navy-700">
         <Users size={17} className="text-brand" />
         Contacts
         <span className="rounded-full bg-brand/10 dark:bg-accent/10 px-2 py-0.5 text-xs font-semibold text-brand dark:text-accent">
@@ -138,7 +138,7 @@ export function ContactsCard({
       ) : null}
 
       {contacts.length === 0 && !(peutEditer && editing === 'new') ? (
-        <p className="px-5 py-4 text-sm text-neutral-400">Aucun contact enregistré.</p>
+        <p className="px-4 py-4 text-sm text-neutral-400">Aucun contact enregistré.</p>
       ) : (
         <ul className="divide-y divide-neutral-100 dark:divide-navy-700">
           {contacts.map((c) =>
@@ -147,7 +147,7 @@ export function ContactsCard({
                 <ContactForm clientId={clientId} contact={c} onClose={() => setEditing(null)} />
               </li>
             ) : (
-              <li key={c.id} className="group flex items-start gap-2 px-5 py-3">
+              <li key={c.id} className="group flex items-start gap-2 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">
                     {[c.prenom, c.nom].filter(Boolean).join(' ')}

@@ -45,7 +45,7 @@ export function CaChart({
 
   // Géométrie
   const W = 720;
-  const H = 220;
+  const H = 200;
   const padL = 46;
   const padR = 8;
   const padT = 10;
@@ -73,7 +73,7 @@ export function CaChart({
         </span>
       </div>
 
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={`Chiffre d'affaires mensuel ${anneeN - 1} et ${anneeN}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="h-[200px] w-full" role="img" aria-label={`Chiffre d'affaires mensuel ${anneeN - 1} et ${anneeN}`}>
         {/* Grille discrète + libellés d'axe */}
         {gridLines.map((g) => (
           <g key={g.v}>
