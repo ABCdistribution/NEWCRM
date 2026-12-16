@@ -27,3 +27,14 @@ export function parseOngletClient(valeur: unknown, voitCommandesVisites: boolean
   const trouve = ongletsClientDisponibles(voitCommandesVisites).find((o) => o.id === valeur);
   return trouve ? trouve.id : ONGLET_CLIENT_PAR_DEFAUT;
 }
+
+/** Libellé d'un onglet avec son compteur (« Visites (10) ») ; les autres onglets gardent leur libellé. */
+export function libelleOngletClient(
+  onglet: { id: OngletClient; label: string },
+  compteurs: { visites: number; commandes: number } | null,
+): string {
+  if (!compteurs) return onglet.label;
+  if (onglet.id === 'visites') return `${onglet.label} (${compteurs.visites})`;
+  if (onglet.id === 'commandes') return `${onglet.label} (${compteurs.commandes})`;
+  return onglet.label;
+}

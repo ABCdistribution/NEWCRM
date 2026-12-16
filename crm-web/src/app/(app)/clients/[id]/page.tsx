@@ -2,21 +2,28 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
   ArrowLeft,
+  ArrowRight,
+  BarChart3,
   Euro,
+  ExternalLink,
+  FileText,
   Footprints,
   Handshake,
+  Info,
   Mail,
   MapPin,
   MoreHorizontal,
   Phone,
   ShoppingCart,
   Smartphone,
+  Store,
   Target,
-  Users,
+  TrendingUp,
+  User,
 } from 'lucide-react';
 import { getClient, getClientHistorique, idReprVariants, idSur, listPeriodicites } from '@/lib/api';
 import { EDITEURS_CLIENT } from '@/lib/client-roles';
-import { estEncadrement, requireRole, ROLES_COMMANDES_VISITES, TOUS_ROLES } from '@/lib/roles';
+import { requireRole, ROLES_COMMANDES_VISITES, TOUS_ROLES } from '@/lib/roles';
 import { getFrequencesPem, getPropositionOuverte } from '@/lib/pem-api';
 import { frequenceDuMagasin, ROLES_LECTURE_PROPOSITIONS_PEM, ROLES_SUIVI_PEM, type AvecSuiviPem } from '@/lib/pem';
 import { PemSuiviCard } from '@/components/pem-suivi-card';
@@ -26,12 +33,13 @@ import { ClassBadge } from '@/components/class-badge';
 import { ContactsCard } from '@/components/contacts-card';
 import { NotesCard } from '@/components/notes-card';
 import { PeriodiciteCard } from '@/components/periodicite-card';
-import { MagasinTourneeButton } from '@/components/magasin-tournee-button';
+import { BarreObjectif, COULEUR_TEXTE } from '@/components/activite-equipe';
 import { ObjectifClientCard } from '@/components/objectif-client-card';
 import { calculerObjectifClient } from '@/lib/objectif-client';
-import { ongletsClientDisponibles, parseOngletClient, type OngletClient } from '@/lib/client-onglets';
+import { libelleOngletClient, ongletsClientDisponibles, parseOngletClient, type OngletClient } from '@/lib/client-onglets';
 import { lienMailto, lienTel } from '@/lib/contact-liens';
-import { euros } from '@/lib/activite';
+import { euros, niveauObjectif } from '@/lib/activite';
+import { lienItineraire } from '@/lib/itineraire';
 import { aujourdhuiParis } from '@/lib/planning-dates';
 
 export const metadata = { title: 'Fiche client' };
@@ -55,39 +63,100 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   );
 }
 
-/** Carte d'indicateur (~100 px) ; devient un lien quand `href` est fourni. */
-function Kpi({
-  icone,
-  libelle,
-  valeur,
-  detail,
-  href,
-}: {
-  icone: React.ReactNode;
-  libelle: string;
-  valeur: string;
-  detail?: string;
-  href?: string;
-}) {
-  const contenu = (
-    <>
-      <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-500">
-        <span className="text-brand" aria-hidden>
+const LIEN_HISTORIQUE = (
+  <span className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand dark:text-accent">
+    Voir l&apos;historique <ArrowRight size={14} aria-hidden />
+  </span>
+);
+
+/** Carte d'indicateur ; devient un lien (« Voir l'historique → ») quand `href` est fourni. */
+function Kpi({ icone, libelle, valeur, href }: { icone: React.ReactNode; libelle: string; valeur: string; href: string }) {
+  return (
+    <Link href={href} className={`block min-h-[100px] min-w-0 ${card} transition hover:shadow-md ${FOCUS}`}>
+      <span className="flex items-center gap-2 text-sm font-medium text-neutral-600">
+        <span className="text-brand dark:text-accent" aria-hidden>
           {icone}
         </span>
         {libelle}
       </span>
       <span className="mt-1 block text-2xl font-bold tabular-nums">{valeur}</span>
-      {detail ? <span className="mt-0.5 block text-xs text-neutral-500">{detail}</span> : null}
-    </>
-  );
-  const base = `block min-h-[100px] min-w-0 ${card}`;
-  return href ? (
-    <Link href={href} className={`${base} transition hover:shadow-md ${FOCUS}`}>
-      {contenu}
+      {LIEN_HISTORIQUE}
     </Link>
-  ) : (
-    <div className={base}>{contenu}</div>
+  );
+}
+
+/**
+ * Carte de CA : réalisé, objectif, barre et pourcentage. La barre colorée n'existe que si l'objectif et le réalisé
+ * portent sur la même année (`comparable`) ; sinon barre et pourcentage restent en gris neutre avec l'année de chacun
+ * (« CA 2026 · objectif 2027 »). `sansBarreSiAutreAnnee` (CA du mois) : sans objectif de la même année, seul le
+ * réalisé s'affiche, sans barre ni pourcentage. Sans objectif du tout, `repli` s'affiche en détail.
+ */
+function KpiCa({
+  icone,
+  libelle,
+  realise,
+  objectif,
+  taux,
+  comparable,
+  anneeObjectif,
+  anneeCa,
+  repli,
+  sansBarreSiAutreAnnee = false,
+}: {
+  icone: React.ReactNode;
+  libelle: string;
+  realise: number;
+  objectif: number | null;
+  taux: number;
+  comparable: boolean;
+  anneeObjectif: number | null;
+  anneeCa: number;
+  repli: string;
+  sansBarreSiAutreAnnee?: boolean;
+}) {
+  // Objectif d'une autre année : annuel seulement (jamais de pourcentage de mensuel).
+  const autreAnnee = objectif !== null && !comparable;
+  const montrerObjectif = objectif !== null && comparable;
+  const montrerAnnuelAutreAnnee = autreAnnee && !sansBarreSiAutreAnnee && anneeObjectif !== null;
+  const barre = montrerObjectif || montrerAnnuelAutreAnnee;
+  const niveau = niveauObjectif(taux);
+  return (
+    <div className={`min-h-[100px] min-w-0 ${card}`}>
+      <span className="flex items-center gap-2 text-sm font-medium text-neutral-600">
+        <span className="text-brand dark:text-accent" aria-hidden>
+          {icone}
+        </span>
+        {libelle}
+      </span>
+      <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-2">
+        <p className="text-2xl font-bold tabular-nums">
+          {euros(realise)}
+          {montrerObjectif && objectif !== null ? (
+            <span className="ml-1 text-sm font-normal text-neutral-500">/ {euros(objectif)}</span>
+          ) : null}
+        </p>
+        {montrerObjectif ? (
+          <b className={`text-sm tabular-nums ${COULEUR_TEXTE[niveau]}`}>{taux} %</b>
+        ) : null}
+      </div>
+      {montrerObjectif && objectif !== null ? (
+        <span className="mt-2 block">
+          <BarreObjectif a={{ ca: realise, objectif, tauxPct: taux }} />
+        </span>
+      ) : null}
+      {montrerAnnuelAutreAnnee && objectif !== null ? (
+        <>
+          <p className="mt-1 text-xs text-neutral-600">
+            CA {anneeCa} · objectif {anneeObjectif} : {euros(objectif)}
+          </p>
+          <span aria-hidden className="mt-2 block h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-navy-800">
+            <span className="block h-full rounded-full bg-neutral-400" style={{ width: `${Math.min(100, taux)}%` }} />
+          </span>
+          <p className="mt-1 text-xs text-neutral-500 tabular-nums">{taux} % de l&apos;objectif {anneeObjectif}</p>
+        </>
+      ) : null}
+      {!barre ? <p className="mt-1 text-xs text-neutral-500">{repli}</p> : null}
+    </div>
   );
 }
 
@@ -104,7 +173,6 @@ export default async function ClientFiche({
 
   const { id: idBrut } = await params;
   const id = idSur(idBrut);
-  const encadrement = estEncadrement(me.role);
   // Boutons d'édition (périodicité, contacts, notes) : mêmes rôles que les Server Actions (MARKETING en lecture seule).
   const peutEditer = EDITEURS_CLIENT.includes(me.role);
 
@@ -144,12 +212,15 @@ export default async function ClientFiche({
     : null;
   const caAnnee = histo ? histo.ca.courbeN.reduce((n, v) => n + (Number(v) || 0), 0) : 0;
   const caAnneePrec = histo ? histo.ca.courbeN1.reduce((n, v) => n + (Number(v) || 0), 0) : 0;
+  const caMois = histo ? Number(histo.ca.courbeN[maintenant.getMonth()]) || 0 : 0;
   const nbVisites = client._count?.visites ?? histo?.visites.length ?? 0;
   const nbCommandes = client._count?.commandes ?? histo?.commandes.length ?? 0;
 
   const adresse = [client.adresse1, client.adresse2, client.adresse3].filter(Boolean).join(', ');
   const villeLigne = [client.codePostal, client.ville].filter(Boolean).join(' ');
   const adresseComplete = [adresse, villeLigne].filter(Boolean).join(' · ');
+  // Lien de carte externe : adresse encodée par `lienItineraire`.
+  const lienCarte = lienItineraire([adresse, villeLigne, client.pays].filter(Boolean).join(', '));
   const nom = client.enseigne || client.raisonSociale;
   const lienTelephone = lienTel(client.tel1);
   const lienMail = lienMailto(client.email);
@@ -158,34 +229,56 @@ export default async function ClientFiche({
   const centrale = client.centrale ? `${client.centrale.nom} (${client.centrale.code})` : null;
 
   const ongletsDispo = ongletsClientDisponibles(voitCommandesVisites);
+  const compteurs = voitCommandesVisites ? { visites: nbVisites, commandes: nbCommandes } : null;
 
   return (
     <div className="flex flex-col gap-4">
-      {/* En-tête (~64 px) : nom unique, code client, classe, statut ; un seul bouton principal */}
-      <header className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-[10px] bg-white px-4 py-2 shadow-card">
-        <div className="flex min-w-0 items-center gap-3">
+      {/* En-tête : fil d'Ariane, pastille magasin, nom, classe, statut, sous-titre ; menu « … » (pas d'action principale) */}
+      <header className="flex flex-col gap-2">
+        <nav aria-label="Fil d'Ariane" className="flex items-center gap-1.5 text-sm text-neutral-500">
           <Link
             href="/clients"
-            className={`rounded-lg p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-navy-800 ${FOCUS}`}
+            className={`rounded-lg p-1 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-navy-800 ${FOCUS}`}
             aria-label="Retour aux clients"
           >
-            <ArrowLeft size={18} aria-hidden />
+            <ArrowLeft size={16} aria-hidden />
           </Link>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold">{nom}</h1>
-            <p className="font-mono text-xs text-neutral-500">{client.codeAs400}</p>
-          </div>
-          {client.niveauClass ? <ClassBadge value={client.niveauClass} size="md" /> : null}
-          <ActiveBadge active={client.actif} />
-        </div>
+          <Link href="/clients" className={`rounded hover:underline ${FOCUS}`}>
+            Clients
+          </Link>
+          <span aria-hidden>/</span>
+          <span>Fiche client</span>
+          <span aria-hidden>/</span>
+          <span aria-current="page" className="font-mono">
+            {client.codeAs400}
+          </span>
+        </nav>
 
-        <div className="flex items-center gap-2">
-          {/* Même garde que la page de visite (ENCADREMENT) */}
-          {encadrement ? <MagasinTourneeButton clientId={client.id} /> : null}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <span
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[10px] bg-brand/10 text-brand dark:bg-accent/10 dark:text-accent"
+              aria-hidden
+            >
+              <Store size={26} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="min-w-0 break-words text-2xl font-bold">{nom}</h1>
+                {client.niveauClass ? <ClassBadge value={client.niveauClass} size="md" /> : null}
+                <ActiveBadge active={client.actif} />
+              </div>
+              <p className="text-sm text-neutral-500">
+                <span className="font-mono">{client.codeAs400}</span>
+                {client.raisonSociale ? ` · ${client.raisonSociale}` : ''}
+              </p>
+            </div>
+          </div>
+
           {ongletsDispo.length > 2 ? (
             <details className="group relative">
               <summary
-                className={`flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-[10px] border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50 dark:border-navy-700 dark:hover:bg-navy-800 [&::-webkit-details-marker]:hidden ${FOCUS}`}
+                className={`flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-[10px] border border-neutral-200 bg-white text-neutral-600 transition hover:bg-neutral-50 dark:border-navy-700 dark:hover:bg-navy-800 [&::-webkit-details-marker]:hidden ${FOCUS}`}
                 aria-label="Plus d'actions"
               >
                 <MoreHorizontal size={18} aria-hidden />
@@ -199,7 +292,7 @@ export default async function ClientFiche({
                         href={lienOnglet(o.id)}
                         className={`block rounded-lg px-3 py-2 hover:bg-neutral-100 dark:hover:bg-navy-800 ${FOCUS}`}
                       >
-                        {o.label}
+                        {libelleOngletClient(o, compteurs)}
                       </Link>
                     </li>
                   ))}
@@ -209,50 +302,47 @@ export default async function ClientFiche({
         </div>
       </header>
 
-      {/* KPI : CA, objectif / réalisé, visites, commandes (rôles de l'historique) */}
+      {/* KPI : CA annuel, CA du mois, commandes, visites (rôles de l'historique) */}
       {histo ? (
-        <section aria-label="Indicateurs du client" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <Kpi
-            icone={<Euro size={14} />}
-            libelle={`CA ${histo.ca.anneeN}`}
-            valeur={euros(caAnnee)}
-            detail={`${histo.ca.anneeN - 1} : ${euros(caAnneePrec)}`}
+        <section aria-label="Indicateurs du client" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCa
+            icone={<Euro size={16} />}
+            libelle={`CA annuel ${histo.ca.anneeN}`}
+            realise={caAnnee}
+            objectif={objectifClient ? objectifClient.annuel : null}
+            taux={objectifClient ? objectifClient.tauxAnnee : 0}
+            comparable={objectifClient?.memeAnnee ?? false}
+            anneeObjectif={objectifClient?.annee ?? null}
+            anneeCa={histo.ca.anneeN}
+            repli={`${histo.ca.anneeN - 1} : ${euros(caAnneePrec)}`}
           />
-          {objectifClient ? (
-            <Kpi
-              icone={<Target size={14} />}
-              libelle={`Objectif ${objectifClient.annee}`}
-              valeur={objectifClient.memeAnnee ? `${objectifClient.tauxAnnee} %` : euros(objectifClient.annuel)}
-              detail={
-                objectifClient.memeAnnee
-                  ? `${euros(objectifClient.caAnnee)} / ${euros(objectifClient.annuel)}`
-                  : `CA ${objectifClient.anneeCa} · objectif ${objectifClient.annee} : ${objectifClient.tauxAnnee} %`
-              }
-            />
-          ) : (
-            <Kpi icone={<Target size={14} />} libelle="Objectif" valeur="—" detail="Aucun objectif défini" />
-          )}
-          <Kpi
-            icone={<Footprints size={14} />}
-            libelle="Visites"
-            valeur={String(nbVisites)}
-            detail="Voir les visites"
-            href={lienOnglet('visites')}
+          <KpiCa
+            icone={<TrendingUp size={16} />}
+            libelle="CA du mois"
+            realise={caMois}
+            // Objectif mensuel = douzième de l'objectif annuel : seulement quand il porte sur la même année que le CA.
+            objectif={objectifClient?.memeAnnee ? objectifClient.mensuel : null}
+            taux={objectifClient ? objectifClient.tauxMois : 0}
+            comparable={objectifClient?.memeAnnee ?? false}
+            anneeObjectif={objectifClient?.annee ?? null}
+            anneeCa={histo.ca.anneeN}
+            sansBarreSiAutreAnnee
+            repli={objectifClient ? `Pas d'objectif mensuel ${histo.ca.anneeN}` : 'Aucun objectif défini'}
           />
           <Kpi
-            icone={<ShoppingCart size={14} />}
+            icone={<ShoppingCart size={16} />}
             libelle="Commandes"
             valeur={String(nbCommandes)}
-            detail="Voir les commandes"
             href={lienOnglet('commandes')}
           />
+          <Kpi icone={<Footprints size={16} />} libelle="Visites" valeur={String(nbVisites)} href={lienOnglet('visites')} />
         </section>
       ) : null}
 
       {/* Onglets (?onglet=), défilables sur mobile, 44 px */}
       <nav
         aria-label="Sections de la fiche client"
-        className="flex h-11 items-stretch gap-1 overflow-x-auto rounded-[10px] bg-white px-2 shadow-card"
+        className="flex h-11 items-stretch gap-1 overflow-x-auto border-b border-neutral-200 dark:border-navy-700"
       >
         {ongletsDispo.map((o) => {
           const courant = o.id === onglet;
@@ -267,7 +357,7 @@ export default async function ClientFiche({
                   : 'border-transparent text-neutral-600 hover:text-neutral-900'
               }`}
             >
-              {o.label}
+              {libelleOngletClient(o, compteurs)}
             </Link>
           );
         })}
@@ -279,18 +369,35 @@ export default async function ClientFiche({
         </p>
       ) : null}
 
-      {/* Vue d'ensemble : 40 % synthèse / 60 % CA, contacts, notes */}
+      {/* Vue d'ensemble : informations et contacts à gauche ; performance, suivi et notes à droite */}
       {onglet === 'apercu' ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-[2fr_3fr]">
           <div className="flex min-w-0 flex-col gap-4">
             <section className={card} aria-label="Informations client">
-              <h2 className={titreCarte}>Informations</h2>
+              <h2 className={titreCarte}>
+                <Info size={17} className="text-brand dark:text-accent" aria-hidden />
+                Informations client
+              </h2>
               <dl className="mt-3 flex flex-col gap-2.5 text-sm">
                 {adresseComplete ? (
                   <div className="flex items-start gap-2">
                     <dt className="sr-only">Adresse</dt>
                     <MapPin size={15} className="mt-0.5 shrink-0 text-neutral-500" aria-hidden />
-                    <dd>{adresseComplete}</dd>
+                    <dd>
+                      {adresse ? <span className="block">{adresse}</span> : null}
+                      {villeLigne ? <span className="block">{villeLigne}</span> : null}
+                      {lienCarte ? (
+                        <a
+                          href={lienCarte}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`mt-1 inline-flex items-center gap-1 text-brand hover:underline dark:text-accent ${FOCUS}`}
+                        >
+                          <ExternalLink size={13} aria-hidden /> Voir l&apos;itinéraire
+                          <span className="sr-only"> (nouvel onglet)</span>
+                        </a>
+                      ) : null}
+                    </dd>
                   </div>
                 ) : null}
                 {client.tel1 ? (
@@ -324,69 +431,76 @@ export default async function ClientFiche({
                     </dd>
                   </div>
                 ) : null}
-                <div className="flex items-start gap-2">
-                  <dt className="sr-only">Commerciaux</dt>
-                  <Users size={15} className="mt-1 shrink-0 text-neutral-500" aria-hidden />
-                  <dd className="flex flex-wrap gap-1.5">
-                    {client.commerciaux.length === 0 ? (
-                      <span className="text-neutral-500">Aucun commercial affecté</span>
-                    ) : (
-                      client.commerciaux.map((u) => (
-                        <span
-                          key={u.id}
-                          className="inline-flex items-center rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-medium text-brand dark:bg-accent/10 dark:text-accent"
-                        >
-                          {u.displayName}
-                          {u.idRepr ? <span className="ml-1 font-mono opacity-70">({u.idRepr})</span> : null}
-                        </span>
-                      ))
-                    )}
-                  </dd>
-                </div>
               </dl>
+              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-neutral-100 pt-3 dark:border-navy-700">
+                <Field label="Code client" value={client.codeAs400} />
+                <Field label="Forme juridique" value={client.formeEntreprise} />
+                <Field label="Secteur" value={secteur} />
+                <Field label="Devise" value={client.devise} />
+              </dl>
+              <Link
+                href={lienOnglet('informations')}
+                className={`mt-3 inline-flex items-center gap-1.5 border-t border-neutral-100 pt-3 text-sm font-medium text-brand hover:underline dark:border-navy-700 dark:text-accent ${FOCUS}`}
+              >
+                <FileText size={15} aria-hidden /> Toutes les informations administratives <ArrowRight size={14} aria-hidden />
+              </Link>
             </section>
 
-            {/* Suivi commercial : organisation + périodicité + PEM (composants et actions existants) */}
-            <section className={card} aria-label="Suivi commercial">
-              <h2 className={titreCarte}>
-                <Handshake size={17} className="text-brand" aria-hidden />
-                Suivi commercial
-              </h2>
-              <div className="mt-3 flex flex-col divide-y divide-neutral-100 dark:divide-navy-700 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
-                {secteur || centrale ? (
-                  <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
-                    {secteur ? <Field label="Secteur" value={secteur} /> : null}
-                    {centrale ? <Field label="Centrale d'achat" value={centrale} /> : null}
-                  </dl>
-                ) : null}
-                <PeriodiciteCard
-                  clientId={client.id}
-                  actuelle={client.periodicites[0]?.periodicite ?? null}
-                  referentiel={periodicites}
-                  peutEditer={peutEditer}
-                  integre
-                />
-                <PemSuiviCard
-                  clientId={client.id}
-                  suiviPem={suiviPem}
-                  peutAdministrer={peutAdministrerPem}
-                  frequenceSemaines={frequencePem}
-                  propositionOuverte={propositionPem}
-                  integre
-                />
-              </div>
-            </section>
+            <ContactsCard clientId={client.id} contacts={client.contacts} peutEditer={peutEditer} />
           </div>
 
           <div className="flex min-w-0 flex-col gap-4">
             {histo ? (
-              <section className={card}>
-                <h2 className={titreCarte}>Chiffre d&apos;affaires mensuel — {histo.ca.anneeN - 1} vs {histo.ca.anneeN}</h2>
+              <section className={card} aria-label="Performance commerciale">
+                <h2 className={titreCarte}>
+                  <BarChart3 size={17} className="text-brand dark:text-accent" aria-hidden />
+                  Performance commerciale
+                  <span className="ml-auto text-sm font-normal text-neutral-500">
+                    {histo.ca.anneeN - 1} vs {histo.ca.anneeN}
+                  </span>
+                </h2>
                 <CaChart anneeN={histo.ca.anneeN} courbeN={histo.ca.courbeN} courbeN1={histo.ca.courbeN1} />
               </section>
             ) : null}
-            <ContactsCard clientId={client.id} contacts={client.contacts} peutEditer={peutEditer} />
-            <NotesCard clientId={client.id} notes={client.notes} peutEditer={peutEditer} />
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              {/* Suivi commercial : commercial affecté + périodicité + PEM (composants et actions existants) */}
+              <section className={card} aria-label="Suivi commercial">
+                <h2 className={titreCarte}>
+                  <Handshake size={17} className="text-brand dark:text-accent" aria-hidden />
+                  Suivi commercial
+                </h2>
+                <div className="mt-3 flex flex-col divide-y divide-neutral-100 dark:divide-navy-700 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+                  <div className="flex items-start gap-3">
+                    <User size={17} className="mt-0.5 shrink-0 text-neutral-500" aria-hidden />
+                    <div className="min-w-0">
+                      <p className="text-xs text-neutral-500">Commercial affecté</p>
+                      <p className="text-sm font-semibold">
+                        {client.commerciaux.length === 0
+                          ? 'Non attribué'
+                          : client.commerciaux.map((u) => u.displayName).join(', ')}
+                      </p>
+                    </div>
+                  </div>
+                  <PeriodiciteCard
+                    clientId={client.id}
+                    actuelle={client.periodicites[0]?.periodicite ?? null}
+                    referentiel={periodicites}
+                    peutEditer={peutEditer}
+                    integre
+                  />
+                  <PemSuiviCard
+                    clientId={client.id}
+                    suiviPem={suiviPem}
+                    peutAdministrer={peutAdministrerPem}
+                    frequenceSemaines={frequencePem}
+                    propositionOuverte={propositionPem}
+                    integre
+                  />
+                </div>
+              </section>
+              <NotesCard clientId={client.id} notes={client.notes} peutEditer={peutEditer} />
+            </div>
           </div>
         </div>
       ) : null}

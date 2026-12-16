@@ -23,3 +23,15 @@ describe('onglets de la fiche client', () => {
     expect(parseOngletClient('informations', false)).toBe('informations');
   });
 });
+
+describe('libelleOngletClient', () => {
+  it('ajoute le compteur aux seuls onglets Visites et Commandes', async () => {
+    const { libelleOngletClient, ONGLETS_CLIENT } = await import('./client-onglets');
+    const c = { visites: 10, commandes: 12 };
+    const lib = (id: string) => libelleOngletClient(ONGLETS_CLIENT.find((o) => o.id === id)!, c);
+    expect(lib('visites')).toBe('Visites (10)');
+    expect(lib('commandes')).toBe('Commandes (12)');
+    expect(lib('performances')).toBe('Performances');
+    expect(libelleOngletClient(ONGLETS_CLIENT[1], null)).toBe('Visites');
+  });
+});
