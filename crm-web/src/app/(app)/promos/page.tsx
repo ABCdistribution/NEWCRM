@@ -27,7 +27,6 @@ async function PromosEdition() {
       <BannierePage
         titre="Promos / PEM"
         icone={BadgePercent}
-        sousTitre="Offres promotionnelles et articles mis en avant à pousser en visite. Ils remontent automatiquement sur l'app mobile (badges PROMO / mise en avant) à la prochaine synchronisation des commerciaux."
       />
 
       {!promos || !pem ? (
