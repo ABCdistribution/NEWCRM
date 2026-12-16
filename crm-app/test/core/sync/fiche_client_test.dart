@@ -202,6 +202,37 @@ void main() {
       },
     );
 
+    test(
+      'briefing : à défaut de l’année en cours, l’objectif de la première année suivante',
+      () {
+        final f = ficheClientDepuisJson('c1', {
+          ..._detail(),
+          'objectifs': [
+            {'annee': 2028, 'cibleCa': 60000},
+            {'annee': 2027, 'cibleCa': 36000},
+          ],
+        }, null);
+        expect(f.objectifAnnuel, 36000);
+        // l'année en cours l'emporte quand elle existe ; une année passée n'est jamais retenue
+        final g = ficheClientDepuisJson('c1', {
+          ..._detail(),
+          'objectifs': [
+            {'annee': 2025, 'cibleCa': 1000},
+            {'annee': 2026, 'cibleCa': 24000},
+            {'annee': 2027, 'cibleCa': 36000},
+          ],
+        }, null);
+        expect(g.objectifAnnuel, 24000);
+        final h = ficheClientDepuisJson('c1', {
+          ..._detail(),
+          'objectifs': [
+            {'annee': 2025, 'cibleCa': 1000},
+          ],
+        }, null);
+        expect(h.objectifAnnuel, isNull);
+      },
+    );
+
     test('briefing : objectif absent, nul ou illisible', () {
       expect(
         ficheClientDepuisJson('c1', _detail(), _historique()).objectifAnnuel,

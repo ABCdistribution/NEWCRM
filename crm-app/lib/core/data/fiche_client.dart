@@ -281,14 +281,24 @@ FicheClient ficheClientDepuisJson(
   );
 }
 
-/// Objectif de CA annuel de l'année `annee` parmi ceux du détail du client ; nul s'il n'y en a pas de positif.
+/// Objectif de CA annuel du client : celui de l'année `annee`, à défaut celui de la première année suivante (l'objectif
+/// de l'année en cours n'est pas toujours déjà saisi) ; nul s'il n'y en a pas de positif.
 double? _objectifAnnuel(Object? objectifs, int annee) {
   if (objectifs is! List) return null;
+  double? suivant;
+  var anneeSuivante = 1 << 30;
   for (final o in objectifs) {
-    if (o is! Map || o['annee'] != annee) continue;
+    if (o is! Map) continue;
+    final a = o['annee'];
+    if (a is! int || a < annee) continue;
     final cible = o['cibleCa'];
     final v = cible is num ? cible.toDouble() : double.tryParse('$cible');
-    if (v != null && v > 0) return v;
+    if (v == null || v <= 0) continue;
+    if (a == annee) return v;
+    if (a < anneeSuivante) {
+      anneeSuivante = a;
+      suivant = v;
+    }
   }
-  return null;
+  return suivant;
 }
