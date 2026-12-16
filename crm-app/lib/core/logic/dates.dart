@@ -51,6 +51,12 @@ class DemoTemps {
     return DateTime(n.year, n.month, n.day);
   }
 
+  /// Position du jour courant dans la semaine ouvrée (0 = lundi … 4 = vendredi) ; null le week-end.
+  static int? get indexJourOuvre {
+    final i = aujourdhui.weekday - 1;
+    return i < 5 ? i : null;
+  }
+
   /// « mer. 4 nov. ».
   static String get dateLibelle =>
       '${_joursLongs[aujourdhui.weekday - 1]} $jourCourt';

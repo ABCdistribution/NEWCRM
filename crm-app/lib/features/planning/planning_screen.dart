@@ -101,6 +101,7 @@ class PlanningScreen extends ConsumerWidget {
                   libelle: joursCourts[i],
                   numero: info.dates[i],
                   compte: '${lignesDuJour(lignesPlan, i, sem: sem).length} RDV',
+                  aujourdhui: semaineCourante && DemoTemps.indexJourOuvre == i,
                 ),
             ],
             index: jour,

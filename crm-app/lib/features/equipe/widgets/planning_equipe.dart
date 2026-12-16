@@ -162,6 +162,7 @@ class VuePlanningEquipe extends ConsumerWidget {
                 libelle: joursCourts[i],
                 numero: info.dates[i],
                 compte: '${lignesDuJour(plan, i, sem: semaine).length} RDV',
+                aujourdhui: semaine == 0 && DemoTemps.indexJourOuvre == i,
               ),
           ],
         ),
