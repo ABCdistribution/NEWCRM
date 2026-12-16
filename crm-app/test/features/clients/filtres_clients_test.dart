@@ -91,7 +91,7 @@ void main() {
     testWidgets('tri par classification : A++ d’abord', (tester) async {
       await pumpEcran(tester, const ClientsScreen(), role: Role.promoteur);
       await ouvrirFiltres(tester);
-      await tester.tap(find.text('Classification (A → G)'));
+      await tester.tap(find.text('Classification (A++ → G)'));
       await tester.pumpAndSettle();
       expect(radios(tester), [true, false, false, true]);
       expect(
@@ -145,7 +145,7 @@ void main() {
         await tester.pumpAndSettle();
         await ouvrirFiltres(tester);
         await tester.tap(find.text('Tous les clients'));
-        await tester.tap(find.text('Classification (A → G)'));
+        await tester.tap(find.text('Classification (A++ → G)'));
         await tester.pumpAndSettle();
         expect(compteurFiltres('2'), findsOneWidget);
 
@@ -179,7 +179,7 @@ void main() {
     testWidgets('le tri par classe s’affiche dans l’entête', (tester) async {
       await pumpEcran(tester, const ClientsScreen(), role: Role.cs);
       await ouvrirFiltres(tester);
-      await tester.tap(find.text('Classification (A → G)'));
+      await tester.tap(find.text('Classification (A++ → G)'));
       await tester.pumpAndSettle();
       expect(
         find.text('Clients de votre secteur · 6 clients · triés par classe'),
