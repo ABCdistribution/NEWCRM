@@ -413,8 +413,13 @@ export class ClientsService {
           select: { id: true, periodicite: { select: { id: true, code: true, libelle: true } } },
         },
         _count: { select: { visites: true, commandes: true } },
-        // Objectif de CA annuel de l'année en cours (briefing de visite de l'app mobile).
-        objectifs: { where: { annee: new Date().getFullYear() }, select: { annee: true, cibleCa: true } },
+        // Objectifs de CA annuels de l'année en cours et des suivantes (briefing de visite de l'app mobile) : tant que
+        // l'objectif de l'année en cours n'est pas saisi, l'app retient celui de la première année à venir.
+        objectifs: {
+          where: { annee: { gte: new Date().getFullYear() } },
+          orderBy: { annee: 'asc' },
+          select: { annee: true, cibleCa: true },
+        },
       },
     });
     if (!client) {
