@@ -36,14 +36,10 @@ class ShellScreen extends ConsumerWidget {
             backgroundColor: Colors.white,
             body: FondSousBarre(
               hauteur: hauteurNav + bas,
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                switchInCurve: Curves.easeOutCubic,
-                transitionBuilder: transitionOnglet,
-                child: KeyedSubtree(
-                  key: ValueKey('${role.name}-${onglet.name}'),
-                  child: ecranPourOnglet(onglet),
-                ),
+              child: CommuteurOnglet(
+                cle: '${role.name}-${onglet.name}',
+                indice: [...config.barre, ...config.plus].indexOf(onglet),
+                child: ecranPourOnglet(onglet),
               ),
             ),
             bottomNavigationBar: AppNavBar(
