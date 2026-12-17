@@ -65,7 +65,7 @@ void main() {
     );
     expect(p.univers, Univers.sales);
     expect(p.acc, const Color(0xFF1F7AEA));
-    expect(p.fondCouleurs, hasLength(6));
+    expect(p.fondCouleurs, hasLength(5));
     expect(UniversPalette.fondArrets, [0, 0.12, 0.28, 0.46, 0.66, 1]);
     expect(UniversPalette.pilot.acc, const Color(0xFF7A56E6));
     expect(UniversPalette.pilot.bleu, const Color(0xFF1D4ED8));

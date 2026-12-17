@@ -70,7 +70,7 @@ class AppEntete extends StatelessWidget {
                           style: AppText.t(
                             tailleTitre,
                             w: FontWeight.w800,
-                            c: u.encre,
+                            c: u.enteteTitre,
                           ),
                         ),
                         if (sous != null)
@@ -78,7 +78,7 @@ class AppEntete extends StatelessWidget {
                             padding: const EdgeInsets.only(top: 2),
                             child: Text(
                               sous!,
-                              style: AppText.t(12.5, c: u.encre2),
+                              style: AppText.t(12.5, c: u.enteteSous),
                             ),
                           ),
                       ],
@@ -117,6 +117,7 @@ class TopbarEcran extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final u = context.univers;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
       child: Row(
@@ -127,14 +128,27 @@ class TopbarEcran extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(titre, style: AppText.t(tailleTitre, w: FontWeight.w800)),
+                Text(
+                  titre,
+                  style: AppText.t(
+                    tailleTitre,
+                    w: FontWeight.w800,
+                    c: u.texteEntete,
+                  ),
+                ),
                 if (sous != null)
                   Wrap(
                     spacing: 6,
                     runSpacing: 2,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Text(sous!, style: AppText.t(12, c: AppColors.muted)),
+                      Text(
+                        sous!,
+                        style: AppText.t(
+                          12,
+                          c: u.texteEntete2 ?? AppColors.muted,
+                        ),
+                      ),
                       PastilleClasse(classe),
                     ],
                   ),
@@ -320,7 +334,7 @@ class BandeauBonjour extends ConsumerWidget {
     final u = context.univers;
     final texte = sous ?? '${profil.libelle} · ${DemoTemps.dateLibelle}';
     final i = texte.indexOf(profil.libelle);
-    final style = AppText.t(12.5, w: FontWeight.w600, c: u.encre2);
+    final style = AppText.t(12.5, w: FontWeight.w600, c: u.enteteSous);
     final spans = i < 0
         ? [TextSpan(text: texte)]
         : <InlineSpan>[
@@ -341,7 +355,7 @@ class BandeauBonjour extends ConsumerWidget {
             children: [
               Text(
                 'Bonjour ${reel?.prenom ?? profil.prenom}',
-                style: AppText.t(19, w: FontWeight.w700, c: u.encre),
+                style: AppText.t(19, w: FontWeight.w700, c: u.enteteTitre),
               ),
               Text.rich(TextSpan(children: spans), style: style),
             ],

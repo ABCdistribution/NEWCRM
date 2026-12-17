@@ -29,10 +29,13 @@ class UniversFond extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dessous = FondSousBarre.de(context);
+    final u = context.univers;
     if (dessous <= 0) {
       return DecoratedBox(
-        decoration: BoxDecoration(gradient: context.univers.fond),
-        child: child,
+        decoration: BoxDecoration(gradient: u.fond),
+        child: u.formesDecor
+            ? CustomPaint(painter: const _FormesFond(), child: child)
+            : child,
       );
     }
     // Le dégradé déborde sous la page (de la hauteur de la barre) puis est coupé à son bord.
@@ -45,13 +48,45 @@ class UniversFond extends StatelessWidget {
           top: 0,
           bottom: -dessous,
           child: DecoratedBox(
-            decoration: BoxDecoration(gradient: context.univers.fond),
+            decoration: BoxDecoration(gradient: u.fond),
+            child: u.formesDecor
+                ? const CustomPaint(painter: _FormesFond())
+                : null,
           ),
         ),
         if (child != null) Positioned.fill(child: child!),
       ],
     );
   }
+}
+
+/// Deux formes courbes translucides en haut du fond du promoteur : de la profondeur, sans gêner la lecture.
+class _FormesFond extends CustomPainter {
+  const _FormesFond();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    // Vague : la zone au-dessus de la courbe s'éclaircit.
+    final vague = Path()
+      ..moveTo(0, w * 0.46)
+      ..cubicTo(w * 0.28, w * 0.62, w * 0.62, w * 0.10, w, w * 0.30)
+      ..lineTo(w, 0)
+      ..lineTo(0, 0)
+      ..close();
+    canvas.drawPath(vague, Paint()..color = const Color(0x14FFFFFF));
+    // Bande plus bas, encore plus discrète, qui épouse la vague.
+    final bande = Path()
+      ..moveTo(0, w * 0.46)
+      ..cubicTo(w * 0.28, w * 0.62, w * 0.62, w * 0.10, w, w * 0.30)
+      ..lineTo(w, w * 0.50)
+      ..cubicTo(w * 0.62, w * 0.30, w * 0.30, w * 0.82, 0, w * 0.64)
+      ..close();
+    canvas.drawPath(bande, Paint()..color = const Color(0x0DFFFFFF));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// Page-type de l'application : fond dégradé, entête et corps qui défilent ensemble, barre basse fixe, FAB.
@@ -101,6 +136,7 @@ class PageUnivers extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final haut = MediaQuery.paddingOf(context).top;
+    final sombre = context.univers.fondSombre;
     final contenu =
         corps ??
         Column(
@@ -129,10 +165,11 @@ class PageUnivers extends StatelessWidget {
       ),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
+      value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        // Fond bleu foncé en haut (promoteur) : icônes claires ; sinon icônes sombres.
+        statusBarIconBrightness: sombre ? Brightness.light : Brightness.dark,
+        statusBarBrightness: sombre ? Brightness.dark : Brightness.light,
       ),
       child: Scaffold(
         backgroundColor: Colors.transparent,

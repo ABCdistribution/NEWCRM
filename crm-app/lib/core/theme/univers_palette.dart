@@ -56,6 +56,10 @@ class UniversPalette extends ThemeExtension<UniversPalette> {
     required this.violet,
     required this.violetFonce,
     required this.fondCouleurs,
+    this.arretsFond,
+    this.texteEntete,
+    this.texteEntete2,
+    this.formesDecor = false,
   });
 
   final Univers univers;
@@ -81,15 +85,33 @@ class UniversPalette extends ThemeExtension<UniversPalette> {
   /// Six couleurs du fond, aux arrêts 0, 12, 28, 46, 66 et 100 %.
   final List<Color> fondCouleurs;
 
+  /// Arrêts propres à la palette (un par couleur de `fondCouleurs`) ; nul = `fondArrets`.
+  final List<double>? arretsFond;
+
+  /// Couleurs des textes posés sur le haut du fond quand celui-ci est foncé (titres et sous-titres d'entête) ;
+  /// nul = `encre` et `encre2`.
+  final Color? texteEntete;
+  final Color? texteEntete2;
+
+  /// Formes courbes translucides dessinées en haut du fond (promoteur).
+  final bool formesDecor;
+
   /// Arrêts du dégradé vertical de fond.
   static const List<double> fondArrets = [0, 0.12, 0.28, 0.46, 0.66, 1];
+
+  /// Le haut du fond est foncé : textes d'entête clairs, icônes claires dans la barre d'état.
+  bool get fondSombre => texteEntete != null;
+
+  /// Titre et sous-titre d'un entête posé sur le fond.
+  Color get enteteTitre => texteEntete ?? encre;
+  Color get enteteSous => texteEntete2 ?? encre2;
 
   /// Dégradé vertical de fond d'une page (`linear-gradient(180deg, …)`).
   LinearGradient get fond => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
     colors: fondCouleurs,
-    stops: fondArrets,
+    stops: arretsFond ?? fondArrets,
   );
 
   /// Dégradé des boutons pleins, du FAB et du « + » (`linear-gradient(135deg, acc2, acc)`).
@@ -136,14 +158,18 @@ class UniversPalette extends ThemeExtension<UniversPalette> {
     bleu: Color(0xFF1F7AEA),
     violet: Color(0xFF6545C5),
     violetFonce: Color(0xFF4B2FA0),
+    // Fond premium du promoteur : bleu royal en haut, bleu lumineux à 15 %, pastel à 35 %, blanc bleuté dès 65 %.
     fondCouleurs: [
-      Color(0xFF65B8FD),
-      Color(0xFF8CCBFE),
-      Color(0xFFCBE6FF),
-      Color(0xFFEEF7FF),
-      Color(0xFFFAFDFF),
-      Color(0xFFFFFFFF),
+      Color(0xFF1463E8),
+      Color(0xFF38A5F5),
+      Color(0xFFE4EDFC),
+      Color(0xFFF5F7FC),
+      Color(0xFFF5F7FC),
     ],
+    arretsFond: [0, 0.15, 0.35, 0.65, 1],
+    texteEntete: Color(0xFFFFFFFF),
+    texteEntete2: Color(0xE6FFFFFF),
+    formesDecor: true,
   );
 
   /// Univers « pilot » : violet, chef de secteur et directeur (`.ecran.u-pilot`).
@@ -181,6 +207,10 @@ class UniversPalette extends ThemeExtension<UniversPalette> {
     Color? violet,
     Color? violetFonce,
     List<Color>? fondCouleurs,
+    List<double>? arretsFond,
+    Color? texteEntete,
+    Color? texteEntete2,
+    bool? formesDecor,
   }) {
     return UniversPalette(
       univers: univers ?? this.univers,
@@ -193,6 +223,10 @@ class UniversPalette extends ThemeExtension<UniversPalette> {
       violet: violet ?? this.violet,
       violetFonce: violetFonce ?? this.violetFonce,
       fondCouleurs: fondCouleurs ?? this.fondCouleurs,
+      arretsFond: arretsFond ?? this.arretsFond,
+      texteEntete: texteEntete ?? this.texteEntete,
+      texteEntete2: texteEntete2 ?? this.texteEntete2,
+      formesDecor: formesDecor ?? this.formesDecor,
     );
   }
 

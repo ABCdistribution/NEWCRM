@@ -125,7 +125,12 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
             const SizedBox(height: 14),
             Text(
               m.nom,
-              style: AppText.t(23, w: FontWeight.w800, h: 1.15, c: u.encre),
+              style: AppText.t(
+                23,
+                w: FontWeight.w800,
+                h: 1.15,
+                c: u.enteteTitre,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -134,7 +139,7 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
                   if (classeValide(m.classe).isNotEmpty) classeValide(m.classe),
                   m.adresse,
                 ].join(' · '),
-                style: AppText.t(12.5, c: u.encre2),
+                style: AppText.t(12.5, c: u.enteteSous),
               ),
             ),
             if (promoteur)
