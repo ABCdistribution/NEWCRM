@@ -4,6 +4,7 @@ import { niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 import { anneeObjectif } from '../common/annee-objectif.util';
+import { filtreSansCommande } from '../common/periodicite.util';
 
 @Injectable()
 export class PerformancesService {
@@ -34,7 +35,17 @@ export class PerformancesService {
 
     const anneeObj = await anneeObjectif(this.prisma, annee);
 
-    const [caMois, caMoisN1, nbCommandes, commandants, portefeuille, sansCommande, courbe, objectif, classement, visitesMois] =
+    // Mon portefeuille : les magasins dont je suis l'un des représentants.
+    const portefeuilleWhere: Prisma.ClientWhereInput = {
+      deletedAt: null,
+      OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }],
+    };
+    // Magasins à relancer : sans commande sur une fenêtre adaptée à leur fréquence de visite (le mois, ou plus).
+    const aRelancerWhere: Prisma.ClientWhereInput = {
+      AND: [portefeuilleWhere, await filtreSansCommande(this.prisma, annee, mois)],
+    };
+
+    const [caMois, caMoisN1, nbCommandes, commandants, portefeuille, aRelancer, sansCommande, courbe, objectif, classement, visitesMois] =
       await Promise.all([
         // CA du mois
         this.prisma.commande.aggregate({
@@ -53,21 +64,24 @@ export class PerformancesService {
         this.prisma.commande.count({ where: whereMois }),
         // Clients distincts ayant commandé ce mois
         this.prisma.commande.groupBy({ by: ['clientId'], where: { ...whereMois, clientId: { not: null } } }),
-        // Mon portefeuille
-        this.prisma.client.count({
-          where: {
-            deletedAt: null,
-            OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }],
-          },
-        }),
-        // Magasins du portefeuille SANS commande ce mois (5 premiers)
+        this.prisma.client.count({ where: portefeuilleWhere }),
+        this.prisma.client.count({ where: aRelancerWhere }),
+        // Magasins du portefeuille à relancer (5 premiers)
         this.prisma.client.findMany({
-          where: {
-            deletedAt: null,
-            OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }],
-            commandes: { none: { dateAnnulation: null, dateCommande: { gte: debut, lt: fin } } },
+          where: aRelancerWhere,
+          select: {
+            id: true,
+            enseigne: true,
+            raisonSociale: true,
+            ville: true,
+            niveauClass: true,
+            periodicites: {
+              where: { deletedAt: null },
+              take: 1,
+              orderBy: { createdAt: 'desc' },
+              select: { periodicite: { select: { libelle: true } } },
+            },
           },
-          select: { id: true, enseigne: true, raisonSociale: true, ville: true, niveauClass: true },
           orderBy: { enseigne: 'asc' },
           take: 5,
         }),
@@ -171,12 +185,13 @@ export class PerformancesService {
       couverture: {
         portefeuille,
         commandants: commandants.length,
-        sansCommande: portefeuille - commandants.length,
+        sansCommande: aRelancer,
         exemplesSansCommande: sansCommande.map((c) => ({
           id: c.id,
           nom: (c.enseigne || c.raisonSociale).trim(),
           ville: c.ville?.trim() || null,
           niveauClass: niveauVersAffichage(c.niveauClass),
+          periodicite: c.periodicites[0]?.periodicite.libelle ?? null,
         })),
       },
       ca12mois: { anneeN: annee, courbeN, courbeN1 },

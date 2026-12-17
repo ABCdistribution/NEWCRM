@@ -6,6 +6,7 @@ import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { REGIONS_FR, regionFromDept } from '../common/regions-fr.util';
 import { anneeObjectif } from '../common/annee-objectif.util';
+import { filtreSansCommande } from '../common/periodicite.util';
 
 /** Clé canonique d'un code représentant : « 068 » et « 68 » comptent ensemble. */
 function canonRepr(code: string): string {
@@ -332,9 +333,9 @@ export class DashboardService {
           }
         : {}),
     };
+    // Magasins à relancer : sans commande sur une fenêtre adaptée à leur fréquence de visite (le mois, ou plus).
     const sansCommandeWhere: Prisma.ClientWhereInput = {
-      ...clientsWhere,
-      commandes: { none: { dateAnnulation: null, dateCommande: { gte: debut, lt: fin } } },
+      AND: [clientsWhere, await filtreSansCommande(this.prisma, annee, mois)],
     };
 
     const anneeObj = await anneeObjectif(this.prisma, annee);
@@ -357,7 +358,19 @@ export class DashboardService {
           ? Promise.resolve([])
           : this.prisma.client.findMany({
               where: sansCommandeWhere,
-              select: { id: true, enseigne: true, raisonSociale: true, ville: true, niveauClass: true },
+              select: {
+                id: true,
+                enseigne: true,
+                raisonSociale: true,
+                ville: true,
+                niveauClass: true,
+                periodicites: {
+                  where: { deletedAt: null },
+                  take: 1,
+                  orderBy: { createdAt: 'desc' },
+                  select: { periodicite: { select: { libelle: true } } },
+                },
+              },
               orderBy: { enseigne: 'asc' },
               take: 8,
             }),
@@ -555,6 +568,7 @@ export class DashboardService {
           nom: (c.enseigne || c.raisonSociale).trim(),
           ville: c.ville?.trim() || null,
           niveauClass: c.niveauClass,
+          periodicite: c.periodicites[0]?.periodicite.libelle ?? null,
         })),
       },
     };

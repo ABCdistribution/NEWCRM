@@ -11,27 +11,7 @@ import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { filtreClientsDuPerimetre } from '../common/perimetre-clients.util';
 import { filtreModifieDepuis, filtreSupprimes, lireModifieDepuis, TRI_MODIFIE_DEPUIS } from '../common/modifie-depuis';
-
-/** Intervalle en jours déduit du libellé de périodicité (référentiel legacy 1..6). */
-function joursPeriodicite(libelle?: string | null): number | null {
-  if (!libelle) return null;
-  const l = libelle
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
-  if (l.includes('2 fois par semaine')) return 4;
-  if (l.includes('fois par semaine')) return 7; // 1 fois / semaine
-  if (l.includes('2 semaines')) return 14;
-  if (l.includes('3 semaines')) return 21;
-  if (l.includes("plus d'un mois")) return 45;
-  if (l.includes('fois par mois') || l.includes('mensuel')) return 30;
-  // Anciens libellés (compat)
-  if (l.includes('hebdo')) return 7;
-  if (l.includes('trimestriel')) return 90;
-  if (l.includes('semestriel')) return 180;
-  if (l.includes('annuel')) return 365;
-  return null;
-}
+import { joursPeriodicite } from '../common/periodicite.util';
 
 /** Appelant dont on calcule le périmètre de magasins (utilisateur / secteur / région). */
 type UtilisateurPerimetre = { id: string; role: string; idRepr: string | null; regionId?: string | null };
@@ -300,7 +280,7 @@ export class ClientsService {
         : null;
 
       const periodicite = c.periodicites[0]?.periodicite ?? null;
-      const intervalle = joursPeriodicite(periodicite?.libelle);
+      const intervalle = joursPeriodicite(periodicite);
       const enRetard = intervalle !== null && jours !== null && jours > intervalle;
 
       const enBaisse = deltaPct !== null && deltaPct < 0;
@@ -806,7 +786,7 @@ export class ClientsService {
 
   // --- Périodicité de visite (CRM) ---------------------------------------
 
-  /** Nomenclature des périodicités actives (référentiel legacy 1..6). */
+  /** Nomenclature des périodicités actives (référentiel legacy 1..6, plus 7 « Tous les 2 mois »). */
   listPeriodicites() {
     return this.prisma.periodicite.findMany({
       where: { actif: true },

@@ -65,7 +65,7 @@ export function DashboardCS({ data }: { data: DashboardDirection }) {
           icon={Store}
           label="Clients commandants"
           value={`${data.kpis.magasinsCommandants}/${data.kpis.magasinsTotal}`}
-          hint={`${data.sansCommande.total} sans commande ce mois`}
+          hint={`${data.sansCommande.total} à relancer`}
         />
         <StatTile
           icon={Target}
@@ -120,14 +120,14 @@ export function DashboardCS({ data }: { data: DashboardDirection }) {
         <section className={card}>
           <h2 className={cardHeader}>
             <PackageX size={17} className="text-amber-400" aria-hidden />
-            À relancer — sans commande ce mois
+            À relancer — sans commande
             <span className="ml-auto rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-500">
               {data.sansCommande.total}
             </span>
           </h2>
           {data.sansCommande.exemples.length === 0 ? (
             <p className="px-5 py-6 text-sm text-neutral-400">
-              🎉 Tous les clients actifs du secteur ont commandé.
+              Aucun magasin à relancer.
             </p>
           ) : (
             <>
@@ -141,6 +141,9 @@ export function DashboardCS({ data }: { data: DashboardDirection }) {
                       {c.nom}
                     </Link>
                     <ClassBadge value={c.niveauClass} size="xs" />
+                    {c.periodicite ? (
+                      <span className="shrink-0 text-xs text-neutral-400">{c.periodicite}</span>
+                    ) : null}
                     {c.ville ? (
                       <span className="shrink-0 text-xs text-neutral-400">{c.ville}</span>
                     ) : null}

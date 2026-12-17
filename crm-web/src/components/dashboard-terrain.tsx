@@ -167,7 +167,7 @@ export async function DashboardTerrain({ me, annee, mois }: { me: Me; annee: num
               icon={Store}
               label="Couverture portefeuille"
               value={`${perf.couverture.commandants}/${perf.couverture.portefeuille}`}
-              hint={`${perf.couverture.sansCommande} client${perf.couverture.sansCommande > 1 ? 's' : ''} sans commande ce mois`}
+              hint={`${perf.couverture.sansCommande} à relancer`}
             />
           </section>
 
@@ -268,14 +268,14 @@ export async function DashboardTerrain({ me, annee, mois }: { me: Me; annee: num
             <section className={card}>
               <h2 className={cardHeader}>
                 <PackageX size={17} className="text-amber-500" />
-                À relancer — sans commande ce mois
+                À relancer — sans commande
                 <span className="ml-auto rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-800">
                   {perf.couverture.sansCommande}
                 </span>
               </h2>
               {perf.couverture.exemplesSansCommande.length === 0 ? (
                 <p className="px-5 py-4 text-sm text-neutral-400">
-                  🎉 Tous les clients du portefeuille ont commandé ce mois.
+                  Aucun magasin à relancer.
                 </p>
               ) : (
                 <>
@@ -286,6 +286,7 @@ export async function DashboardTerrain({ me, annee, mois }: { me: Me; annee: num
                           {c.nom}
                         </Link>
                         <ClassBadge value={c.niveauClass} size="xs" />
+                        {c.periodicite ? <span className="shrink-0 text-xs text-neutral-400">{c.periodicite}</span> : null}
                         {c.ville ? <span className="shrink-0 text-xs text-neutral-400">{c.ville}</span> : null}
                       </li>
                     ))}

@@ -332,7 +332,7 @@ export type Performances =
         portefeuille: number;
         commandants: number;
         sansCommande: number;
-        exemplesSansCommande: { id: string; nom: string; ville: string | null; niveauClass?: string | null }[];
+        exemplesSansCommande: { id: string; nom: string; ville: string | null; niveauClass?: string | null; periodicite?: string | null }[];
       };
       ca12mois: { anneeN: number; courbeN: number[]; courbeN1: number[] };
       topMagasins: { id: string; enseigne: string; ca: number; nb: number; niveauClass?: string | null }[];
@@ -993,9 +993,10 @@ export type DashboardDirection = {
     objectifMensuel: number;
     caMois: number;
   }[];
+  /** Magasins à relancer : sans commande sur une fenêtre adaptée à leur fréquence de visite (le mois, ou plus). */
   sansCommande: {
     total: number;
-    exemples: { id: string; nom: string; ville: string | null; niveauClass: string | null }[];
+    exemples: { id: string; nom: string; ville: string | null; niveauClass: string | null; periodicite?: string | null }[];
   };
 };
 
