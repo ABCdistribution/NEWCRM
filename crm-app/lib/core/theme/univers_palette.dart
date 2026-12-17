@@ -93,7 +93,7 @@ class UniversPalette extends ThemeExtension<UniversPalette> {
   final Color? texteEntete;
   final Color? texteEntete2;
 
-  /// Formes courbes translucides dessinées en haut du fond (promoteur).
+  /// Formes courbes translucides dessinées en haut du fond (promoteur et encadrement).
   final bool formesDecor;
 
   /// Arrêts du dégradé vertical de fond.
@@ -183,14 +183,18 @@ class UniversPalette extends ThemeExtension<UniversPalette> {
     bleu: Color(0xFF1D4ED8),
     violet: Color(0xFF7A56E6),
     violetFonce: Color(0xFF5B3CC4),
+    // Même construction que le fond du promoteur, en violet : royal, lumineux à 15 %, lavande à 35 %, blanc teinté dès 65 %.
     fondCouleurs: [
-      Color(0xFFB396FB),
-      Color(0xFFC6B0FC),
-      Color(0xFFE1D6FE),
-      Color(0xFFF3EEFF),
-      Color(0xFFFBF9FF),
-      Color(0xFFFFFFFF),
+      Color(0xFF6D28D9),
+      Color(0xFF9061F9),
+      Color(0xFFEDE5FC),
+      Color(0xFFF7F5FC),
+      Color(0xFFF7F5FC),
     ],
+    arretsFond: [0, 0.15, 0.35, 0.65, 1],
+    texteEntete: Color(0xFFFFFFFF),
+    texteEntete2: Color(0xE6FFFFFF),
+    formesDecor: true,
   );
 
   static UniversPalette pour(Univers u) => u == Univers.sales ? sales : pilot;

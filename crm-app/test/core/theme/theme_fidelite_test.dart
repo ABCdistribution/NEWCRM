@@ -64,20 +64,19 @@ void main() {
     expect(u.bleu, const Color(0xFF1D4ED8)); // --bleu de :root, non surchargé
     expect(u.violet, const Color(0xFF7A56E6));
     expect(u.violetFonce, const Color(0xFF5B3CC4));
+    // Fond premium de l'encadrement : même construction que le promoteur, en violet.
     expect(u.fondCouleurs, const [
-      Color(0xFFB396FB),
-      Color(0xFFC6B0FC),
-      Color(0xFFE1D6FE),
-      Color(0xFFF3EEFF),
-      Color(0xFFFBF9FF),
-      Color(0xFFFFFFFF),
+      Color(0xFF6D28D9),
+      Color(0xFF9061F9),
+      Color(0xFFEDE5FC),
+      Color(0xFFF7F5FC),
+      Color(0xFFF7F5FC),
     ]);
-    // Le fond de l'encadrement ne change pas : arrêts d'origine, textes sombres, aucune forme.
-    expect(u.fond.stops, UniversPalette.fondArrets);
-    expect(u.fondSombre, isFalse);
-    expect(u.enteteTitre, u.encre);
-    expect(u.enteteSous, u.encre2);
-    expect(u.formesDecor, isFalse);
+    expect(u.fond.stops, const [0, 0.15, 0.35, 0.65, 1]);
+    expect(u.fondSombre, isTrue);
+    expect(u.enteteTitre, const Color(0xFFFFFFFF));
+    expect(u.formesDecor, isTrue);
+    expect(u.formesDecor, UniversPalette.sales.formesDecor);
   });
 
   test('dégradé à 135° : l’angle reste de 45° quelle que soit la forme', () {

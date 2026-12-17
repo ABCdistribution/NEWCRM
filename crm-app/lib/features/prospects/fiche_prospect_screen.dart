@@ -105,7 +105,12 @@ class _FicheProspectScreenState extends ConsumerState<FicheProspectScreen> {
               padding: const EdgeInsets.only(top: 14),
               child: Text(
                 p.nom,
-                style: AppText.t(23, w: FontWeight.w800, c: u.encre, h: 1.15),
+                style: AppText.t(
+                  23,
+                  w: FontWeight.w800,
+                  c: u.enteteTitre,
+                  h: 1.15,
+                ),
               ),
             ),
             Padding(
@@ -117,7 +122,7 @@ class _FicheProspectScreenState extends ConsumerState<FicheProspectScreen> {
                   p.cp,
                   if (p.cs != null && p.cs!.isNotEmpty) 'Resp. ${p.cs}',
                 ].join(' · '),
-                style: AppText.t(12.5, c: u.encre2),
+                style: AppText.t(12.5, c: u.enteteSous),
               ),
             ),
             RangeeActions(

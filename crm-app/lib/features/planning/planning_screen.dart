@@ -63,7 +63,7 @@ class PlanningScreen extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     'Mon planning',
-                    style: AppText.t(21, w: FontWeight.w800, c: u.encre),
+                    style: AppText.t(21, w: FontWeight.w800, c: u.enteteTitre),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -87,7 +87,7 @@ class PlanningScreen extends ConsumerWidget {
               reel
                   ? 'Semaine ${info.num} · ${DemoTemps.libellePeriodeSemaine(DateTime(DemoTemps.lundi.year, DemoTemps.lundi.month, DemoTemps.lundi.day + 7 * decalage))}'
                   : 'Semaine ${DemoTemps.semaineCourante} · ${DemoTemps.semaineLibelle}',
-              style: AppText.t(12.5, c: u.encre2),
+              style: AppText.t(12.5, c: u.enteteSous),
             ),
           ),
           SelecteurJours(
