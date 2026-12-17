@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { enregistrerFrequencesPem } from '@/lib/pem-actions';
-import { SEMAINES_MAX, SEMAINES_MIN, libelleSemaines, semainesValides, type FrequencesPem } from '@/lib/pem';
+import { SEMAINES_MAX, SEMAINES_MIN, frequencesParDefaut, libelleSemaines, semainesValides, type FrequencesPem } from '@/lib/pem';
 import { ClassBadge } from '@/components/class-badge';
 
 const FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40';
@@ -11,7 +11,10 @@ const CHAMP = `w-20 rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 
 const enTexte = (f: FrequencesPem): Record<string, string> =>
   Object.fromEntries(f.classes.map((c) => [c.niveauClass, String(c.semaines)]));
 
-/** Fréquence (en semaines) des visites PEM pour chacune des 7 classes ; « sans classe » en lecture seule. */
+/**
+ * Fréquence (en semaines) des visites PEM pour chacune des 9 classes (A++ à G) ; « sans classe » en lecture seule.
+ * « Valeurs par défaut » remet la règle de la direction commerciale dans les champs (à enregistrer ensuite).
+ */
 export function PemFrequencesEditeur({ frequences }: { frequences: FrequencesPem }) {
   const [valeurs, setValeurs] = useState(() => enTexte(frequences));
   const [erreur, setErreur] = useState<string | null>(null);
@@ -20,6 +23,15 @@ export function PemFrequencesEditeur({ frequences }: { frequences: FrequencesPem
 
   const invalides = frequences.classes.filter((c) => semainesValides(valeurs[c.niveauClass]) === null).map((c) => c.niveauClass);
   const modifie = frequences.classes.some((c) => valeurs[c.niveauClass]?.trim() !== String(c.semaines));
+  const defauts = frequencesParDefaut(frequences);
+  const auxDefauts = defauts !== null && frequences.classes.every((c) => valeurs[c.niveauClass]?.trim() === String(defauts[c.niveauClass]));
+
+  const remettreDefauts = () => {
+    if (!defauts) return;
+    setValeurs(Object.fromEntries(frequences.classes.map((c) => [c.niveauClass, String(defauts[c.niveauClass])])));
+    setEnregistre(false);
+    setErreur(null);
+  };
 
   const enregistrer = () => {
     const fd = new FormData();
@@ -100,6 +112,16 @@ export function PemFrequencesEditeur({ frequences }: { frequences: FrequencesPem
         >
           {enCours ? 'Enregistrement…' : 'Enregistrer'}
         </button>
+        {defauts ? (
+          <button
+            type="button"
+            onClick={remettreDefauts}
+            disabled={enCours || auxDefauts}
+            className={`inline-flex items-center rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50 ${FOCUS}`}
+          >
+            Valeurs par défaut
+          </button>
+        ) : null}
         <div aria-live="polite" className="text-xs">
           {invalides.length > 0 ? (
             <span className="text-red-600">

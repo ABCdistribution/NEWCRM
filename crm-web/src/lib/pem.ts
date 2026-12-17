@@ -21,8 +21,15 @@ export type ClassePem = (typeof CLASSES_PEM)[number];
 export const SEMAINES_MIN = 1;
 export const SEMAINES_MAX = 52;
 
+export type FrequenceClassePem = {
+  niveauClass: ClassePem;
+  semaines: number;
+  /** Valeur par défaut de la classe (règle de la direction commerciale), si l'API la renvoie. */
+  defaut?: number;
+};
+
 export type FrequencesPem = {
-  classes: { niveauClass: ClassePem; semaines: number }[];
+  classes: FrequenceClassePem[];
   /** Fréquence d'un magasin sans classe (non modifiable). */
   sansClasse: number;
 };
@@ -89,20 +96,34 @@ export function lireReponseFrequences(corps: unknown): FrequencesPem | null {
   if (typeof corps !== 'object' || corps === null) return null;
   const { classes, sansClasse } = corps as { classes?: unknown; sansClasse?: unknown };
   if (!Array.isArray(classes) || typeof sansClasse !== 'number') return null;
-  const parClasse = new Map<string, number>();
+  const parClasse = new Map<string, { semaines: number; defaut: number | null }>();
   for (const ligne of classes) {
     const o = ligne && typeof ligne === 'object' ? (ligne as Record<string, unknown>) : null;
     if (!o || !estClassePem(o.niveauClass)) return null;
     const semaines = semainesValides(o.semaines);
     if (semaines === null) return null;
-    parClasse.set(o.niveauClass, semaines);
+    parClasse.set(o.niveauClass, { semaines, defaut: semainesValides(o.defaut) });
   }
-  const ordonnees = CLASSES_PEM.filter((c) => parClasse.has(c) || !CLASSES_PEM_FACULTATIVES.includes(c)).map((niveauClass) => ({
-    niveauClass,
-    semaines: parClasse.get(niveauClass),
-  }));
-  if (ordonnees.some((c) => c.semaines === undefined)) return null;
-  return { classes: ordonnees as FrequencesPem['classes'], sansClasse };
+  const ordonnees: FrequenceClassePem[] = [];
+  for (const niveauClass of CLASSES_PEM) {
+    const valeur = parClasse.get(niveauClass);
+    if (!valeur) {
+      if (CLASSES_PEM_FACULTATIVES.includes(niveauClass)) continue;
+      return null;
+    }
+    ordonnees.push(valeur.defaut === null ? { niveauClass, semaines: valeur.semaines } : { niveauClass, semaines: valeur.semaines, defaut: valeur.defaut });
+  }
+  return { classes: ordonnees, sansClasse };
+}
+
+/** Valeurs par défaut (règle de la direction commerciale) de toutes les classes, ou null si l'API ne les renvoie pas toutes. */
+export function frequencesParDefaut(frequences: FrequencesPem): Record<ClassePem, number> | null {
+  const defauts = {} as Record<ClassePem, number>;
+  for (const c of frequences.classes) {
+    if (c.defaut === undefined) return null;
+    defauts[c.niveauClass] = c.defaut;
+  }
+  return defauts;
 }
 
 /** Fréquence applicable à un magasin selon sa classe (« sans classe » si elle est absente ou inconnue). */

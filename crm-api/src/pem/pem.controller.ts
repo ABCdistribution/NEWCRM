@@ -112,7 +112,7 @@ export class PemController {
 
   @Get('frequences')
   @Roles(...ROLES_COMMANDES_VISITES)
-  @ApiOperation({ summary: 'Fréquence des visites PEM (en semaines) par classe de magasin A à G' })
+  @ApiOperation({ summary: 'Fréquence des visites PEM (en semaines) par classe de magasin A++ à G, avec la valeur par défaut de chaque classe' })
   frequences() {
     return this.pem.frequences();
   }

@@ -6,6 +6,7 @@ import {
   ROLES_SUIVI_PEM,
   formaterJourPem,
   frequenceDuMagasin,
+  frequencesParDefaut,
   libelleSemaines,
   lireFrequences,
   lireProposition,
@@ -126,6 +127,19 @@ describe('validation', () => {
     expect(lireReponseFrequences({ classes: FREQUENCES.classes })).toBeNull();
     expect(lireReponseFrequences(null)).toBeNull();
     expect(lireReponseFrequences([])).toBeNull();
+  });
+
+  it('valeur par défaut d’une classe : reprise si elle est valide, ignorée sinon ; règle complète ou null', () => {
+    const avecDefauts = FREQUENCES.classes.map((c) => ({ ...c, defaut: ['D', 'E', 'F', 'G'].includes(c.niveauClass) ? 8 : 4 }));
+    const lu = lireReponseFrequences({ classes: avecDefauts, sansClasse: 4 });
+    expect(lu?.classes[0]).toEqual({ niveauClass: 'A++', semaines: 2, defaut: 4 });
+    expect(lu?.classes[8]).toEqual({ niveauClass: 'G', semaines: 10, defaut: 8 });
+    expect(frequencesParDefaut(lu!)).toEqual({ 'A++': 4, 'A+': 4, A: 4, B: 4, C: 4, D: 8, E: 8, F: 8, G: 8 });
+
+    const defautInvalide = lireReponseFrequences({ classes: [{ ...avecDefauts[0], defaut: 0 }, ...avecDefauts.slice(1)], sansClasse: 4 });
+    expect(defautInvalide?.classes[0]).toEqual({ niveauClass: 'A++', semaines: 2 });
+    expect(frequencesParDefaut(defautInvalide!)).toBeNull();
+    expect(frequencesParDefaut(FREQUENCES)).toBeNull();
   });
 
   it('fréquence d’un magasin : celle de sa classe, « sans classe » sinon', () => {

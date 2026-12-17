@@ -77,12 +77,18 @@ export class PemService {
 
   // --- Fréquences par classe ------------------------------------------------------------------------------------
 
-  /** Fréquence (semaines) des 9 classes A++ à G ; une classe sans ligne retombe sur la valeur par défaut. */
+  /**
+   * Fréquence (semaines) des 9 classes A++ à G ; une classe sans ligne retombe sur sa valeur par défaut. `defaut` est
+   * la valeur de la règle de la direction commerciale, pour la rétablir depuis la console d'administration.
+   */
   async frequences() {
     const lignes = await this.prisma.frequencePemClasse.findMany({ select: { niveauClass: true, semaines: true } });
     const parClasse = new Map(lignes.map((l) => [l.niveauClass, l.semaines]));
     return {
-      classes: NIVEAUX.map((niveauClass) => ({ niveauClass: niveauVersAffichage(niveauClass), semaines: parClasse.get(niveauClass) ?? frequencePemParDefaut(niveauClass) })),
+      classes: NIVEAUX.map((niveauClass) => {
+        const defaut = frequencePemParDefaut(niveauClass);
+        return { niveauClass: niveauVersAffichage(niveauClass), semaines: parClasse.get(niveauClass) ?? defaut, defaut };
+      }),
       sansClasse: FREQUENCE_PEM_DEFAUT,
     };
   }
