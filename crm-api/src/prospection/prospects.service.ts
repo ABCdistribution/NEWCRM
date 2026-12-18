@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PipelineEtape, Prisma, User } from '@crm/database';
 import { niveauDepuisAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { filtreProspectsDuPerimetre } from '../common/perimetre-prospects.util';
+import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { perimetreEquipe } from '../common/perimetre-users.util';
 import { CreateContactDto, UpdateContactDto } from '../clients/dto/contact.dto';
 import {
@@ -601,7 +602,7 @@ export class ProspectsService {
    * Le codeAs400 provisoire (PRSP-xxxxxxxx) sera remplacé par le vrai code
    * ERP au premier import AS400 le concernant (arbitrage admin).
    */
-  async convert(user: User, id: string) {
+  async convert(user: User, id: string, commercialId?: string) {
     const prospect = await this.findOne(user, id);
 
     if (prospect.clientId) {
@@ -609,21 +610,37 @@ export class ProspectsService {
       return { clientId: prospect.clientId, client, dejaConverti: true };
     }
 
-    const client = await this.prisma.$transaction(async (tx) => {
-      const cree = await tx.client.create({
-        data: {
-          codeAs400: `PRSP-${prospect.id.slice(0, 8).toUpperCase()}`,
-          enseigne: prospect.enseigne,
-          raisonSociale: prospect.raisonSociale,
-          adresse1: prospect.adresse1,
-          codePostal: prospect.codePostal,
-          ville: prospect.ville,
-          tel1: prospect.telephone,
-          email: prospect.email,
-          secteurId: prospect.secteurId,
-          niveauClass: prospect.niveauClass,
-          creeParId: user.id,
-        },
+    if (!commercialId) {
+      throw new BadRequestException('Choisissez le commercial (promoteur) à rattacher au nouveau client');
+    }
+    const photoContrat = await this.prisma.prospectPieceJointe.findFirst({
+      where: { prospectId: id, deletedAt: null, mime: { startsWith: 'image/' } },
+      select: { id: true },
+    });
+    if (!photoContrat) {
+      throw new BadRequestException('Ajoutez la photo du contrat signé avant de passer le prospect en gagné');
+    }
+    const commercial = await this.commercialDuPerimetre(user, commercialId);
+
+    let client;
+    try {
+      client = await this.prisma.$transaction(async (tx) => {
+        const cree = await tx.client.create({
+          data: {
+            codeAs400: `PRSP-${prospect.id.slice(0, 8).toUpperCase()}`,
+            enseigne: prospect.enseigne,
+            raisonSociale: prospect.raisonSociale,
+            adresse1: prospect.adresse1,
+            codePostal: prospect.codePostal,
+            ville: prospect.ville,
+            tel1: prospect.telephone,
+            email: prospect.email,
+            secteurId: prospect.secteurId,
+            niveauClass: prospect.niveauClass,
+            creeParId: user.id,
+            idCommercial1: commercial.idRepr,
+            commerciaux: { connect: { id: commercial.id } },
+          },
       });
       // Rattache les satellites au nouveau client. La contrainte « client OU prospect »
       // impose de basculer le lien ; l'historique reste traçable via prospect.clientId.
@@ -636,9 +653,53 @@ export class ProspectsService {
         data: { statut: 'GAGNE', probabilite: 100, clientId: cree.id, lastActivityAt: new Date() },
       });
       return cree;
-    });
+      });
+    } catch (e) {
+      // Double clic / deux appareils : la 2e conversion échoue sur le codeAs400 provisoire unique (P2002). On relit le
+      // prospect : s'il vient d'être converti, la réponse est idempotente (dejaConverti) au lieu d'une erreur 500.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        const relu = await this.prisma.prospect.findUnique({ where: { id }, select: { clientId: true } });
+        if (relu?.clientId) {
+          const existant = await this.prisma.client.findUnique({ where: { id: relu.clientId } });
+          return { clientId: relu.clientId, client: existant, dejaConverti: true };
+        }
+      }
+      throw e;
+    }
 
     return { clientId: client.id, client, dejaConverti: false };
+  }
+
+  /** Promoteurs (COMMERCIAL actifs avec code représentant) que l'appelant peut choisir à la conversion. */
+  async commerciauxAssignables(user: User) {
+    const codes = await codesRepresentantsDuPerimetre(this.prisma, user);
+    if (codes !== null && codes.length === 0) return [];
+    return this.prisma.user.findMany({
+      where: {
+        role: 'COMMERCIAL',
+        isActive: true,
+        idRepr: codes === null ? { not: null } : { in: codes },
+      },
+      select: { id: true, displayName: true, idRepr: true },
+      orderBy: { displayName: 'asc' },
+    });
+  }
+
+  /** Valide le promoteur choisi : existant, actif, COMMERCIAL, avec code représentant, dans le périmètre de l'appelant. */
+  private async commercialDuPerimetre(user: User, commercialId: string): Promise<{ id: string; idRepr: string }> {
+    const c = await this.prisma.user.findUnique({
+      where: { id: commercialId },
+      select: { id: true, role: true, isActive: true, idRepr: true },
+    });
+    if (!c || c.role !== 'COMMERCIAL' || !c.isActive) {
+      throw new NotFoundException('Commercial introuvable (il doit être un promoteur actif)');
+    }
+    if (!c.idRepr) throw new BadRequestException("Ce commercial n'a pas de code représentant");
+    const codes = await codesRepresentantsDuPerimetre(this.prisma, user);
+    if (codes !== null && !codes.includes(c.idRepr)) {
+      throw new ForbiddenException("Ce commercial n'appartient pas à votre périmètre");
+    }
+    return { id: c.id, idRepr: c.idRepr };
   }
 
   // --- Contacts nommés du prospect (rattachés au client à la conversion) ---

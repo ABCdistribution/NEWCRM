@@ -12,7 +12,7 @@ import { BadRequestException, Res, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role, User } from '@crm/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -23,6 +23,7 @@ import { CreateContactDto, UpdateContactDto } from '../clients/dto/contact.dto';
 import {
   AddPieceJointeProspectDto,
   DnConcurrenceDto,
+  ConvertProspectDto,
   CreateAppelDto,
   CreateEmailDto,
   CreateNoteProspectDto,
@@ -65,6 +66,15 @@ export class ProspectsController {
   }
 
   // Avant `:id` : sinon « secteurs » serait pris pour un identifiant.
+  @Get('commerciaux-assignables')
+  @Roles(Role.CHEF_SECTEUR, Role.DIRECTEUR_REGIONAL, Role.ADMIN)
+  @ApiOperation({
+    summary: 'Promoteurs (COMMERCIAL actifs avec code représentant) de votre périmètre, choisissables à la conversion : [{id, displayName, idRepr}]',
+  })
+  commerciauxAssignables(@CurrentUser() user: User) {
+    return this.prospects.commerciauxAssignables(user);
+  }
+
   @Get('secteurs')
   @Roles(Role.CHEF_SECTEUR, Role.DIRECTEUR_REGIONAL, Role.ADMIN)
   @ApiOperation({
@@ -256,9 +266,14 @@ export class ProspectsController {
   @Roles(Role.CHEF_SECTEUR, Role.DIRECTEUR_REGIONAL, Role.ADMIN)
   @ApiOperation({
     summary:
-      'Convertir en client (idempotent) : crée le Client depuis le prospect (codeAs400 provisoire PRSP-xxxxxxxx), y rattache contacts/notes/visites/opportunités, statut → GAGNE',
+      'Convertir en client (idempotent) : crée le Client depuis le prospect (codeAs400 provisoire PRSP-xxxxxxxx), y rattache contacts/notes/visites/opportunités, statut → GAGNE. Exige { commercialId } (promoteur du périmètre, choisi à la signature) et au moins une photo (image/*) du contrat en pièce jointe ; sans effet si déjà converti (dejaConverti: true). 400 : photo absente ou promoteur sans code représentant ; 403 : promoteur hors périmètre ; 404 : promoteur introuvable.',
   })
-  convert(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: User) {
-    return this.prospects.convert(user, id);
+  @ApiBody({ type: ConvertProspectDto, required: false })
+  convert(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ConvertProspectDto | undefined,
+    @CurrentUser() user: User,
+  ) {
+    return this.prospects.convert(user, id, dto?.commercialId);
   }
 }

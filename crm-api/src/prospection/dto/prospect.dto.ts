@@ -259,3 +259,13 @@ export class CreateNoteProspectDto {
   @MaxLength(64)
   idApk?: string;
 }
+
+/** Corps de la conversion d'un prospect en client : le CS / DR choisit le promoteur rattaché au nouveau client. */
+export class ConvertProspectDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Promoteur (rôle COMMERCIAL, actif, de votre périmètre, avec code représentant) rattaché au nouveau client',
+  })
+  @IsUUID('4', { message: 'commercialId doit être un identifiant valide' })
+  commercialId!: string;
+}
