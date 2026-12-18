@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, BellRing, CalendarDays, CheckCircle2, ChevronDown, Plus, Repeat, Trash2, X } from 'lucide-react';
+import { AlertCircle, BellRing, CheckCircle2, ChevronDown, Plus, Repeat, Trash2, X } from 'lucide-react';
 import { Avatar } from './avatar';
 import { ClassBadge } from './class-badge';
 import { CARTE, FOCUS, initiales } from './equipe-ui';
@@ -85,19 +85,6 @@ export function SelecteurPromoteur({ promoteurs, valeur, semaine }: { promoteurs
           ))}
         </ul>
       ) : null}
-    </div>
-  );
-}
-
-/** Tuile de chiffre de la semaine (planifiées, effectuées, manquées, récurrentes). */
-function Tuile({ icone, valeur, libelle, ton }: { icone: React.ReactNode; valeur: number; libelle: string; ton: string }) {
-  return (
-    <div className={`${CARTE} flex flex-col gap-1 px-4 py-3`}>
-      <span className={ton} aria-hidden>
-        {icone}
-      </span>
-      <span className={`text-2xl font-semibold tabular-nums ${ton}`}>{valeur}</span>
-      <span className="text-sm text-neutral-500">{libelle}</span>
     </div>
   );
 }
@@ -287,9 +274,6 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients }: { promoteur
   // Clients déjà planifiés cette semaine (repère dans la liste d'ajout) et chiffres de la semaine.
   const dejaPlanifies = useMemo(() => new Set(jours.flatMap((j) => j.visites.map((v) => v.clientId))), [jours]);
   const toutes = jours.flatMap((j) => j.visites.map((v) => ({ v, date: j.date })));
-  const faites = toutes.filter((x) => x.v.fait).length;
-  const manquees = toutes.filter((x) => !x.v.fait && x.date < aujourdhui).length;
-  const recurrentes = toutes.filter((x) => x.v.recurrente).length;
 
   const visiteOuverte = panneau?.type === 'visite' ? toutes.find((x) => x.v.id === panneau.id) ?? null : null;
   // Le panneau d'une visite se ferme de lui-même si la visite disparaît (supprimée, ou semaine changée).
@@ -322,13 +306,6 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients }: { promoteur
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tuile icone={<CalendarDays size={16} />} valeur={toutes.length} libelle="Planifiées" ton="text-brand" />
-        <Tuile icone={<CheckCircle2 size={16} />} valeur={faites} libelle="Effectuées" ton="text-emerald-600" />
-        <Tuile icone={<AlertCircle size={16} />} valeur={manquees} libelle="Manquées" ton="text-red-600" />
-        <Tuile icone={<Repeat size={16} />} valeur={recurrentes} libelle="Récurrentes" ton="text-neutral-500" />
-      </div>
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold">Calendrier hebdomadaire</h2>
         <button
