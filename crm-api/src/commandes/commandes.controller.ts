@@ -100,8 +100,11 @@ export class CommandesController {
 
   @Get(':id')
   @ApiOperation({ summary: "Détail d'une commande avec ses lignes et son suivi de livraison" })
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.commandes.findOne(id);
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: { id: string; role: string; idRepr: string | null; regionId: string | null },
+  ) {
+    return this.commandes.findOne(id, user);
   }
 
   @Patch(':id/livraison')

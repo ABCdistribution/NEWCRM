@@ -10,6 +10,7 @@ import {
 import { Prisma, StatutCommandeApk } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
+import { commandesApkDuDirecteurRegional } from '../common/region-minos.util';
 import { MailService } from '../mail/mail.service';
 import { LogistiqueService } from '../logistique/logistique.service';
 import { CdeExportService } from './cde-export.service';
@@ -74,7 +75,7 @@ function resoudreNePasLivrer(
  * Fonction pure, exportée pour être vérifiable sans base.
  */
 export function construireWhereApk(
-  user: { id: string; role: string },
+  user: { id: string; role: string; regionId?: string | null },
   query: { clientId?: string; statut?: StatutCommandeApk; search?: string; mes?: '1'; tous?: '1' },
   depuis: Date | undefined,
   codes: string[] | null,
@@ -85,8 +86,13 @@ export function construireWhereApk(
     if (query.tous !== '1') perimetre = { promoteurId: user.id };
   } else if (user.role === 'CHEF_SECTEUR' || user.role === 'DIRECTEUR_REGIONAL') {
     // Jamais de repli sur « tout » : sans code de périmètre, aucune commande.
+    // Directeur régional : promoteurs de sa région OU magasins rattachés à sa région par Minos (jamais le CS).
     perimetre =
-      codes && codes.length > 0 ? { promoteur: { idRepr: { in: codes } } } : { id: { in: [] } };
+      user.role === 'DIRECTEUR_REGIONAL' && user.regionId
+        ? commandesApkDuDirecteurRegional(codes ?? [], user.regionId)
+        : codes && codes.length > 0
+          ? { promoteur: { idRepr: { in: codes } } }
+          : { id: { in: [] } };
   } else if (user.role !== 'ADMIN' && user.role !== 'DIRECTION' && user.role !== 'ADV') {
     // Rôle inattendu (le contrôleur ne devrait pas le laisser passer) : refus par défaut.
     perimetre = { id: { in: [] } };
@@ -94,7 +100,7 @@ export function construireWhereApk(
   const recherche = query.search?.trim();
   return {
     ...filtreModifieDepuis(depuis),
-    ...perimetre,
+    AND: [perimetre],
     ...(query.clientId ? { clientId: query.clientId } : {}),
     ...(query.statut ? { statut: query.statut } : {}),
     ...(recherche
@@ -231,9 +237,31 @@ export class CommandesApkService {
   }
 
   /** Détail d'une commande mobile avec ses lignes (scopé : un commercial ne voit que les siennes). */
-  async findOne(user: { id: string; role: string }, id: string) {
+  async findOne(
+    user: { id: string; role: string; idRepr?: string | null; regionId?: string | null },
+    id: string,
+  ) {
+    // Périmètre : COMMERCIAL = les siennes ; CS / DR = promoteurs de leur périmètre (vide = rien) ; autres rôles
+    // autorisés par le contrôleur (ADMIN / DIRECTION / ADV) = tout. Hors périmètre : 404.
+    let perimetre: Prisma.CommandeApkWhereInput = {};
+    if (user.role === 'COMMERCIAL') {
+      perimetre = { promoteurId: user.id };
+    } else if (user.role === 'CHEF_SECTEUR' || user.role === 'DIRECTEUR_REGIONAL') {
+      const codes = await codesRepresentantsDuPerimetre(this.prisma, {
+        id: user.id,
+        role: user.role,
+        idRepr: user.idRepr ?? null,
+        regionId: user.regionId ?? null,
+      });
+      perimetre =
+        user.role === 'DIRECTEUR_REGIONAL' && user.regionId
+          ? commandesApkDuDirecteurRegional(codes ?? [], user.regionId)
+          : codes && codes.length > 0
+            ? { promoteur: { idRepr: { in: codes } } }
+            : { id: { in: [] } };
+    }
     const commande = await this.prisma.commandeApk.findFirst({
-      where: { id, ...(user.role === 'COMMERCIAL' ? { promoteurId: user.id } : {}) },
+      where: { id, ...perimetre },
       select: {
         id: true,
         idCommandeApk: true,

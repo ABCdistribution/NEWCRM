@@ -1277,6 +1277,10 @@ model CommandeApk {
   valideeLe       DateTime?
   /// Dépôt du fichier CDE<n°>.txt pour Minos (export planifié, voir CdeExportService) : NULL = pas encore exportée.
   exporteeMinosLe DateTime?
+  /// Numéro du fichier CDE<n°>.txt remis à Minos : tiré d'une séquence réservée au nouveau CRM (8 000 001 à 8 999 999), distincte de la plage de l'ancien CRM. NULL = pas encore attribué.
+  numeroMinos       Int?   @unique
+  /// Dernier problème d'export (donnée incomplète, fichier déjà présent dans le dépôt…) ; NULL = rien à signaler.
+  exportMinosErreur String?
 
   /// « Ne pas livrer avant » (jour) et son motif (liste de l'app, « Autre » déjà résolu en texte) : le motif est obligatoire dès que la date est posée.
   nePasLivrerAvant      DateTime? @db.Date
@@ -1761,4 +1765,28 @@ model AppareilMobile {
   @@unique([userId, idAppareil])
   @@index([dernierContactAt])
   @@map("appareils_mobiles")
+}
+
+/// Marqueur technique de la synchro ancien CRM -> nouveau CRM : version source et `updatedAt` posés à l'écriture d'une
+/// ligne ; un `updatedAt` différent ensuite prouve une modification dans le nouveau CRM (ligne protégée, jamais réécrite).
+model SyncAncienCrmLigne {
+  tableName     String   @map("table_name")
+  rowId         String   @map("row_id") @db.Uuid
+  sourceModif   String?  @map("source_modif")
+  rowUpdatedAt  DateTime @map("row_updated_at") @db.Timestamp(3)
+  protege       Boolean  @default(false)
+  synchroniseLe DateTime @default(dbgenerated("(now() AT TIME ZONE 'UTC')")) @map("synchronise_le") @db.Timestamp(3)
+
+  @@id([tableName, rowId])
+  @@map("sync_ancien_crm_lignes")
+}
+
+/// Curseur de dernière synchro par domaine (planning, visites, commandes…).
+model SyncAncienCrmCurseur {
+  domaine             String   @id
+  curseur             String
+  derniereModifSource String?  @map("derniere_modif_source")
+  misAJourLe          DateTime @default(dbgenerated("(now() AT TIME ZONE 'UTC')")) @map("mis_a_jour_le") @db.Timestamp(3)
+
+  @@map("sync_ancien_crm_curseurs")
 }

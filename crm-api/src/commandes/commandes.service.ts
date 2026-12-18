@@ -3,6 +3,7 @@ import { Prisma } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
+import { commandesDuDirecteurRegional } from '../common/region-minos.util';
 import { QueryCommandesDto } from './dto/query-commandes.dto';
 import {
   filtreModifieDepuis,
@@ -34,7 +35,8 @@ export class CommandesService {
     let codes: string[] | null = null;
     if (!lever) {
       if (user?.role === 'COMMERCIAL') {
-        codes = user.idRepr ? idReprVariants(user.idRepr) : query.mes === '1' ? [] : null;
+        // Sans code représentant : périmètre VIDE, jamais la vue globale.
+        codes = user.idRepr ? idReprVariants(user.idRepr) : [];
       } else if (query.mes === '1' && user?.id) {
         codes = await codesRepresentantsDuPerimetre(this.prisma, {
           id: user.id,
@@ -44,6 +46,7 @@ export class CommandesService {
         });
       }
     }
+    const drAvecRegion = !lever && query.mes === '1' && user?.role === 'DIRECTEUR_REGIONAL' && !!user.regionId;
     const mine = codes !== null && user?.role === 'COMMERCIAL' && user.idRepr ? user.idRepr : null;
     // Synchro incrémentale : commandes modifiées depuis l'instant donné (pas de suppression logique sur ce modèle).
     const depuis = lireModifieDepuis(query.modifieDepuis);
@@ -51,7 +54,9 @@ export class CommandesService {
     const where: Prisma.CommandeWhereInput = {
       ...filtreModifieDepuis(depuis),
       // Équivalence AD (« 68 ») ↔ Minos (« 068 ») gérée à la comparaison.
-      ...(codes ? (codes.length === 0 ? { id: { in: [] } } : { idRepr: { in: codes } }) : {}),
+      ...(codes && !drAvecRegion ? (codes.length === 0 ? { id: { in: [] } } : { idRepr: { in: codes } }) : {}),
+      // Directeur régional : promoteurs de sa région OU magasins rattachés à sa région par Minos.
+      ...(codes && drAvecRegion ? { AND: [commandesDuDirecteurRegional(codes, user!.regionId!)] } : {}),
       ...(query.dateDepuis ? { dateCommande: { gte: new Date(query.dateDepuis) } } : {}),
       ...(query.annulees === 'true' ? { dateAnnulation: { not: null } } : {}),
       ...(query.livraison ? { statutLivraison: query.livraison } : {}),
@@ -144,9 +149,37 @@ export class CommandesService {
     };
   }
 
-  async findOne(id: string) {
-    const commande = await this.prisma.commande.findUnique({
-      where: { id },
+  async findOne(
+    id: string,
+    user: { id: string; role: string; idRepr: string | null; regionId?: string | null },
+  ) {
+    // Périmètre : null = pas de restriction (ADMIN / DIRECTION / ADV / MARKETING), [] = rien. Hors périmètre : 404.
+    // Exception COMMERCIAL : pas de restriction sur le DÉTAIL, par cohérence avec la liste où un promoteur peut
+    // afficher « Toutes » les commandes (tous=1, décision de visibilité du 2026-11-10, docs/BACKLOG.md).
+    // CHEF_SECTEUR et DIRECTEUR_REGIONAL restent bornés à leur périmètre.
+    const codes =
+      user.role === 'COMMERCIAL'
+        ? null
+        : await codesRepresentantsDuPerimetre(this.prisma, {
+            id: user.id,
+            role: user.role,
+            idRepr: user.idRepr,
+            regionId: user.regionId ?? null,
+          });
+    const drAvecRegion = user.role === 'DIRECTEUR_REGIONAL' && !!user.regionId;
+    if (codes !== null && codes.length === 0 && !drAvecRegion) {
+      throw new NotFoundException(`Commande ${id} introuvable`);
+    }
+    const commande = await this.prisma.commande.findFirst({
+      where: {
+        id,
+        // Directeur régional : promoteurs de sa région OU magasins rattachés à sa région par Minos.
+        ...(codes && drAvecRegion
+          ? commandesDuDirecteurRegional(codes, user.regionId!)
+          : codes
+            ? { idRepr: { in: codes } }
+            : {}),
+      },
       select: {
         id: true,
         numero: true,
