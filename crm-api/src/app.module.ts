@@ -29,6 +29,7 @@ import { HealthModule } from './health/health.module';
 import { NewsModule } from './news/news.module';
 import { SearchModule } from './search/search.module';
 import { LogistiqueModule } from './logistique/logistique.module';
+import { KilometrageModule } from './kilometrage/kilometrage.module';
 import { MobileModule } from './mobile/mobile.module';
 
 @Module({
@@ -68,6 +69,7 @@ import { MobileModule } from './mobile/mobile.module';
     NewsModule,
     SearchModule,
     LogistiqueModule,
+    KilometrageModule,
     MobileModule,
     HealthModule,
   ],

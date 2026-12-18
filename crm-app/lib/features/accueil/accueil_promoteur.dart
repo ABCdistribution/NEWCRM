@@ -13,6 +13,7 @@ import '../../core/ui/ui.dart';
 import 'accueil_logique.dart';
 import 'widgets/bloc_envoi.dart';
 import 'widgets/bloc_livraisons.dart';
+import 'widgets/bloc_releves_km.dart';
 import 'widgets/bloc_visites_pem.dart';
 import 'widgets/carte_clients_a_visiter.dart';
 import 'widgets/carte_planning_accueil.dart';
@@ -96,6 +97,7 @@ class AccueilPromoteur extends ConsumerWidget {
       ),
       enfants: [
         const BlocEnvoi(),
+        const BlocRelevesKm(),
         Rangee(
           children: [
             AppBouton(

@@ -92,6 +92,9 @@ services:
       LOGISTIQUE_API_TOKEN: ${LOGISTIQUE_API_TOKEN:-}
       LOGISTIQUE_API_ACTIVE: ${LOGISTIQUE_API_ACTIVE:-false}
       LOGISTIQUE_FLUX: ${LOGISTIQUE_FLUX:-messaging}
+      # Relevés kilométriques (flotte). Désactivé tant que l'une des deux variables est vide.
+      KILOMETRAGE_API_URL: ${KILOMETRAGE_API_URL:-}
+      CRM_API_KEY: ${CRM_API_KEY:-}
       # Le certificat d'abcflow est signé par l'autorité interne : son certificat racine (.pem) se dépose dans
       # /var/www/certs/ca-interne.pem. Absent, Node l'ignore et la vérification TLS échoue (jamais désactivée).
       NODE_EXTRA_CA_CERTS: /certs/ca-interne.pem
