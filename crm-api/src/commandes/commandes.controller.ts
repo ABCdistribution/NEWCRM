@@ -8,6 +8,8 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ROLES_COMMANDES_VISITES } from '../common/roles.constants';
 import { CommandesService } from './commandes.service';
 import { CommandesApkService } from './commandes-apk.service';
+import { CommandesToutesService } from './commandes-toutes.service';
+import { QueryCommandesToutesDto } from './dto/query-commandes-toutes.dto';
 import { CreateCommandeApkDto } from './dto/create-commande-apk.dto';
 import { QueryCommandesDto } from './dto/query-commandes.dto';
 import { QueryCommandesApkDto } from './dto/query-commandes-apk.dto';
@@ -24,6 +26,7 @@ export class CommandesController {
   constructor(
     private readonly commandes: CommandesService,
     private readonly commandesApk: CommandesApkService,
+    private readonly commandesToutes: CommandesToutesService,
   ) {}
 
   @Post('apk')
@@ -84,6 +87,19 @@ export class CommandesController {
   @ApiOperation({ summary: 'Supprimer une commande mobile EN_ATTENTE (propriétaire) — interdit si validée' })
   removeApk(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() me: User) {
     return this.commandesApk.remove(me, id);
+  }
+
+  // Déclarée avant GET :id pour ne pas être happée par le ParseUUIDPipe.
+  @Get('toutes')
+  @ApiOperation({
+    summary:
+      "Liste unifiée paginée : commandes CRM (mobile) et ERP (EDI) dans un seul tableau, triée par date décroissante, avec filtre origine=CRM|EDI. Mêmes périmètres que GET /commandes et GET /commandes/apk ; une commande CRM intégrée à l'ERP n'apparaît qu'une fois (côté CRM). Profondeur limitée à page*limit <= 5000.",
+  })
+  findToutes(
+    @Query() query: QueryCommandesToutesDto,
+    @CurrentUser() user: { id: string; role: string; idRepr: string | null; regionId: string | null },
+  ) {
+    return this.commandesToutes.findAll(user, query);
   }
 
   @Get()

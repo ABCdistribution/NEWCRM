@@ -79,6 +79,8 @@ export function construireWhereApk(
   query: { clientId?: string; statut?: StatutCommandeApk; search?: string; mes?: '1'; tous?: '1' },
   depuis: Date | undefined,
   codes: string[] | null,
+  /** Conditions de recherche supplémentaires (ajoutées au OU de `search`) : réservé à la liste unifiée `GET /commandes/toutes`. */
+  rechercheSupplementaire: Prisma.CommandeApkWhereInput[] = [],
 ): Prisma.CommandeApkWhereInput {
   let perimetre: Prisma.CommandeApkWhereInput = {};
   if (user.role === 'COMMERCIAL') {
@@ -111,6 +113,7 @@ export function construireWhereApk(
             { client: { ville: { contains: recherche, mode: 'insensitive' } } },
             { client: { codeAs400: { contains: recherche, mode: 'insensitive' } } },
             { promoteur: { displayName: { contains: recherche, mode: 'insensitive' } } },
+            ...rechercheSupplementaire,
           ],
         }
       : {}),
@@ -241,11 +244,14 @@ export class CommandesApkService {
     user: { id: string; role: string; idRepr?: string | null; regionId?: string | null },
     id: string,
   ) {
-    // Périmètre : COMMERCIAL = les siennes ; CS / DR = promoteurs de leur périmètre (vide = rien) ; autres rôles
-    // autorisés par le contrôleur (ADMIN / DIRECTION / ADV) = tout. Hors périmètre : 404.
+    // Périmètre : CS / DR = promoteurs de leur périmètre (vide = rien) ; autres rôles autorisés par le contrôleur
+    // (ADMIN / DIRECTION / ADV) = tout. Hors périmètre : 404.
+    // COMMERCIAL : détail NON restreint, pour rester aligné sur la liste « Toutes » (`tous=1`) et sur le détail ERP
+    // (`CommandesService.findOne`) — décision du 2026-11-10 : lecture élargie voulue. Les écritures (update, valider,
+    // supprimer, envoyer) restent réservées au propriétaire via `chargerProprietaire`.
     let perimetre: Prisma.CommandeApkWhereInput = {};
     if (user.role === 'COMMERCIAL') {
-      perimetre = { promoteurId: user.id };
+      perimetre = {};
     } else if (user.role === 'CHEF_SECTEUR' || user.role === 'DIRECTEUR_REGIONAL') {
       const codes = await codesRepresentantsDuPerimetre(this.prisma, {
         id: user.id,
@@ -271,6 +277,8 @@ export class CommandesApkService {
         emailValidation: true,
         emailEnvoyeLe: true,
         valideeLe: true,
+        numeroMinos: true,
+        exporteeMinosLe: true,
         nePasLivrerAvant: true,
         motifNePasLivrerAvant: true,
         client: { select: { id: true, codeAs400: true, enseigne: true, ville: true, niveauClass: true, email: true } },

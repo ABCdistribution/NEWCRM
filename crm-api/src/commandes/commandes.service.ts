@@ -21,13 +21,14 @@ export class CommandesService {
     private readonly logistique: LogistiqueService,
   ) {}
 
-  async findAll(
-    query: QueryCommandesDto,
+  /**
+   * Condition Prisma de la liste des commandes ERP (périmètre, filtres, recherche), partagée par `findAll` et par la
+   * liste unifiée (`CommandesToutesService`). `mine` : code du promoteur quand la liste est restreinte à ses commandes.
+   */
+  async construireWhere(
+    query: Pick<QueryCommandesDto, 'tous' | 'mes' | 'modifieDepuis' | 'dateDepuis' | 'annulees' | 'livraison' | 'origine' | 'search'>,
     user?: { id?: string; role: string; idRepr: string | null; regionId?: string | null },
   ) {
-    const page = query.page ?? 1;
-    const limit = query.limit ?? 20;
-
     // Périmètre : un promoteur relié à un code représentant ne voit que SES commandes, sauf bascule « Toutes »
     // (tous=1). Les autres rôles voient tout, sauf demande « Mes commandes » (mes=1 : leur périmètre, même règle que
     // les clients et la recherche). `codes` : null = pas de restriction, [] = aucune commande.
@@ -74,6 +75,16 @@ export class CommandesService {
           }
         : {}),
     };
+    return { where, depuis, mine };
+  }
+
+  async findAll(
+    query: QueryCommandesDto,
+    user?: { id?: string; role: string; idRepr: string | null; regionId?: string | null },
+  ) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const { where, depuis, mine } = await this.construireWhere(query, user);
 
     const [rows, total] = await Promise.all([
       this.prisma.commande.findMany({
