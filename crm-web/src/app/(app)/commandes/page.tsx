@@ -27,6 +27,7 @@ import { LivraisonBadge, LIVRAISON } from '@/components/livraison-badge';
 import { LivraisonLogistique } from '@/components/livraison-logistique';
 import { ClassBadge } from '@/components/class-badge';
 import { SearchBar } from '@/components/search-bar';
+import { StatutSelect, type GroupeStatut } from '@/components/statut-select';
 import { Pagination } from '@/components/pagination';
 
 export const metadata = { title: 'Commandes' };
@@ -43,12 +44,6 @@ const DATE_FMT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'shor
 const PARAMS_CONSERVES = ['source', 'statut', 'annulees', 'livraison', 'stats', 'tous'];
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent';
-const PILULE = `rounded-full border px-3 py-1 text-xs font-medium transition ${FOCUS}`;
-const PILULE_ON = 'border-brand bg-brand text-white dark:border-accent dark:bg-accent dark:text-brand';
-const PILULE_OFF =
-  'border-neutral-200 text-neutral-600 hover:bg-neutral-100 dark:border-navy-700 dark:text-neutral-300 dark:hover:bg-navy-800';
-const PILULE_INACTIVE = 'cursor-not-allowed border-neutral-200 text-neutral-400 opacity-50 dark:border-navy-700';
-
 /** Pastille de la source : CRM (saisie sur l'appli) ou EDI (ERP). */
 function SourceBadge({ origine }: { origine: 'CRM' | 'EDI' }) {
   return origine === 'CRM' ? (
@@ -297,20 +292,50 @@ export default async function CommandesPage({
   const quand = periodeStats === 'jour' ? 'du jour' : 'du mois';
   const ceMoment = periodeStats === 'jour' ? "aujourd'hui" : 'ce mois';
 
-  const pilule = (actif: boolean) => `${PILULE} ${actif ? PILULE_ON : PILULE_OFF}`;
-  const statutInactif = source === 'EDI';
-  const livraisonInactive = source === 'CRM';
+  // Sélecteur de statut unique : le choix d'une valeur CRM ou EDI cadre aussi la source (le statut CRM écarte l'EDI, et inversement).
+  const lienStatut = (c: { crm?: StatutCommandeApk; liv?: StatutLivraison; annulees?: boolean }) =>
+    lien({
+      source: c.crm ? 'CRM' : c.liv || c.annulees ? 'EDI' : source,
+      statut: c.crm ?? null,
+      livraison: c.liv ?? null,
+      annulees: c.annulees ?? false,
+    });
+  const groupesStatut: GroupeStatut[] = [];
+  if (source !== 'EDI') {
+    groupesStatut.push({
+      label: 'CRM (appli)',
+      options: STATUTS_COMMANDE_APK.map((s) => ({ href: lienStatut({ crm: s.id }), label: s.label })),
+    });
+  }
+  if (source !== 'CRM') {
+    groupesStatut.push({
+      label: 'EDI (ERP)',
+      options: [
+        ...FILTRES_LIVRAISON.map((s) => ({ href: lienStatut({ liv: s }), label: LIVRAISON[s].label })),
+        { href: lienStatut({ annulees: true }), label: 'Annulées' },
+      ],
+    });
+  }
+  const statutCrmActif = source !== 'EDI' ? statutApk : undefined;
+  const valeurStatut = statutCrmActif
+    ? lienStatut({ crm: statutCrmActif })
+    : annulees
+      ? lienStatut({ annulees: true })
+      : livraison
+        ? lienStatut({ liv: livraison })
+        : lienStatut({});
+  const filtreActif = source !== undefined || statutApk !== undefined || filtreEdi || search !== '';
+  const lienReinit = (() => {
+    const q = new URLSearchParams();
+    if (periodeStats === 'mois') q.set('stats', 'mois');
+    if (avecMes && !mes) q.set('tous', '1');
+    const t = q.toString();
+    return t ? `/commandes?${t}` : '/commandes';
+  })();
 
   return (
     <div className="flex flex-col gap-4">
       <BannierePage titre={mes ? 'Mes commandes' : 'Commandes'} icone={ShoppingCart} />
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {avecMes ? <MesToggle libelle="Mes commandes" /> : null}
-          <SearchBar placeholder="N°, client, promoteur…" conserver={PARAMS_CONSERVES} />
-        </div>
-      </div>
-
       {avecKpi ? (
         <section aria-label={`Indicateurs ${quand}`} className="flex flex-col gap-3">
           {/* Période des indicateurs : la journée à l'ouverture, le mois sur demande (?stats=mois) */}
@@ -362,86 +387,41 @@ export default async function CommandesPage({
         </section>
       ) : null}
 
-      <section aria-label="Filtres" className="flex flex-col gap-2.5 rounded-2xl bg-white p-3 shadow-card">
-        <nav aria-label="Filtrer par source" className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Source</span>
-          <Link href={lien({ source: null })} aria-current={source === undefined ? 'true' : undefined} className={pilule(source === undefined)}>
-            Toutes
-          </Link>
-          {SOURCES_COMMANDE.map((s) => (
-            <Link key={s.id} href={lien({ source: s.id })} aria-current={source === s.id ? 'true' : undefined} className={pilule(source === s.id)}>
+      <section aria-label="Filtres" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-white p-3 shadow-card">
+        <SearchBar placeholder="N°, client, promoteur…" conserver={PARAMS_CONSERVES} />
+
+        <nav aria-label="Source" className="flex items-center gap-0.5 rounded-lg bg-neutral-100 p-0.5">
+          {[{ id: undefined, label: 'Toutes' }, ...SOURCES_COMMANDE].map((s) => (
+            <Link
+              key={s.id ?? 'toutes'}
+              href={lien({ source: s.id ?? null })}
+              aria-current={source === s.id ? 'true' : undefined}
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${FOCUS} ${
+                source === s.id ? 'bg-white text-brand shadow-sm' : 'text-neutral-500 hover:text-neutral-800'
+              }`}
+            >
               {s.label}
             </Link>
           ))}
         </nav>
 
-        <nav aria-label="Filtrer par statut CRM" className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Statut CRM</span>
-          {statutInactif ? (
-            <>
-              {[{ id: undefined, label: 'Toutes' }, ...STATUTS_COMMANDE_APK].map((s) => (
-                <span key={s.id ?? 'toutes'} aria-disabled="true" className={`${PILULE} ${PILULE_INACTIVE}`}>
-                  {s.label}
-                </span>
-              ))}
-            </>
-          ) : (
-            <>
-              <Link href={lien({ statut: null })} aria-current={statutApk === undefined ? 'true' : undefined} className={pilule(statutApk === undefined)}>
-                Toutes
-              </Link>
-              {STATUTS_COMMANDE_APK.map((s) => (
-                <Link key={s.id} href={lien({ statut: s.id })} aria-current={statutApk === s.id ? 'true' : undefined} className={pilule(statutApk === s.id)}>
-                  {s.label}
-                </Link>
-              ))}
-            </>
-          )}
-        </nav>
+        <StatutSelect
+          libelle="Statut"
+          valeur={valeurStatut}
+          toutes={{ href: lienStatut({}), label: 'Tous les statuts' }}
+          groupes={groupesStatut}
+        />
 
-        <nav aria-label="Filtrer par livraison EDI" className="flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Livraison EDI</span>
-          {livraisonInactive ? (
-            <>
-              {['Toutes', ...FILTRES_LIVRAISON.map((s) => LIVRAISON[s].label), 'Annulées'].map((label) => (
-                <span key={label} aria-disabled="true" className={`${PILULE} ${PILULE_INACTIVE}`}>
-                  {label}
-                </span>
-              ))}
-            </>
-          ) : (
-            <>
-              <Link href={lien({ livraison: null })} aria-current={livraison === undefined ? 'true' : undefined} className={pilule(livraison === undefined)}>
-                Toutes
-              </Link>
-              {FILTRES_LIVRAISON.map((s) => (
-                <Link key={s} href={lien({ livraison: s })} aria-current={livraison === s ? 'true' : undefined} className={pilule(livraison === s)}>
-                  {LIVRAISON[s].label}
-                </Link>
-              ))}
-              <Link
-                href={lien({ annulees: !annulees })}
-                aria-current={annulees ? 'true' : undefined}
-                className={`${PILULE} ${
-                  annulees
-                    ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'
-                    : PILULE_OFF
-                }`}
-              >
-                {annulees ? '✕ Annulées uniquement' : 'Annulées'}
-              </Link>
-            </>
-          )}
-        </nav>
+        {avecMes ? <MesToggle libelle="Mes commandes" /> : null}
 
-        <p className="text-xs text-neutral-500">
-          Le statut CRM ne concerne que les commandes saisies sur l&apos;appli ; la livraison et les annulées ne concernent que
-          les commandes EDI.
-          {source === 'EDI' ? ' Source EDI : le filtre de statut CRM est désactivé.' : ''}
-          {source === 'CRM' ? ' Source CRM : les filtres de livraison et d\'annulation sont désactivés.' : ''}
-          {source === undefined && statutApk && !filtreEdi ? ' Statut CRM sélectionné : seules les commandes CRM sont listées.' : ''}
-          {source === undefined && filtreEdi ? ' Livraison ou annulées sélectionnées : seules les commandes EDI sont listées.' : ''}
-        </p>
+        {filtreActif ? (
+          <Link
+            href={lienReinit}
+            className={`rounded-lg px-2 py-1.5 text-xs font-medium text-neutral-500 underline-offset-2 hover:text-brand hover:underline ${FOCUS}`}
+          >
+            Réinitialiser
+          </Link>
+        ) : null}
       </section>
 
       {error ? (
@@ -450,8 +430,12 @@ export default async function CommandesPage({
         </p>
       ) : (
         <>
-          <p className="text-xs text-neutral-500" aria-live="polite">
-            {NB.format(result!.total)} commande{result!.total > 1 ? 's' : ''} · {NB.format(result!.totalCrm)} CRM · {NB.format(result!.totalEdi)} EDI
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-neutral-500" aria-live="polite">
+            <span className="font-medium text-neutral-700">
+              {NB.format(result!.total)} commande{result!.total > 1 ? 's' : ''}
+            </span>
+            <span className="rounded-full bg-brand/10 px-2 py-0.5 font-semibold text-brand">{NB.format(result!.totalCrm)} CRM</span>
+            <span className="rounded-full bg-neutral-100 px-2 py-0.5 font-semibold text-neutral-600">{NB.format(result!.totalEdi)} EDI</span>
           </p>
           <ListeToutes result={result!} />
           <Pagination
