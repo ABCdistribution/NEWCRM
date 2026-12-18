@@ -13,14 +13,20 @@ import '../../core/sync/detail_prospect_provider.dart';
 import '../../core/sync/domaines_provider.dart';
 import '../../core/ui/ui.dart';
 import 'logic/actions_prospect.dart';
+import 'signature_prospect_sheet.dart';
 
 /// Ouvre le dialogue « Passer en client ? ». Maquette : modale `confirm` l.1833-1835 et actions `en-client` / `en-client-ok` l.2029-2030.
 /// Appelée par `AppRoutes.passerEnClient(context, prospectId)`.
+///
+/// Prospect du CRM (connecté) : la feuille « Signer le prospect » (photo du contrat et commercial obligatoires) ; sinon
+/// (démonstration) le dialogue de confirmation.
 Future<void> ouvrirPasserEnClient(BuildContext context, String prospectId) =>
-    showAppDialog<void>(
-      context,
-      builder: (_) => PasserEnClientDialog(prospectId: prospectId),
-    );
+    DemoTemps.reel && estUuid(prospectId)
+    ? ouvrirSignatureProspect(context, prospectId)
+    : showAppDialog<void>(
+        context,
+        builder: (_) => PasserEnClientDialog(prospectId: prospectId),
+      );
 
 /// Dialogue « Passer en client ? » : « Annuler » le ferme ; « Passer en client » ferme le dialogue et affiche « Le
 /// prospect est maintenant un client. ».

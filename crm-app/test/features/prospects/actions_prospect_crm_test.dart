@@ -251,42 +251,7 @@ void main() {
     });
   });
 
-  group('passer en client', () {
-    testWidgets('POST convert, listes relues, dialogue fermé', (tester) async {
-      final b = await _monter(tester);
-      await tester.tap(find.text('Passer en client'));
-      await tester.pumpAndSettle();
-      await tester.tap(_dans(Dialog, 'Passer en client'));
-      await tester.pumpAndSettle();
-      expect(b.ecriture.appels.single.methode, 'POST');
-      expect(b.ecriture.appels.single.chemin, '/prospects/$_id/convert');
-      expect(b.prospects.rafraichis, 1);
-      expect(b.clients.rafraichis, 1);
-      expect(find.byType(Dialog), findsNothing);
-      expect(
-        find.text('Le prospect est maintenant un client.'),
-        findsOneWidget,
-      );
-      await tester.pump(const Duration(seconds: 3));
-    });
-
-    testWidgets('refus : dialogue ouvert avec le message, rien relu', (
-      tester,
-    ) async {
-      final b = await _monter(tester);
-      b.ecriture.pannes.add(_erreurApi(404));
-      await tester.tap(find.text('Passer en client'));
-      await tester.pumpAndSettle();
-      await tester.tap(_dans(Dialog, 'Passer en client'));
-      await tester.pumpAndSettle();
-      expect(
-        _dans(Dialog, 'Prospect introuvable dans votre périmètre.'),
-        findsOneWidget,
-      );
-      expect(b.prospects.rafraichis, 0);
-      expect(b.clients.rafraichis, 0);
-    });
-  });
+  // « Passer en client » (connecté) : voir signature_prospect_test.dart (photo du contrat et commercial).
 
   group('note', () {
     testWidgets('rangée dans la file d\'envoi, rien ajouté en local', (
