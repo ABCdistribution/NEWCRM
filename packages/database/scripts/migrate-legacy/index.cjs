@@ -13,29 +13,17 @@
  * - Les lignes dont une référence est introuvable (client/user/article absent) sont ignorées et comptées
  *   dans le rapport final.
  */
-const crypto = require('node:crypto');
 const path = require('node:path');
 const mysql = require('mysql2/promise');
 const { Client: PgClient } = require('pg');
 require('dotenv').config({ path: path.resolve(__dirname, '../../../../.env'), quiet: true });
 
 const env = process.env;
-const NS = Buffer.from('6f1d2c1e9a4b4c7e8d3a5b7c9e0f1a2b', 'hex');
+// Correspondance legacy -> Prisma (uuid5, repli idRepr, etc.) : module partagé avec la synchro incrémentale.
+const M = require('./mappers.cjs');
+const { uuid5, s, ts, int } = M;
 
 // ---------------------------------------------------------------- utilitaires
-const uuid5 = (name) => {
-  const h = crypto.createHash('sha1').update(NS).update(String(name)).digest();
-  h[6] = (h[6] & 0x0f) | 0x50;
-  h[8] = (h[8] & 0x3f) | 0x80;
-  const x = h.subarray(0, 16).toString('hex');
-  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
-};
-const s = (v) => (v === null || v === undefined ? null : String(v).trim() || null);
-const ts = (v) => (!v || String(v).startsWith('0000') ? null : String(v));
-const int = (v) => {
-  const n = parseInt(v, 10);
-  return Number.isFinite(n) ? n : null;
-};
 const report = {}; // étape -> { lus, ecrits, ignores: { motif: n } }
 const stat = (step) => (report[step] ??= { lus: 0, ecrits: 0, ignores: {} });
 const skip = (step, why) => {
@@ -84,10 +72,7 @@ async function upsert(table, cols, rows, conflict = ['id'], { returning } = {}) 
 }
 
 // ---------------------------------------------------------------- contexte partagé (maps legacy -> uuid)
-const ctx = { userById: new Map(), userByRepr: new Map(), client: new Map(), article: new Map(), secteur: new Map(), region: new Map() };
-
-const ROLE_BY_PROFILE = { 1: 'COMMERCIAL', 2: 'ADMIN', 4: 'CHEF_SECTEUR', 5: 'DIRECTION', 6: 'DIRECTEUR_REGIONAL', 7: 'ADV', 8: 'MARKETING', 9: 'CHEF_SECTEUR', 10: 'COMMERCIAL', 11: 'ADV' };
-const NIVEAU = { A: 'A', 'A+': 'A', 'A++': 'A', B: 'B', C: 'C', D: 'D', E: 'E', F: 'F', G: 'G' };
+const ctx = { userById: new Map(), userByRepr: new Map(), userByLogin: new Map(), client: new Map(), article: new Map(), secteur: new Map(), region: new Map() };
 
 async function loadMaps() {
   for (const r of (await pg.query('SELECT id, "codeAs400" c FROM clients')).rows) ctx.client.set(r.c, r.id);
@@ -96,6 +81,7 @@ async function loadMaps() {
   for (const r of (await pg.query('SELECT id, code FROM regions')).rows) ctx.region.set(r.code, r.id);
   // users : table legacy -> uuid via le login (clé de rapprochement) ; id_repr par le code représentant.
   const pgUsers = new Map((await pg.query('SELECT id, lower(username) u FROM users')).rows.map((r) => [r.u, r.id]));
+  ctx.userByLogin = pgUsers;
   for (const u of await q('SELECT id, login, id_repr FROM `user`')) {
     const id = pgUsers.get(String(u.login).toLowerCase());
     if (!id) continue;
@@ -156,25 +142,12 @@ steps.users = async () => {
       if (repr && !found.r && !usedRepr.has(repr)) { usedRepr.add(repr); toFill.push({ id: found.id, repr, poste: s(u.poste) }); }
       continue;
     }
-    const mail = s(u.mail)?.toLowerCase();
-    const row = {
-      id: uuid5(`user:${u.id}`),
-      username: login,
-      email: mail && !usedEmail.has(mail) ? mail : null,
-      displayName: s(u.displayname) || [s(u.givenname), s(u.name)].filter(Boolean).join(' ') || login,
-      role: ROLE_BY_PROFILE[u.id_profile] ?? 'COMMERCIAL',
-      isActive: !!u.actif && !u.deleted,
-      idRepr: repr && !usedRepr.has(repr) ? repr : null,
-      poste: s(u.poste),
-      secteurId: ctx.secteur.get(s(u.secteur)) ?? null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
+    const row = M.mapUserNouveau(u, ctx, { email: usedEmail, repr: usedRepr });
     if (row.email) usedEmail.add(row.email);
     if (row.idRepr) usedRepr.add(row.idRepr);
     toInsert.push(row);
   }
-  await upsert('users', ['id', 'username', 'email', 'displayName', 'role', 'isActive', 'idRepr', 'poste', 'secteurId', 'createdAt', 'updatedAt'], toInsert, ['username']);
+  await upsert('users', M.USER_COLS, toInsert, ['username']);
   for (const f of toFill) await pg.query('UPDATE users SET "idRepr"=$2, poste=COALESCE(poste,$3) WHERE id=$1', [f.id, f.repr, f.poste]);
   st.ecrits = toInsert.length + toFill.length;
   await loadMaps();
@@ -203,19 +176,10 @@ steps.clients = async () => {
   for await (const rows of batches('ref_client', { where: 'deleted = 0' })) {
     st.lus += rows.length;
     for (const c of rows) {
-      const code = s(c.id_as400);
-      if (!code) { skip('clients', 'id_as400 vide'); continue; }
-      if (ctx.client.has(code)) continue;
-      miss.push({
-        id: uuid5(`client:${code}`), codeAs400: code, enseigne: s(c.enseigne) ?? '', raisonSociale: s(c.raison_sociale) ?? '',
-        adresse1: s(c.adresse1), adresse2: s(c.adresse2), adresse3: s(c.adresse3), codePostal: s(c.code_postal), codePostal2: s(c.code_postal_2),
-        ville: s(c.ville), pays: s(c.pays), langue: s(c.langue), devise: s(c.devise), siret: s(c.siret), formeEntreprise: s(c.forme_entreprise),
-        eanClient: s(c.ean_client), tel1: s(c.tel1), tel2: s(c.tel2), contact1: s(c.contact_1), contact2: s(c.contact_2), contact3: s(c.contact_3),
-        idCommercial1: s(c.id_commercial_1), idCommercial2: s(c.id_commercial_2), actif: !!c.actif, niveauClass: NIVEAU[c.niveau_class] ?? null,
-        statutCommande: s(c.statut_commande_par), statutLivre: s(c.statut_livre), statutFacture: s(c.statut_facture),
-        creeParId: c.id_createur ? ctx.userById.get(c.id_createur) ?? null : null,
-        createdAt: ts(c.date_creation) ?? new Date(), updatedAt: ts(c.date_modification) ?? new Date(),
-      });
+      const row = M.mapClient(c, ctx);
+      if (row._skip) { skip('clients', row._skip); continue; }
+      if (ctx.client.has(row.codeAs400)) continue;
+      miss.push(row);
     }
   }
   await upsert('clients', Object.keys(miss[0] ?? { id: 1 }), miss, ['codeAs400']);
@@ -232,46 +196,32 @@ steps.satellites = async () => {
   await upsert('periodicites', ['id', 'code', 'libelle', 'actif'], per.map((p) => { const id = uuid5(`periodicite:${p.id}`); perMap.set(p.id, id); return { id, code: p.id, libelle: s(p.libelle) ?? String(p.id), actif: true }; }), ['code']);
   for (const r of (await pg.query('SELECT id, code FROM periodicites')).rows) perMap.set(r.code, r.id);
 
-  let st = stat('periodicites');
-  const cp = [];
-  for (const r of await q('SELECT * FROM ref_client_periodicite WHERE deleted = 0')) {
-    st.lus++;
-    const client = ctx.client.get(s(r.id_client_as400));
-    const p = perMap.get(r.id_periodicite);
-    if (!client || !p) { skip('periodicites', !client ? 'client introuvable' : 'périodicité introuvable'); continue; }
-    cp.push({ id: uuid5(`clientper:${r.id}`), clientId: client, periodiciteId: p, affecteParId: ctx.userById.get(r.id_user) ?? null, createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? new Date() });
-  }
-  await upsert('client_periodicites', ['id', 'clientId', 'periodiciteId', 'affecteParId', 'createdAt', 'updatedAt'], cp);
-  st.ecrits = cp.length;
-
-  st = stat('contacts');
-  const ct = [];
-  for (const r of await q('SELECT * FROM ref_client_contact WHERE deleted = 0')) {
-    st.lus++;
-    const client = ctx.client.get(s(r.id_ref_client));
-    if (!client) { skip('contacts', 'client introuvable'); continue; }
-    ct.push({ id: uuid5(`contact:${r.id}`), clientId: client, prenom: s(r.prenom), nom: s(r.nom) ?? '(sans nom)', poste: s(r.poste), typePoste: s(r.type_poste), fixe: s(r.fixe), portable: s(r.portable), mail: s(r.mail), creeParId: ctx.userById.get(r.id_user) ?? null, createdAt: new Date(), updatedAt: new Date() });
-  }
-  await upsert('client_contacts', ['id', 'clientId', 'prenom', 'nom', 'poste', 'typePoste', 'fixe', 'portable', 'mail', 'creeParId', 'createdAt', 'updatedAt'], ct);
-  st.ecrits = ct.length;
-
-  st = stat('notes');
-  const nt = [];
-  for (const r of await q('SELECT * FROM ref_client_remarque WHERE deleted = 0')) {
-    st.lus++;
-    const client = ctx.client.get(s(r.id_as400));
-    if (!client || !s(r.remarque)) { skip('notes', !client ? 'client introuvable' : 'remarque vide'); continue; }
-    nt.push({ id: uuid5(`note:${r.id}`), clientId: client, remarque: s(r.remarque), idApk: null, auteurId: ctx.userById.get(r.id_repr) ?? null, createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? new Date() });
-  }
-  await upsert('client_notes', ['id', 'clientId', 'remarque', 'idApk', 'auteurId', 'createdAt', 'updatedAt'], nt);
-  st.ecrits = nt.length;
+  // Conversion + écriture d'une table satellite : lit `rows`, ignore (et compte) les lignes sans référence.
+  const importer = async (nom, table, cols, rows, mapper) => {
+    const st = stat(nom);
+    const out = [];
+    for (const r of rows) {
+      st.lus++;
+      const m = mapper(r);
+      if (m._skip) { skip(nom, m._skip); continue; }
+      out.push(m);
+    }
+    await upsert(table, cols, out);
+    st.ecrits = out.length;
+  };
+  await importer('periodicites', 'client_periodicites', ['id', 'clientId', 'periodiciteId', 'affecteParId', 'createdAt', 'updatedAt'],
+    await q('SELECT * FROM ref_client_periodicite WHERE deleted = 0'), (r) => M.mapPeriodicite(r, ctx, perMap));
+  await importer('contacts', 'client_contacts', ['id', 'clientId', 'prenom', 'nom', 'poste', 'typePoste', 'fixe', 'portable', 'mail', 'creeParId', 'createdAt', 'updatedAt'],
+    await q('SELECT * FROM ref_client_contact WHERE deleted = 0'), (r) => M.mapContact(r, ctx));
+  await importer('notes', 'client_notes', ['id', 'clientId', 'remarque', 'idApk', 'auteurId', 'createdAt', 'updatedAt'],
+    await q('SELECT * FROM ref_client_remarque WHERE deleted = 0'), (r) => M.mapNote(r, ctx));
 };
 
 /** Visites + DN, photos (métadonnées), étapes, promos vues. */
 steps.visites = async () => {
   await loadMaps();
   const st = stat('visites');
-  const visiteId = (id) => uuid5(`visite:${id}`);
+  const visiteId = M.visiteId;
   const seenApk = new Set();
   const linked = []; // [id legacy, id_visite_linked]
   const apkToId = new Map();
@@ -279,18 +229,13 @@ steps.visites = async () => {
     st.lus += rows.length;
     const out = [];
     for (const v of rows) {
-      const promoteur = ctx.userById.get(v.id_user);
-      const client = ctx.client.get(s(v.id_client));
-      if (!promoteur || !client) { skip('visites', !promoteur ? 'promoteur introuvable' : 'client introuvable'); continue; }
       const apk = s(v.id_visite);
       const idApk = apk && !seenApk.has(apk) ? apk : null;
+      const m = M.mapVisite(v, ctx, idApk);
+      if (m._skip) { skip('visites', m._skip); continue; }
       if (idApk) { seenApk.add(idApk); apkToId.set(idApk, visiteId(v.id)); }
       if (s(v.id_visite_linked)) linked.push([visiteId(v.id), s(v.id_visite_linked)]);
-      out.push({
-        id: visiteId(v.id), promoteurId: promoteur, clientId: client, idApk, pmcEtat: v.pmc_state ? String(v.pmc_state) : null, pmcCommentaire: s(v.pmc_coms),
-        dnAbc: int(v.dn_abc), dnConcurrence: int(v.dn_concurence), pem: !!v.pem, queueDate: ts(s(v.queue_date)), alerteRaison: s(v.alerte_raison), alerteObs: s(v.alerte_obs),
-        createdAt: ts(v.date_creation) ?? new Date(), updatedAt: ts(v.date_modification) ?? ts(v.date_creation) ?? new Date(), deletedAt: v.deleted ? ts(v.date_modification) ?? new Date() : null,
-      });
+      out.push(m);
     }
     await upsert('visites', Object.keys(out[0] ?? { id: 1 }), out);
     st.ecrits += out.length;
@@ -301,91 +246,53 @@ steps.visites = async () => {
   }
   const ok = new Set((await pg.query('SELECT id FROM visites')).rows.map((r) => r.id));
 
-  let c = stat('visite_dns');
-  for await (const rows of batches('visite_dn', { where: 'deleted = 0' })) {
-    c.lus += rows.length;
-    const out = [];
-    for (const r of rows) {
-      const vid = visiteId(r.id_visite);
-      if (!ok.has(vid)) { skip('visite_dns', 'visite introuvable'); continue; }
-      out.push({ id: uuid5(`visitedn:${r.id}`), visiteId: vid, type: String(r.type).toUpperCase() === 'ABC' ? 'ABC' : 'CONCURRENCE', marque: s(r.marque), gamme: s(r.gamme), metrage: Number.isFinite(parseFloat(r.metrage)) ? parseFloat(r.metrage) : null, createdAt: ts(r.date_creation) ?? new Date() });
+  // Satellites d'une visite : lecture par paquets, conversion par le mapper partagé, écriture upsert.
+  const satellite = async (nom, table, cols, source, mapper) => {
+    const c = stat(nom);
+    for await (const rows of batches(source.table, { where: source.where })) {
+      c.lus += rows.length;
+      const out = [];
+      for (const r of rows) {
+        const m = mapper(r);
+        if (m._skip) { skip(nom, m._skip); continue; }
+        out.push(m);
+      }
+      await upsert(table, cols, out);
+      c.ecrits += out.length;
     }
-    await upsert('visite_dns', ['id', 'visiteId', 'type', 'marque', 'gamme', 'metrage', 'createdAt'], out);
-    c.ecrits += out.length;
-  }
+  };
+  await satellite('visite_dns', 'visite_dns', ['id', 'visiteId', 'type', 'marque', 'gamme', 'metrage', 'createdAt'], { table: 'visite_dn', where: 'deleted = 0' }, (r) => M.mapVisiteDn(r, ok));
   // Règle de conservation : photos de visite gardées 3 ans maximum (les plus anciennes ne sont pas reprises).
-  c = stat('visite_photos');
-  for await (const rows of batches('visite_photo', { where: 'date_creation >= NOW() - INTERVAL 3 YEAR' })) {
-    c.lus += rows.length;
-    const out = [];
-    for (const r of rows) {
-      const vid = visiteId(r.id_visite);
-      if (!ok.has(vid) || !s(r.file)) { skip('visite_photos', !ok.has(vid) ? 'visite introuvable' : 'fichier vide'); continue; }
-      out.push({ id: uuid5(`visitephoto:${r.id}`), visiteId: vid, fichier: s(r.file), taille: r.size ?? null, idVisiteApk: s(r.id_visite_apk), appName: s(r.app_name), createdAt: ts(r.date_creation) ?? new Date() });
-    }
-    await upsert('visite_photos', ['id', 'visiteId', 'fichier', 'taille', 'idVisiteApk', 'appName', 'createdAt'], out);
-    c.ecrits += out.length;
-  }
-  c = stat('visite_steps');
-  for await (const rows of batches('visite_step')) {
-    c.lus += rows.length;
-    const out = [];
-    for (const r of rows) {
-      const vid = visiteId(r.id_visite);
-      if (!ok.has(vid)) { skip('visite_steps', 'visite introuvable'); continue; }
-      out.push({ id: uuid5(`visitestep:${r.id}`), visiteId: vid, etape: r.step_nb === null ? null : String(r.step_nb), horodatage: ts(s(r.date_step)), createdAt: new Date() });
-    }
-    await upsert('visite_steps', ['id', 'visiteId', 'etape', 'horodatage', 'createdAt'], out);
-    c.ecrits += out.length;
-  }
-  c = stat('visite_promos');
-  for await (const rows of batches('visite_promo')) {
-    c.lus += rows.length;
-    const out = [];
-    for (const r of rows) {
-      const vid = visiteId(r.id_visite);
-      if (!ok.has(vid)) { skip('visite_promos', 'visite introuvable'); continue; }
-      out.push({ id: uuid5(`visitepromo:${r.id}`), visiteId: vid, articleId: ctx.article.get(s(r.id_as400)) ?? null, createdAt: new Date() });
-    }
-    await upsert('visite_promos', ['id', 'visiteId', 'articleId', 'createdAt'], out);
-    c.ecrits += out.length;
-  }
+  await satellite('visite_photos', 'visite_photos', ['id', 'visiteId', 'fichier', 'taille', 'idVisiteApk', 'appName', 'createdAt'], { table: 'visite_photo', where: 'date_creation >= NOW() - INTERVAL 3 YEAR' }, (r) => M.mapVisitePhoto(r, ok));
+  await satellite('visite_steps', 'visite_steps', ['id', 'visiteId', 'etape', 'horodatage', 'createdAt'], { table: 'visite_step' }, (r) => M.mapVisiteStep(r, ok));
+  await satellite('visite_promos', 'visite_promos', ['id', 'visiteId', 'articleId', 'createdAt'], { table: 'visite_promo' }, (r) => M.mapVisitePromo(r, ctx, ok));
 };
 
 /** Récurrences (plannification), occurrences (planning), tournées types. */
 steps.planning = async () => {
   await loadMaps();
-  const isoMonday = (annee, week) => {
-    const d = new Date(Date.UTC(annee, 0, 4));
-    d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + (week - 1) * 7);
-    return d.toISOString().slice(0, 10);
-  };
   let st = stat('plannifications');
-  const planByUnique = new Map();
   const pl = [];
   for (const r of await q('SELECT * FROM plannification')) {
     st.lus++;
-    const promoteur = ctx.userByRepr.get(s(r.id_repr));
-    const client = ctx.client.get(s(r.id_client));
-    if (!promoteur || !client) { skip('plannifications', !promoteur ? 'promoteur introuvable' : 'client introuvable'); continue; }
-    const id = uuid5(`plannification:${r.unique_id || r.id}`);
-    planByUnique.set(s(r.unique_id), id);
-    const debut = r.annee && r.start ? isoMonday(r.annee, r.start) : String(r.date_creation).slice(0, 10);
-    pl.push({ id, promoteurId: promoteur, clientId: client, jours: s(r.days) ?? '', recurrence: r.rec || 1, dateDebut: debut, dateFin: null, createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? new Date(), deletedAt: r.deleted ? ts(r.date_modification) ?? new Date() : null });
+    const m = M.mapPlannification(r, ctx);
+    if (m._skip) { skip('plannifications', m._skip); continue; }
+    pl.push(m);
   }
   await upsert('plannifications', ['id', 'promoteurId', 'clientId', 'jours', 'recurrence', 'dateDebut', 'dateFin', 'createdAt', 'updatedAt', 'deletedAt'], pl);
   st.ecrits = pl.length;
+  // Récurrences réellement écrites (planning.id_plannification = plannification.unique_id).
+  const planOk = new Set(pl.map((p) => p.id));
 
   st = stat('plannings');
   for await (const rows of batches('planning')) {
     st.lus += rows.length;
     const out = [];
     for (const r of rows) {
-      // planning.id_repr = user.id (SCHEMA_BDD §2.3), mais certaines lignes portent le code représentant : repli.
-      const promoteur = ctx.userById.get(r.id_repr) ?? ctx.userByRepr.get(String(r.id_repr));
-      const client = ctx.client.get(s(r.id_magasin));
-      if (!promoteur || !client) { skip('plannings', !promoteur ? 'promoteur introuvable' : 'client introuvable'); continue; }
-      out.push({ id: uuid5(`planning:${r.id}`), promoteurId: promoteur, clientId: client, datePassage: ts(r.date_passage), fait: !!r.green, raison: s(r.raison), plannificationId: planByUnique.get(s(r.id_plannification)) ?? null, createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? new Date(), deletedAt: r.deleted ? ts(r.date_modification) ?? new Date() : null });
+      const planId = M.plannificationIdDe(r.id_plannification);
+      const m = M.mapPlanning(r, ctx, planId && planOk.has(planId) ? planId : null);
+      if (m._skip) { skip('plannings', m._skip); continue; }
+      out.push(m);
     }
     await upsert('plannings', Object.keys(out[0] ?? { id: 1 }), out);
     st.ecrits += out.length;
@@ -396,10 +303,9 @@ steps.planning = async () => {
     st.lus += rows.length;
     const out = [];
     for (const r of rows) {
-      const promoteur = ctx.userById.get(r.id_repr) ?? ctx.userByRepr.get(String(r.id_repr));
-      const client = ctx.client.get(s(r.id_as400));
-      if (!promoteur || !client) { skip('tournees', !promoteur ? 'promoteur introuvable' : 'client introuvable'); continue; }
-      out.push({ id: uuid5(`tournee:${r.id}`), promoteurId: promoteur, clientId: client, jours: s(r.days), semaines: r.weeks === null ? null : String(r.weeks), semaineDebut: r.start ?? null, annee: r.annee ?? null, createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? new Date(), deletedAt: r.deleted ? ts(r.date_modification) ?? new Date() : null });
+      const m = M.mapTournee(r, ctx);
+      if (m._skip) { skip('tournees', m._skip); continue; }
+      out.push(m);
     }
     await upsert('tournees', Object.keys(out[0] ?? { id: 1 }), out);
     st.ecrits += out.length;
@@ -415,18 +321,15 @@ steps.planning = async () => {
 steps.commandes_apk = async () => {
   await loadMaps();
   const st = stat('commandes_apk');
-  const byLogin = new Map((await pg.query('SELECT id, lower(username) u FROM users')).rows.map((r) => [r.u, r.id]));
-  const cmdId = (id) => uuid5(`commandeapk:${id}`);
   const ok = new Set();
   for await (const rows of batches('commande_apk', { where: 'deleted = 0' })) {
     st.lus += rows.length;
     const out = [];
     for (const r of rows) {
-      const promoteur = byLogin.get(String(r.user).toLowerCase());
-      const client = ctx.client.get(s(r.id_magasin));
-      if (!promoteur || !client) { skip('commandes_apk', !promoteur ? 'promoteur introuvable' : 'client introuvable'); continue; }
+      const m = M.mapCommandeApk(r, ctx);
+      if (m._skip) { skip('commandes_apk', m._skip); continue; }
       ok.add(r.id);
-      out.push({ id: cmdId(r.id), idCommandeApk: String(r.id), promoteurId: promoteur, clientId: client, commentaire: s(r.remarque), dateCommande: ts(s(r.date_creation_apk)) ?? ts(r.date_creation) ?? new Date(), createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? ts(r.date_creation) ?? new Date() });
+      out.push(m);
     }
     await upsert('commandes_apk', ['id', 'idCommandeApk', 'promoteurId', 'clientId', 'commentaire', 'dateCommande', 'createdAt', 'updatedAt'], out, ['idCommandeApk']);
     st.ecrits += out.length;
@@ -440,11 +343,11 @@ steps.commandes_apk = async () => {
     const out = [];
     for (const r of rows) {
       const cid = ok.has(r.id_commande_apk) ? idByApk.get(String(r.id_commande_apk)) : null;
-      const article = ctx.article.get(s(r.id_produit));
-      if (!cid || !article) { skip('commande_apk_lignes', !cid ? 'commande introuvable' : 'article introuvable'); continue; }
       const n = (ordre.get(r.id_commande_apk) ?? 0) + 1;
+      const m = M.mapCommandeApkLigne(r, ctx, cid, n);
+      if (m._skip) { skip('commande_apk_lignes', m._skip); continue; }
       ordre.set(r.id_commande_apk, n);
-      out.push({ id: uuid5(`commandeapkligne:${r.id}`), commandeApkId: cid, ordre: n, articleId: article, quantite: r.quantite ?? 0, prixIndicatif: r.prix_unitaire ?? null });
+      out.push(m);
     }
     await upsert('commande_apk_lignes', ['id', 'commandeApkId', 'ordre', 'articleId', 'quantite', 'prixIndicatif'], out);
     c.ecrits += out.length;
@@ -462,22 +365,10 @@ steps.commandes_apk = async () => {
 steps.commandes = async () => {
   await loadMaps();
   const st = stat('commandes');
-  const date = (y, m, d) => {
-    const yy = int(y), mm = int(m), dd = int(d);
-    return yy && yy > 1900 && mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31 ? `${String(yy).padStart(4, '0')}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}` : null;
-  };
-  const apk = (v) => { const t = s(v); return t && /^\d+$/.test(t) && int(t) > 0 ? String(int(t)) : null; };
-
   const heads = await q(`SELECT a.*, g.ck FROM commandes_as400 a
     JOIN (SELECT numero, MIN(id) mid, MAX(CONCAT(checky, checkm, checkd)) ck FROM commandes_as400 GROUP BY numero) g ON g.mid = a.id`);
   st.lus = heads.length;
-  const rows = heads.map((h) => ({
-    id: uuid5(`commande:${h.numero}`), numero: s(h.numero), clientId: ctx.client.get(s(h.code_client_cmd)) ?? null,
-    raisonSocialeCmd: s(h.raison_sociale_cmd), idRepr: s(h.id_repr), typeCmd: s(h.type_cmd), idCommandeApk: apk(h.id_commande_apk),
-    dateCommande: date(h.annee_annul, h.mois_annul, h.jour_annul) ?? ts(h.date_creation),
-    dateAnnulation: h.ck && !/^0+$/.test(h.ck) ? date(h.ck.slice(0, 4), h.ck.slice(4, 6), h.ck.slice(6, 8)) : null,
-    createdAt: ts(h.date_creation) ?? new Date(), updatedAt: ts(h.date_modification) ?? new Date(),
-  }));
+  const rows = heads.map((h) => M.mapCommandeEntete(h, ctx));
   // upsert sur numero : on ne met à jour que les champs ERP (pas statutLivraison & co).
   const cols = Object.keys(rows[0]);
   const idByNumero = new Map();
@@ -497,10 +388,9 @@ steps.commandes = async () => {
     c.lus += batch.length;
     const out = [];
     for (const r of batch) {
-      const cid = idByNumero.get(s(r.numero));
-      if (!cid) { skip('commande_lignes', 'commande introuvable'); continue; }
-      const no = String(int(r.no_ligne) ?? s(r.no_ligne) ?? '0');
-      out.push({ id: uuid5(`commandeligne:${r.numero}:${no}`), commandeId: cid, noLigne: no, articleId: ctx.article.get(s(r.code_article)) ?? null, libelleArticle: s(r.libelle_article), quantite: r.quantite ?? 0, montant: r.montant ?? 0, createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? new Date() });
+      const m = M.mapCommandeLigne(r, ctx, idByNumero.get(s(r.numero)));
+      if (m._skip) { skip('commande_lignes', m._skip); continue; }
+      out.push(m);
     }
     await upsert('commande_lignes', ['id', 'commandeId', 'noLigne', 'articleId', 'libelleArticle', 'quantite', 'montant', 'createdAt', 'updatedAt'], out, ['commandeId', 'noLigne']);
     c.ecrits += out.length;
@@ -518,7 +408,7 @@ async function main() {
     host: env.MIGRATION_SRC_HOST ?? '127.0.0.1', port: Number(env.MIGRATION_SRC_PORT ?? 3307), user: 'root',
     password: env.MYSQL_STAGING_ROOT_PASSWORD, database: env.MYSQL_STAGING_DATABASE, dateStrings: true, charset: 'UTF8MB4_GENERAL_CI',
   });
-  pg = new PgClient({ host: env.MIGRATION_DST_HOST ?? '127.0.0.1', port: Number(env.MIGRATION_DST_PORT ?? 5432), user: 'crm', password: env.POSTGRES_PASSWORD, database: 'crm' });
+  pg = new PgClient({ host: env.MIGRATION_DST_HOST ?? '127.0.0.1', port: Number(env.MIGRATION_DST_PORT ?? 5432), user: 'crm', password: env.POSTGRES_PASSWORD, database: env.MIGRATION_DST_DATABASE ?? 'crm' });
   await pg.connect();
   await loadMaps();
   for (const n of run) {
