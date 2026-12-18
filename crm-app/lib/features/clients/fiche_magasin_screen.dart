@@ -144,6 +144,7 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
             ),
             if (promoteur)
               RangeeActions(
+                six: true,
                 actions: [
                   ActionRapide(
                     label: 'Appeler',
@@ -159,6 +160,12 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
                     label: 'Itinéraire',
                     icone: AppIcons.nav,
                     onTap: itineraire,
+                  ),
+                  ActionRapide(
+                    label: 'Commander',
+                    icone: AppIcons.doc,
+                    onTap: () =>
+                        AppRoutes.priseCommande(context, magasinId: m.id),
                   ),
                   ActionRapide(label: '＋ Visite', plein: true, onTap: visite),
                 ],
