@@ -25,6 +25,34 @@ class FeuilleProfil extends ConsumerWidget {
       return FeuilleBase(
         titre: reel.nomAffiche,
         children: [
+          // Page en cours de développement : la ligne est visible, l'écran « Mon véhicule » viendra ensuite.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => AppToast.show(
+              context,
+              'Mon véhicule : page en cours de développement.',
+            ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 12),
+              margin: const EdgeInsets.only(bottom: 12),
+              decoration: const BoxDecoration(
+                border: Border(bottom: BorderSide(color: AppColors.ligne)),
+              ),
+              child: Row(
+                children: [
+                  const Text('🚗', style: TextStyle(fontSize: 22)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Mon véhicule',
+                      style: AppText.t(15, w: FontWeight.w700),
+                    ),
+                  ),
+                  const Pastille('Bientôt', variante: VariantePastille.jaune),
+                ],
+              ),
+            ),
+          ),
           AppBouton(
             'Se déconnecter',
             onPressed: () {
