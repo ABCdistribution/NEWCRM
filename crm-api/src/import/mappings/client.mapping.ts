@@ -5,7 +5,7 @@ import { FieldSpec } from '../fixed-width-parser';
  * officielle `struc_ref_client` (largeur fixe). `start` = index 0-based.
  *
  * Positions parsées mais NON stockées (ignorées) :
- *  - CSTE société (1-4), CNUD (232-237), CIF (238-242), code_region (391-395)
+ *  - CSTE société (1-4), CNUD (232-237), CIF (238-242) → lu (`codeRegion`) pour rattacher le magasin à un secteur AD, voir region-minos.util.ts
  * Le code client (id_as400) est cols 5-13 → préfixe société « ABC » retiré.
  */
 export const clientFieldSpec: FieldSpec[] = [
@@ -34,4 +34,5 @@ export const clientFieldSpec: FieldSpec[] = [
   { name: 'statutLivre', start: 375, length: 1 }, // STSLIV (376)
   { name: 'statutFacture', start: 376, length: 1 }, // STSFAC (377)
   { name: 'eanClient', start: 377, length: 13 }, // EAN (378-390)
+  { name: 'codeRegion', start: 390, length: 5 }, // code_region (391-395), non stocké tel quel : sert au rattachement secteurId
 ];

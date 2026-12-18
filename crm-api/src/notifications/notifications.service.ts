@@ -2,6 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanningsService, type Appelant } from '../plannings/plannings.service';
 import { filtreClientsDuPerimetre } from '../common/perimetre-clients.util';
+import { perimetreEquipe } from '../common/perimetre-users.util';
 
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -66,12 +67,16 @@ export class NotificationsService {
     emetteur: { id: string; role: string; idRepr: string | null; regionId?: string | null },
     clientId?: string,
   ) {
-    const cible = await this.prisma.user.findFirst({
-      where: { id: userId, isActive: true },
-      select: { id: true, directeurId: true },
-    });
-    const encadreTout = emetteur.role === 'ADMIN' || emetteur.role === 'DIRECTION';
-    if (!cible || (!encadreTout && cible.directeurId !== emetteur.id)) {
+    // Même périmètre d'équipe que les autres routes (`perimetreEquipe`) : DR = sa région OU son équipe directe,
+    // CS = ses secteurs OU son équipe directe, ADMIN / DIRECTION = tous ; autres rôles : personne.
+    const equipe = perimetreEquipe(emetteur);
+    const cible = equipe
+      ? await this.prisma.user.findFirst({
+          where: { AND: [{ id: userId, isActive: true }, equipe] },
+          select: { id: true },
+        })
+      : null;
+    if (!cible) {
       throw new NotFoundException('Membre introuvable dans votre équipe');
     }
     if (clientId) {

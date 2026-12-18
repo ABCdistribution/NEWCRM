@@ -7,6 +7,8 @@ import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { REGIONS_FR, regionFromDept } from '../common/regions-fr.util';
 import { anneeObjectif } from '../common/annee-objectif.util';
 import { filtreSansCommande } from '../common/periodicite.util';
+import { perimetreEquipe } from '../common/perimetre-users.util';
+import { filtreProspectsDuPerimetre } from '../common/perimetre-prospects.util';
 
 /** Clé canonique d'un code représentant : « 068 » et « 68 » comptent ensemble. */
 function canonRepr(code: string): string {
@@ -45,10 +47,14 @@ export class DashboardService {
     private readonly plannings: PlanningsService,
   ) {}
 
-  async forUser(user: { id: string; idRepr: string | null }): Promise<DashboardData> {
+  async forUser(user: { id: string; idRepr: string | null; role?: string }): Promise<DashboardData> {
     const idRepr = user.idRepr ?? null;
+    // Seuls ADMIN / DIRECTION / ADV / MARKETING sans code gardent la vue globale ; tout autre rôle (COMMERCIAL, CS, DR)
+    // sans code représentant reçoit un périmètre VIDE.
+    const vide = !idRepr && !['ADMIN', 'DIRECTION', 'ADV', 'MARKETING'].includes(user.role ?? '');
     // Équivalence AD (« 68 ») ↔ Minos (« 068 ») gérée à la comparaison.
-    const repWhere = idRepr ? { idRepr: { in: idReprVariants(idRepr) } } : {};
+    // Sans code représentant : périmètre VIDE (jamais la vue globale).
+    const repWhere = idRepr ? { idRepr: { in: idReprVariants(idRepr) } } : vide ? { id: { in: [] as string[] } } : {};
     const whereActives: Prisma.CommandeWhereInput = { dateAnnulation: null, ...repWhere };
 
     const now = new Date();
@@ -66,7 +72,7 @@ export class DashboardService {
         this.prisma.commande.count({ where: { dateAnnulation: { not: null }, ...repWhere } }),
         this.prisma.commande.aggregate({ _sum: { montantTotal: true }, where: whereActives }),
         this.prisma.commande.groupBy({ by: ['clientId'], where: whereActives }),
-        this.topClients(idRepr),
+        vide ? Promise.resolve([]) : this.topClients(idRepr),
         this.prisma.planning.findMany({
           where: { promoteurId: user.id, deletedAt: null, datePassage: { gte: dayStart, lt: dayEnd } },
           select: {
@@ -109,7 +115,9 @@ export class DashboardService {
                   ],
                 },
               }
-            : {}),
+            : vide
+              ? { client: { id: { in: [] as string[] } } }
+              : {}),
         },
       }),
     ]);
@@ -235,19 +243,26 @@ export class DashboardService {
    * par secteur, suivi des objectifs et magasins sans commande.
    * Un CHEF_SECTEUR est automatiquement restreint aux promoteurs de ses secteurs.
    */
-  async direction(me: { id: string; role: Role }, annee: number, mois: number) {
+  async direction(me: { id: string; role: Role; regionId?: string | null }, annee: number, mois: number) {
     const debut = new Date(annee, mois - 1, 1);
     const fin = new Date(annee, mois, 1);
     const debutN1 = new Date(annee - 1, mois - 1, 1);
     const finN1 = new Date(annee - 1, mois, 1);
 
-    const scopeSecteur = me.role === Role.CHEF_SECTEUR;
+    // Périmètre restreint : chef de secteur (ses secteurs) et directeur régional (sa région OU son équipe directe,
+    // même règle que `perimetreEquipe`). ADMIN / DIRECTION restent globaux. Le nom `scopeSecteur` couvre les deux.
+    const estDr = me.role === Role.DIRECTEUR_REGIONAL;
+    const scopeSecteur = me.role === Role.CHEF_SECTEUR || estDr;
 
     // Force de vente visible (comptes reliés à l'ERP par un code représentant).
     const promoteurs = await this.prisma.user.findMany({
       where: {
         idRepr: { not: null },
-        ...(scopeSecteur ? { secteur: { managerId: me.id } } : {}),
+        ...(estDr
+          ? (perimetreEquipe({ id: me.id, role: me.role, regionId: me.regionId ?? null }) ?? { id: { in: [] } })
+          : me.role === Role.CHEF_SECTEUR
+            ? { secteur: { managerId: me.id } }
+            : {}),
       },
       select: {
         id: true,
@@ -397,7 +412,13 @@ export class DashboardService {
           },
         }),
         this.prisma.secteur.findMany({
-          where: scopeSecteur ? { managerId: me.id } : {},
+          where: estDr
+            ? me.regionId
+              ? { OR: [{ regionId: me.regionId }, { managerId: me.id }] }
+              : { managerId: me.id }
+            : scopeSecteur
+              ? { managerId: me.id }
+              : {},
           select: { id: true, code: true, nom: true, manager: { select: { displayName: true } } },
           orderBy: { code: 'asc' },
         }),
@@ -536,7 +557,9 @@ export class DashboardService {
       periode: { annee, mois },
       scope: {
         type: scopeSecteur ? ('secteur' as const) : ('global' as const),
-        label: scopeSecteur
+        label: estDr
+          ? 'Ma région'
+          : scopeSecteur
           ? `Mes secteurs (${secteurs.map((s) => s.code).join(', ') || 'aucun'})`
           : 'Toute la force de vente',
       },
@@ -558,9 +581,9 @@ export class DashboardService {
         manques: objParRepr.size - atteints,
         sansObjectif,
       },
-      prospection: await this.blocProspection(debut, fin),
+      prospection: await this.blocProspection(debut, fin, me, scopeSecteur ? [...codesScope] : null),
       caParFamille,
-      scatterMagasins: await this.scatterMagasins(annee, debut, fin),
+      scatterMagasins: await this.scatterMagasins(annee, debut, fin, scopeSecteur ? [...codesScope] : null),
       sansCommande: {
         total: sansCommandeCount,
         exemples: sansCommandeExemples.map((c) => ({
@@ -584,9 +607,18 @@ export class DashboardService {
    * objectif annuel, l'objectif mensuel (cible/12) et le CA facturé du mois.
    * Sous la diagonale = en retard sur l'objectif → relance ou OP.
    */
-  private async scatterMagasins(annee: number, debut: Date, fin: Date) {
+  private async scatterMagasins(annee: number, debut: Date, fin: Date, codes: string[] | null) {
+    // codes : null = global ; sinon magasins dont un représentant est dans le périmètre ([] = aucun).
+    if (codes !== null && codes.length === 0) return [];
     const objectifs = await this.prisma.objectif.findMany({
-      where: { annee, client: { deletedAt: null, actif: true } },
+      where: {
+        annee,
+        client: {
+          deletedAt: null,
+          actif: true,
+          ...(codes ? { OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] } : {}),
+        },
+      },
       select: {
         cibleCa: true,
         client: { select: { id: true, enseigne: true, raisonSociale: true, ville: true, niveauClass: true } },
@@ -659,14 +691,16 @@ export class DashboardService {
    * Périmètre selon le rôle : ADMIN/DIRECTION = toutes ; directeur régional = son équipe ;
    * chef de secteur = les promoteurs de ses secteurs ; autres = ses propres visites.
    */
-  async visitesParRegion(me: { id: string; role: Role }, annee: number, mois: number) {
+  async visitesParRegion(me: { id: string; role: Role; regionId?: string | null }, annee: number, mois: number) {
     const debut = new Date(annee, mois - 1, 1);
     const fin = new Date(annee, mois, 1);
     const scope =
       me.role === Role.ADMIN || me.role === Role.DIRECTION
         ? Prisma.empty
         : me.role === Role.DIRECTEUR_REGIONAL
-          ? Prisma.sql`AND u."directeurId" = ${me.id}::uuid`
+          ? me.regionId
+            ? Prisma.sql`AND (u."regionId" = ${me.regionId}::uuid OR u."directeurId" = ${me.id}::uuid)`
+            : Prisma.sql`AND u."directeurId" = ${me.id}::uuid`
           : me.role === Role.CHEF_SECTEUR
             ? Prisma.sql`AND u."secteurId" IN (SELECT s.id FROM secteurs s WHERE s."managerId" = ${me.id}::uuid)`
             : Prisma.sql`AND v."promoteurId" = ${me.id}::uuid`;
@@ -717,14 +751,30 @@ export class DashboardService {
     };
   }
 
-  private async blocProspection(debut: Date, fin: Date) {
+  private async blocProspection(
+    debut: Date,
+    fin: Date,
+    me: { id: string; role: Role; regionId?: string | null },
+    codes: string[] | null,
+  ) {
+    // Prospects : filtre de périmètre commun (CS / DR bornés, ADMIN / DIRECTION globaux). CA des magasins issus d'une
+    // conversion : bornés aux codes représentants du périmètre (`codes` null = global, [] = rien).
+    const perimetreProspects = filtreProspectsDuPerimetre(me).where;
+    const clientProspect: Prisma.ClientWhereInput = {
+      prospectOrigine: { isNot: null },
+      ...(codes
+        ? codes.length === 0
+          ? { id: { in: [] } }
+          : { OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] }
+        : {}),
+    };
     const [ouverts, gagnes, caProspection, commandesProspection] = await Promise.all([
       this.prisma.prospect.findMany({
-        where: { deletedAt: null, statut: { notIn: ['GAGNE', 'PERDU'] } },
+        where: { deletedAt: null, statut: { notIn: ['GAGNE', 'PERDU'] }, ...perimetreProspects },
         select: { potentielCaAnnuel: true, probabilite: true },
       }),
       this.prisma.prospect.findMany({
-        where: { deletedAt: null, statut: 'GAGNE' },
+        where: { deletedAt: null, statut: 'GAGNE', ...perimetreProspects },
         select: { potentielCaAnnuel: true },
       }),
       this.prisma.commande.aggregate({
@@ -732,14 +782,14 @@ export class DashboardService {
         where: {
           dateAnnulation: null,
           dateCommande: { gte: debut, lt: fin },
-          client: { prospectOrigine: { isNot: null } },
+          client: clientProspect,
         },
       }),
       this.prisma.commande.findMany({
         where: {
           dateAnnulation: null,
           dateCommande: { gte: debut, lt: fin },
-          client: { prospectOrigine: { isNot: null } },
+          client: clientProspect,
         },
         select: { dateCommande: true, montantTotal: true },
       }),

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, Role, User } from '@crm/database';
 import { niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
+import { clauseClientsDuPerimetre } from '../common/perimetre-clients.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { perimetreEquipe } from '../common/perimetre-users.util';
 import { ProspectsService } from '../prospection/prospects.service';
@@ -90,7 +91,7 @@ export class SearchService {
     // Le marketing n'a accès ni aux commandes ni aux visites : ces familles ne lui sont jamais cherchées.
     const sansCommandesVisites = me.role === Role.MARKETING;
     const vague1 = await Promise.all([
-      this.clients(mots, codes),
+      this.clients(me, mots, codes),
       sansCommandesVisites ? Promise.resolve(null) : this.commandes(mots, codes),
       sansCommandesVisites ? Promise.resolve(null) : this.visites(me, mots),
     ]);
@@ -99,12 +100,14 @@ export class SearchService {
     return { q, groupes: familles.filter((g): g is GroupeResultats => g !== null && g.items.length > 0) };
   }
 
-  private async clients(mots: string[], codes: string[] | null): Promise<GroupeResultats | null> {
-    if (codes !== null && codes.length === 0) return null;
+  private async clients(me: User, mots: string[], codes: string[] | null): Promise<GroupeResultats | null> {
+    const perimetre = clauseClientsDuPerimetre(me, codes);
+    // DR : les magasins rattachés à sa région par Minos comptent même si aucun de ses promoteurs n'y est relié.
+    if (perimetre && codes !== null && codes.length === 0 && !(me.role === Role.DIRECTEUR_REGIONAL && me.regionId)) return null;
     const where: Prisma.ClientWhereInput = {
       deletedAt: null,
       AND: [
-        ...(codes ? [{ OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] }] : []),
+        ...(perimetre ? [perimetre] : []),
         ...chaqueMot<Prisma.ClientWhereInput>(mots, [
           (m) => ({ enseigne: contient(m) }),
           (m) => ({ raisonSociale: contient(m) }),

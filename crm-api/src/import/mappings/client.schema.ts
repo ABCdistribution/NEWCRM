@@ -32,6 +32,8 @@ export const clientRowSchema = z.object({
   statutLivre: z.string().trim().optional(),
   statutFacture: z.string().trim().optional(),
   eanClient: z.string().trim().optional(),
+  // Lu pour le rattachement au secteur (voir region-minos.util.ts) ; absent de toMinosClientData.
+  codeRegion: z.string().trim().optional(),
 });
 
 export type ClientRow = z.infer<typeof clientRowSchema>;

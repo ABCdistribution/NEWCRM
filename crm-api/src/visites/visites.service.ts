@@ -247,7 +247,10 @@ export class VisitesService {
     };
   }
 
-  async create(promoteur: { id: string }, dto: CreationVisite) {
+  async create(
+    promoteur: { id: string; role?: string; idRepr?: string | null; regionId?: string | null },
+    dto: CreationVisite,
+  ) {
     // Idempotence : la visite a peut-être déjà été synchronisée.
     const existante = await this.prisma.visite.findUnique({ where: { idApk: dto.idApk } });
     if (existante) {
@@ -273,15 +276,14 @@ export class VisitesService {
     if (Boolean(dto.clientId) === Boolean(dto.prospectId)) {
       throw new BadRequestException('Fournir exactement un des deux : clientId ou prospectId');
     }
+    // Existence seulement, pas de borne de périmètre à la création : une visite saisie hors ligne dans l'app mobile
+    // doit pouvoir se synchroniser même si le magasin a été réaffecté entre-temps (sinon elle serait perdue ou
+    // bloquée). La visite reste créée au nom de l'utilisateur ; les LECTURES restent bornées par le périmètre.
     if (dto.clientId) {
-      const client = await this.prisma.client.findFirst({
-        where: { id: dto.clientId, deletedAt: null },
-      });
+      const client = await this.prisma.client.findFirst({ where: { id: dto.clientId, deletedAt: null } });
       if (!client) throw new NotFoundException(`Magasin ${dto.clientId} introuvable`);
     } else {
-      const prospect = await this.prisma.prospect.findFirst({
-        where: { id: dto.prospectId!, deletedAt: null },
-      });
+      const prospect = await this.prisma.prospect.findFirst({ where: { id: dto.prospectId!, deletedAt: null } });
       if (!prospect) throw new NotFoundException(`Prospect ${dto.prospectId} introuvable`);
     }
 

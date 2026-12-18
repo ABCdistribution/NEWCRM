@@ -12,6 +12,7 @@ import { articleRowSchema, toMinosArticleData } from './mappings/article.schema'
 import { centraleFieldSpec } from './mappings/centrale.mapping';
 import { centraleRowSchema } from './mappings/centrale.schema';
 import { tarifFieldSpec } from './mappings/tarif.mapping';
+import { assurerSecteursRegionMinos, secteurCodeDepuisRegionMinos } from '../common/region-minos.util';
 import { parsePrix, tarifRowSchema } from './mappings/tarif.schema';
 
 interface MinosJobData {
@@ -63,7 +64,15 @@ export class MinosImportProcessor extends WorkerHost {
     const gammes = type === 'article' ? await idParCode(() => this.prisma.gamme.findMany({ select: { id: true, code: true } })) : new Map<string, string>();
     const familles = type === 'article' ? await idParCode(() => this.prisma.famille.findMany({ select: { id: true, code: true } })) : new Map<string, string>();
     type DonneesArticle = ReturnType<typeof toMinosArticleData> & { marqueId?: string; gammeId?: string; familleId?: string };
-    let batch: (ReturnType<typeof toMinosClientData> | DonneesArticle)[] = [];
+    type DonneesClient = ReturnType<typeof toMinosClientData> & { secteurId?: string };
+    // Rattachement région : code_region Minos -> secteur AD (voir region-minos.util.ts). Secteurs manquants créés (idempotent).
+    const secteursParCode = type === 'client' ? await assurerSecteursRegionMinos(this.prisma) : new Map<string, string>();
+    const rattaches = new Map<string, number>();
+    const ignoresRegion = new Map<string, number>();
+    // Clients dont le secteur existant n'est pas un secteur AD régional : le secteur régional Minos n'est PAS posé.
+    let ignoresSecteurExistant = 0;
+    const idsSecteursRegionaux = new Set(secteursParCode.values());
+    let batch: (DonneesClient | DonneesArticle)[] = [];
 
     const flush = async (): Promise<void> => {
       if (batch.length === 0) return;
@@ -82,8 +91,29 @@ export class MinosImportProcessor extends WorkerHost {
           ),
         );
       } else {
+        // Le secteur régional n'est posé que si secteurId est NULL ou déjà un secteur AD régional (corrigeable si le
+        // code région Minos change) ; un secteur existant d'une autre nature n'est jamais remplacé.
+        const aRattacher = (rows as DonneesClient[]).filter((d) => d.secteurId).map((d) => d.codeAs400);
+        const existants = aRattacher.length
+          ? await this.prisma.client.findMany({
+              where: { codeAs400: { in: aRattacher }, secteurId: { not: null } },
+              select: { codeAs400: true, secteurId: true },
+            })
+          : [];
+        const protegesParCode = new Set(
+          existants.filter((c) => c.secteurId && !idsSecteursRegionaux.has(c.secteurId)).map((c) => c.codeAs400),
+        );
+        const lignes = (rows as DonneesClient[]).map((d) => {
+          if (d.secteurId && protegesParCode.has(d.codeAs400)) {
+            ignoresSecteurExistant++;
+            this.logger.debug(`Client ${d.codeAs400} : secteur existant non régional conservé (secteur régional Minos non posé).`);
+            const { secteurId: _ignore, ...sans } = d;
+            return sans;
+          }
+          return d;
+        });
         await this.prisma.$transaction(
-          (rows as ReturnType<typeof toMinosClientData>[]).map((data) =>
+          lignes.map((data) =>
             this.prisma.client.upsert({
               where: { codeAs400: data.codeAs400 },
               create: data,
@@ -133,7 +163,15 @@ export class MinosImportProcessor extends WorkerHost {
             }
             continue;
           }
-          batch.push(toMinosClientData(parsed.data));
+          // Source Minos connue : elle fait foi. Code inconnu / ambigu / vide : secteurId laissé tel quel.
+          const secteurCode = secteurCodeDepuisRegionMinos(parsed.data.codeRegion);
+          const secteurId = secteurCode ? secteursParCode.get(secteurCode) : undefined;
+          if (secteurCode && secteurId) rattaches.set(secteurCode, (rattaches.get(secteurCode) ?? 0) + 1);
+          else {
+            const brut = (parsed.data.codeRegion ?? '').trim() || '(vide)';
+            ignoresRegion.set(brut, (ignoresRegion.get(brut) ?? 0) + 1);
+          }
+          batch.push({ ...toMinosClientData(parsed.data), ...(secteurId ? { secteurId } : {}) });
         }
         ok++;
         if (batch.length >= this.batchSize) await flush();
@@ -168,6 +206,18 @@ export class MinosImportProcessor extends WorkerHost {
       },
     });
     this.logger.log(`Import ${logId} terminé : ${ok}/${total} OK, ${failed} échec(s)`);
+    if (type === 'client') {
+      const fmt = (m: Map<string, number>) => [...m].sort().map(([k, n]) => `${k}=${n}`).join(', ') || 'aucun';
+      this.logger.log(
+        `Import ${logId} rattachement régions : ${[...rattaches.values()].reduce((a, b) => a + b, 0)} client(s) rattaché(s) (${fmt(rattaches)}) ; ` +
+          `${[...ignoresRegion.values()].reduce((a, b) => a + b, 0)} ignoré(s) par code région inconnu (${fmt(ignoresRegion)}).`,
+      );
+      if (ignoresSecteurExistant > 0) {
+        this.logger.warn(
+          `Import ${logId} : ${ignoresSecteurExistant} client(s) ignoré(s) pour le rattachement région car leur secteur existant n'est pas un secteur AD régional (conservé tel quel).`,
+        );
+      }
+    }
     return { total, ok, failed };
   }
 

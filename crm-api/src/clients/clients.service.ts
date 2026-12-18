@@ -9,7 +9,7 @@ import { QueryClientsDto } from './dto/query-clients.dto';
 import { CreateContactDto, UpdateContactDto } from './dto/contact.dto';
 import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
-import { filtreClientsDuPerimetre } from '../common/perimetre-clients.util';
+import { clauseClientsDuPerimetre, filtreClientsDuPerimetre } from '../common/perimetre-clients.util';
 import { filtreModifieDepuis, filtreSupprimes, lireModifieDepuis, TRI_MODIFIE_DEPUIS } from '../common/modifie-depuis';
 import { joursPeriodicite } from '../common/periodicite.util';
 
@@ -54,12 +54,21 @@ export class ClientsService {
     // Un non-commercial (direction) peut demander le portefeuille d'un code via ?repr=.
     // Un commercial est scopé à ses magasins par défaut, mais peut demander la
     // vue globale (tous=1 — décochage du filtre « Mes magasins » dans ABC Sales).
+    // ?repr= : pour COMMERCIAL / CS / DR le code demandé doit appartenir à leur périmètre (sinon liste vide).
+    let reprDemande: string[] | null = query.repr ? idReprVariants(query.repr) : null;
+    if (reprDemande && user?.id && ['COMMERCIAL', 'CHEF_SECTEUR', 'DIRECTEUR_REGIONAL'].includes(user.role)) {
+      const permis = await this.codesDuPerimetre({
+        id: user.id,
+        role: user.role,
+        idRepr: user.idRepr,
+        regionId: user.regionId ?? null,
+      });
+      if (permis !== null && !reprDemande.some((c) => permis.includes(c))) reprDemande = [];
+    }
     const mine =
       user?.role === 'COMMERCIAL' && user.idRepr && query.tous !== '1'
         ? idReprVariants(user.idRepr)
-        : query.repr
-          ? idReprVariants(query.repr)
-          : null;
+        : reprDemande;
 
     // « Mes clients » : périmètre de l'appelant (mêmes codes représentants que la carte). Il ne fait que RESTREINDRE :
     // codes null (siège, direction, admin) = pas de restriction, [] = aucun client.
@@ -72,11 +81,7 @@ export class ClientsService {
         regionId: user.regionId ?? null,
       });
       if (codes !== null) {
-        conditions.push(
-          codes.length === 0
-            ? { id: { in: [] } }
-            : { OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] },
-        );
+        conditions.push(clauseClientsDuPerimetre(user, codes) ?? {});
       }
     }
     if (query.niveau) {
@@ -195,13 +200,13 @@ export class ClientsService {
    */
   async findGeo(user: { id: string; role: string; idRepr: string | null; regionId: string | null }) {
     const codes = await this.codesDuPerimetre(user);
-    if (codes !== null && codes.length === 0) return [];
+    const perimetre = clauseClientsDuPerimetre(user, codes);
     return this.prisma.client.findMany({
       where: {
         deletedAt: null,
         actif: true,
         codePostal: { not: null },
-        ...(codes ? { OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] } : {}),
+        ...(perimetre ?? {}),
       },
       select: { id: true, enseigne: true, raisonSociale: true, ville: true, codePostal: true, niveauClass: true, latitude: true, longitude: true },
       orderBy: { enseigne: 'asc' },
