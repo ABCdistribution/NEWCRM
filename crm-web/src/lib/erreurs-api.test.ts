@@ -118,6 +118,16 @@ describe('messageErreurApi (le STATUT décide du message)', () => {
     expect(await messageErreurApi(reponse(409, { message: 'Ce prospect est déjà converti.' }), 'test')).toBe('Ce prospect est déjà converti.');
   });
 
+  it('signature : messages métier de la conversion relayés en français', async () => {
+    for (const m of [
+      'Ajoutez la photo du contrat signé avant de passer le prospect en gagné',
+      "Ce commercial n'a pas de code représentant",
+      "Ce commercial n'appartient pas à votre périmètre",
+    ]) {
+      expect(await messageErreurApi(reponse(m.includes('périmètre') ? 403 : 400, { message: m }), 'prospects')).toBe(m);
+    }
+  });
+
   it('4xx sans corps exploitable : message par défaut avec le code', async () => {
     expect(await messageErreurApi(reponse(404), 'test')).toBe('Requête refusée (code 404).');
   });

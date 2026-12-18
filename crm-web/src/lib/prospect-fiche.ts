@@ -10,6 +10,11 @@ export function estImageAffichable(mime: string | null | undefined): boolean {
   return MIME_IMAGES.has((mime ?? '').split(';')[0].trim().toLowerCase());
 }
 
+/** Le prospect porte-t-il au moins une photo (pièce jointe image) pouvant servir de contrat signé ? */
+export function aPhotoContrat(pieces: ReadonlyArray<{ mime: string | null | undefined }> | null | undefined): boolean {
+  return (pieces ?? []).some((pj) => estImageAffichable(pj.mime));
+}
+
 /** Date au format jj/mm/aaaa (fuseau de l'application), chaîne vide si absente ou invalide. */
 export function dateJour(iso: string | null | undefined): string {
   if (!iso) return '';

@@ -106,31 +106,53 @@ export async function createProspect(
   redirect(created?.id && estUuid(created.id) ? `/prospects/${created.id}` : '/prospects');
 }
 
+export type CommercialAssignable = { id: string; displayName: string; idRepr: string | null };
+
 /**
- * Convertit un prospect gagné en client (POST /prospects/:id/convert).
- * Action de formulaire : en cas d'échec, on revient sur la fiche avec ?erreur=… (affichée par la page) :
- * `role` (rôle sans droit d'écriture : refus local ou 403 de l'API) ou `conversion` (autre échec).
+ * Commerciaux auxquels on peut rattacher le nouveau client (GET /prospects/commerciaux-assignables : commerciaux
+ * actifs du périmètre de l'appelant avec code représentant). `null` si accès refusé ou API indisponible.
  */
-export async function convertProspect(formData: FormData): Promise<void> {
-  const id = String(formData.get('id') ?? '');
-  if (!estUuid(id)) redirect('/prospects');
-  const refus = await verifierEcriture();
-  if (refus) redirect(`/prospects/${id}?erreur=role`);
-  let clientId: string | undefined;
-  let ok = false;
-  let interdit = false;
+export async function listCommerciauxAssignables(): Promise<CommercialAssignable[] | null> {
+  if (await verifierEcriture()) return null;
   try {
-    const res = await serverFetch(`/prospects/${encodeURIComponent(id)}/convert`, { method: 'POST' });
-    ok = res.ok;
-    interdit = res.status === 403;
-    if (ok) clientId = ((await res.json().catch(() => null)) as { clientId?: string } | null)?.clientId;
+    const res = await serverFetch('/prospects/commerciaux-assignables');
+    if (!res.ok) return null;
+    const liste = (await res.json().catch(() => null)) as CommercialAssignable[] | null;
+    return Array.isArray(liste) ? liste : null;
   } catch {
-    ok = false;
+    return null;
   }
+}
+
+/**
+ * Signature : passe le prospect en client (POST /prospects/:id/convert) en rattachant le commercial choisi.
+ * La photo du contrat est exigée par l'API (400 sinon) ; son message est renvoyé tel quel à l'utilisateur.
+ * Renvoie `clientId` en cas de succès (y compris prospect déjà converti) pour que l'écran redirige.
+ */
+export async function signerProspect(
+  prospectId: string,
+  commercialId: string,
+): Promise<{ error: string | null; clientId?: string }> {
+  const refus = await verifierEcriture();
+  if (refus) return { error: refus };
+  if (!estUuid(prospectId)) return { error: ERR_ID };
+  if (!estUuid(commercialId)) return { error: 'Choisissez le commercial rattaché au client.' };
+  let res: Response;
+  try {
+    res = await serverFetch(`/prospects/${encodeURIComponent(prospectId)}/convert`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ commercialId }),
+    });
+  } catch {
+    return { error: ERR_API };
+  }
+  if (!res.ok) return { error: await messageErreur(res) };
+  const corps = (await res.json().catch(() => null)) as { clientId?: string } | null;
   revalidatePath('/prospects');
-  if (!ok) redirect(`/prospects/${id}?erreur=${interdit ? 'role' : 'conversion'}`);
-  if (clientId && estUuid(clientId)) redirect(`/clients/${clientId}`);
-  redirect(`/prospects/${id}`);
+  revalidatePath(`/prospects/${prospectId}`);
+  const clientId = corps?.clientId && estUuid(corps.clientId) ? corps.clientId : undefined;
+  return { error: null, clientId };
 }
 
 /** Journalise un appel lancé depuis la fiche (bouton « Appeler »). */

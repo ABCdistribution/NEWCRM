@@ -28,7 +28,7 @@ import {
 } from '@/lib/api';
 import { StatutBadge, STATUT_LABELS, SOURCE_LABELS } from '@/components/prospect-badges';
 import { ClassBadge } from '@/components/class-badge';
-import { convertProspect } from '@/lib/prospect-actions';
+import { ProspectSignature } from '@/components/prospect-signature';
 import { ProspectContactActions } from '@/components/prospect-contact-actions';
 import {
   ProspectEtapesStepper,
@@ -37,8 +37,8 @@ import {
 } from '@/components/prospect-fiche-actions';
 import { ProspectCoordonnees } from '@/components/prospect-coordonnees';
 import { ProspectPiecesJointes } from '@/components/prospect-pieces-jointes';
-import { listPiecesJointes } from '@/lib/prospect-actions';
-import { dnConcurrenceAffichage } from '@/lib/prospect-fiche';
+import { listPiecesJointes, listCommerciauxAssignables } from '@/lib/prospect-actions';
+import { aPhotoContrat, dnConcurrenceAffichage } from '@/lib/prospect-fiche';
 
 export const metadata = { title: 'Fiche prospect — Direction commerciale' };
 
@@ -130,6 +130,10 @@ export default async function ProspectDetailPage({
   const id = idSur(idBrut);
   const [p, timeline, pieces] = await Promise.all([getProspect(id), getProspectTimeline(id), listPiecesJointes(id)]);
   if (!p) notFound();
+  // Liste des commerciaux à rattacher : lue seulement quand le bloc de signature est affiché.
+  const commerciaux = acces.me.role && peutEcrireProspects(acces.me.role) && p.statut === 'GAGNE' && !p.clientId
+    ? await listCommerciauxAssignables()
+    : [];
   const dn = dnConcurrenceAffichage(p);
 
   // Écriture (étape, coordonnées, conversion) : ADMIN, DR et CS seulement, comme l'API ; DIRECTION consulte.
@@ -183,16 +187,17 @@ export default async function ProspectDetailPage({
         {/* Actions : planification + conversion */}
         <div className="flex items-center gap-2">
           <ProspectPlanifierButton prospectId={p.id} />
-          {peutEcrire && p.statut === 'GAGNE' && !p.clientId ? (
-            <form action={convertProspect}>
-              <input type="hidden" name="id" value={p.id} />
-              <button type="submit" className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-                <CheckCircle2 size={15} /> Convertir en client
-              </button>
-            </form>
-          ) : null}
         </div>
       </div>
+
+      {peutEcrire && p.statut === 'GAGNE' && !p.clientId ? (
+        <ProspectSignature
+          prospectId={p.id}
+          commerciaux={commerciaux ?? []}
+          commerciauxIndisponibles={commerciaux === null}
+          photoContrat={aPhotoContrat(pieces)}
+        />
+      ) : null}
 
       {/* Pipeline : étapes cliquables, changement journalisé dans la timeline */}
       <ProspectEtapesStepper prospectId={p.id} statut={p.statut} lectureSeule={!peutEcrire} />

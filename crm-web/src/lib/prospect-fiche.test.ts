@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dateJour, dnConcurrenceAffichage, estImageAffichable } from './prospect-fiche';
+import { aPhotoContrat, dateJour, dnConcurrenceAffichage, estImageAffichable } from './prospect-fiche';
 
 describe('estImageAffichable', () => {
   it('accepte jpeg, png et webp, avec paramètres ou casse différente', () => {
@@ -51,5 +51,16 @@ describe('dnConcurrenceAffichage', () => {
         dnConcurrencePar: { displayName: 'Marie Durand' },
       }),
     ).toEqual({ valeur: '12', date: '02/12/2026', par: 'Marie Durand' });
+  });
+});
+
+describe('aPhotoContrat', () => {
+  it('vrai si au moins une pièce jointe est une image', () => {
+    expect(aPhotoContrat([{ mime: 'application/pdf' }, { mime: 'image/jpeg' }])).toBe(true);
+  });
+  it('faux sans image, liste vide ou absente', () => {
+    expect(aPhotoContrat([{ mime: 'application/pdf' }])).toBe(false);
+    expect(aPhotoContrat([])).toBe(false);
+    expect(aPhotoContrat(null)).toBe(false);
   });
 });
