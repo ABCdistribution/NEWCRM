@@ -2,6 +2,7 @@ import { cache } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { apiBase, getToken } from './session';
 import type { ApkInfo, ApkVersion } from './apk';
+import { messageApi } from './erreurs-api';
 import type { AppareilsResult, QueryAppareils } from './appareils';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -302,6 +303,108 @@ export function listCommandesApk(params: {
       limit: 20,
     })}`,
   );
+}
+
+/** Ligne de la liste unifiée des commandes (`GET /commandes/toutes`) : saisie CRM (appli) ou commande EDI (ERP). */
+export type CommandeToutesRow = {
+  /** 'crm:<uuid>' ou 'edi:<uuid>' : clé React unique. */
+  cle: string;
+  origine: 'CRM' | 'EDI';
+  id: string;
+  numero: string;
+  date: string | null;
+  client: { id: string; enseigne: string; codeAs400: string; niveauClass: string | null } | null;
+  promoteur: { displayName: string } | null;
+  nbLignes: number;
+  total: number;
+  /** CRM : EN_ATTENTE | VALIDEE ; EDI : 'ANNULEE' ou statut de livraison. */
+  statut: string;
+  livraison: LivraisonLogistiqueResume | null;
+  /** Identifiant de la page de détail : `/commandes/<id>` (erp) ou `/commandes/apk/<id>` (apk). */
+  detailId: string;
+  detailType: 'apk' | 'erp';
+  numeroErp: string | null;
+};
+
+export type CommandesToutesResult = Paginated<CommandeToutesRow> & { totalCrm: number; totalEdi: number };
+
+/** Échec de `GET /commandes/toutes` : `message` est affichable (400 : message français de l'API). */
+export class CommandesToutesError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = 'CommandesToutesError';
+  }
+}
+
+/** Toutes les commandes (CRM + EDI) dans un seul tableau, paginées ; périmètre appliqué par l'API. */
+export async function listCommandesToutes(params: {
+  search?: string;
+  page?: number;
+  origine?: 'CRM' | 'EDI';
+  statut?: 'EN_ATTENTE' | 'VALIDEE';
+  annulees?: boolean;
+  livraison?: StatutLivraison;
+  /** « Mes commandes » : mon périmètre (promoteur, chef de secteur, directeur régional). */
+  mes?: boolean;
+  /** « Toutes » : lève la restriction du promoteur à ses propres commandes. */
+  tous?: boolean;
+}): Promise<CommandesToutesResult> {
+  const chemin = `/commandes/toutes${qs({
+    search: params.search,
+    page: params.page,
+    origine: params.origine,
+    statut: params.statut,
+    annulees: params.annulees ? 'true' : undefined,
+    livraison: params.livraison,
+    mes: params.mes ? '1' : undefined,
+    tous: params.tous ? '1' : undefined,
+    limit: 20,
+  })}`;
+  const res = await serverFetch(chemin);
+  if (res.ok) return (await res.json()) as CommandesToutesResult;
+  if (res.status === 401) redirect('/login');
+  if (res.status === 400) {
+    throw new CommandesToutesError(
+      (await messageApi(res)) ?? 'Recherche refusée : vérifiez les filtres.',
+      400,
+    );
+  }
+  throw new CommandesToutesError("Impossible de charger les commandes. L'API est-elle démarrée ?", res.status);
+}
+
+/** Détail d'une commande saisie sur l'appli (`GET /commandes/apk/:id`). */
+export type CommandeApkDetail = {
+  id: string;
+  idCommandeApk: string;
+  dateCommande: string;
+  commentaire: string | null;
+  statut: 'EN_ATTENTE' | 'VALIDEE';
+  emailValidation: string | null;
+  emailEnvoyeLe: string | null;
+  valideeLe: string | null;
+  numeroMinos: number | null;
+  exporteeMinosLe: string | null;
+  nePasLivrerAvant: string | null;
+  motifNePasLivrerAvant: string | null;
+  client: { id: string; codeAs400: string; enseigne: string; ville: string | null; niveauClass: string | null; email: string | null };
+  promoteur: { id: string; displayName: string };
+  lignes: {
+    ordre: number;
+    quantite: number;
+    prixIndicatif: number | string | null;
+    article: { id: string; codeAs400: string; libelle: string; gencode: string | null; pcb: number | null };
+  }[];
+  integree: boolean;
+  numeroErp: string | null;
+  totalIndicatif: number;
+};
+
+/** Détail d'une commande mobile, ou null si introuvable (404, y compris hors périmètre) ; mêmes erreurs que `getCommande`. */
+export async function getCommandeApk(id: string): Promise<CommandeApkDetail | null> {
+  return lireDetail<CommandeApkDetail>(`/commandes/apk/${idSur(id)}`);
 }
 
 /**

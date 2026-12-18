@@ -2,24 +2,24 @@ import { ShoppingCart } from 'lucide-react';
 import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
 import {
+  CommandesToutesError,
   getStatsCommandes,
-  listCommandes,
-  listCommandesApk,
-  type CommandeApkRow,
-  type CommandesResult,
-  type Paginated,
+  listCommandesToutes,
+  type CommandesToutesResult,
+  type CommandeToutesRow,
   type StatutLivraison,
 } from '@/lib/api';
 import { ENCADREMENT, ROLES_COMMANDES_VISITES, requireRole } from '@/lib/roles';
 import {
   libelleStatutApk,
-  ONGLETS_COMMANDES,
-  parseOngletCommandes,
+  lienDetailCommande,
+  parseSource,
   parseStatutApk,
+  SOURCES_COMMANDE,
   STATUTS_COMMANDE_APK,
-  type OngletCommandes,
+  type SourceCommande,
   type StatutCommandeApk,
-} from '@/lib/commandes-onglets';
+} from '@/lib/commandes-filtres';
 import { KpiTile } from '@/components/kpi-tile';
 import { MesToggle } from '@/components/mes-toggle';
 import { aUnPerimetre } from '@/lib/clients-liste';
@@ -40,76 +40,119 @@ const FILTRES_LIVRAISON: readonly StatutLivraison[] = ['EXPEDIEE', 'LIVREE'];
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
 /** Paramètres d'URL conservés quand on lance une recherche. */
-const PARAMS_CONSERVES = ['onglet', 'statut', 'annulees', 'livraison', 'stats', 'tous'];
+const PARAMS_CONSERVES = ['source', 'statut', 'annulees', 'livraison', 'stats', 'tous'];
 
-const PILULE =
-  'rounded-full border px-3 py-1 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent';
+const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent';
+const PILULE = `rounded-full border px-3 py-1 text-xs font-medium transition ${FOCUS}`;
 const PILULE_ON = 'border-brand bg-brand text-white dark:border-accent dark:bg-accent dark:text-brand';
 const PILULE_OFF =
   'border-neutral-200 text-neutral-600 hover:bg-neutral-100 dark:border-navy-700 dark:text-neutral-300 dark:hover:bg-navy-800';
+const PILULE_INACTIVE = 'cursor-not-allowed border-neutral-200 text-neutral-400 opacity-50 dark:border-navy-700';
 
-function StatutBadge({ annulee }: { annulee: boolean }) {
-  return annulee ? (
-    <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600">Annulée</span>
+/** Pastille de la source : CRM (saisie sur l'appli) ou EDI (ERP). */
+function SourceBadge({ origine }: { origine: 'CRM' | 'EDI' }) {
+  return origine === 'CRM' ? (
+    <span
+      title="Commande saisie sur l'application mobile"
+      className="rounded-full bg-brand/10 px-2 py-0.5 text-xs font-semibold text-brand dark:bg-accent/10 dark:text-accent"
+    >
+      CRM
+    </span>
   ) : (
-    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600">Confirmée</span>
+    <span
+      title="Commande reçue par EDI (ERP)"
+      className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-navy-800 dark:text-neutral-300"
+    >
+      EDI
+    </span>
   );
 }
 
-/** Statut d'une commande saisie sur l'appli : En attente (ambre) ou Confirmée (vert). */
-function StatutApkBadge({ statut }: { statut: StatutCommandeApk }) {
-  return statut === 'EN_ATTENTE' ? (
+function StatutBadge({ l }: { l: CommandeToutesRow }) {
+  if (l.origine === 'EDI') {
+    return l.statut === 'ANNULEE' ? (
+      <span className="rounded-full bg-red-500/10 px-2 py-0.5 text-xs font-medium text-red-600">Annulée</span>
+    ) : (
+      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600">Confirmée</span>
+    );
+  }
+  return l.statut === 'EN_ATTENTE' ? (
     <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
-      {libelleStatutApk(statut)}
+      {libelleStatutApk('EN_ATTENTE')}
     </span>
   ) : (
     <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600">
-      {libelleStatutApk(statut)}
+      {libelleStatutApk('VALIDEE')}
     </span>
   );
 }
 
-/** Lien de la ligne vers la commande ERP, quand la commande saisie sur l'appli y est intégrée. */
-function LienErp({ c }: { c: CommandeApkRow }) {
-  if (!c.commandeErp) return null;
+/** Livraison : suivi logistique si connu, sinon statut ERP (EDI) ; rien pour une commande CRM pas encore intégrée. */
+function LivraisonCell({ l }: { l: CommandeToutesRow }) {
+  if (l.origine === 'EDI') {
+    const annulee = l.statut === 'ANNULEE';
+    if (l.livraison && !annulee) return <LivraisonLogistique livraison={l.livraison} />;
+    return <LivraisonBadge statut={l.statut as StatutLivraison} annulee={annulee} />;
+  }
+  return <LivraisonLogistique livraison={l.statut === 'VALIDEE' ? l.livraison : null} />;
+}
+
+/** Lien couvrant toute la ligne : chaque commande ouvre un détail (ERP ou saisie appli). */
+function LienLigne({ l }: { l: CommandeToutesRow }) {
   return (
     <Link
-      href={`/commandes/${encodeURIComponent(c.commandeErp.id)}`}
-      className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-brand dark:focus-visible:outline-accent"
-      aria-label={`Commande ${c.commandeErp.numero}`}
+      href={lienDetailCommande(l)}
+      className={`absolute inset-0 ${FOCUS}`}
+      aria-label={`Commande ${l.numero}, ${l.origine === 'CRM' ? 'saisie CRM' : 'EDI'}`}
     />
   );
 }
 
-function ListeApk({ result }: { result: Paginated<CommandeApkRow> }) {
+function dateTxt(d: string | null) {
+  return d ? DATE_FMT.format(new Date(d)) : '—';
+}
+
+function ClientTxt({ l }: { l: CommandeToutesRow }) {
+  if (!l.client) return <span className="text-neutral-400">—</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {l.client.enseigne}
+      <ClassBadge value={l.client.niveauClass} size="xs" />
+      <span className="font-mono text-xs text-neutral-400">{l.client.codeAs400}</span>
+    </span>
+  );
+}
+
+function ListeToutes({ result }: { result: CommandesToutesResult }) {
   return (
     <>
       {/* < md : cartes commandes. */}
       <ul className="flex flex-col gap-2.5 md:hidden">
-        {result.data.map((c) => (
-          <li key={c.id} className="relative rounded-2xl bg-white p-4 shadow-card">
-            <LienErp c={c} />
+        {result.data.map((l) => (
+          <li key={l.cle} className="relative rounded-2xl bg-white p-4 shadow-card">
+            <LienLigne l={l} />
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="truncate font-mono text-xs font-medium text-brand dark:text-accent">{c.idCommandeApk}</p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-sm">
-                  <span className="truncate">{c.client.enseigne}</span>
-                  <ClassBadge value={c.client.niveauClass} size="xs" />
+                <p className="flex items-center gap-2">
+                  <SourceBadge origine={l.origine} />
+                  <span className="truncate font-mono text-xs font-medium text-brand dark:text-accent">{l.numero}</span>
                 </p>
-                <p className="mt-0.5 truncate text-xs text-neutral-500">{c.promoteur.displayName}</p>
+                <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+                  <span className="truncate">{l.client ? l.client.enseigne : '—'}</span>
+                  <ClassBadge value={l.client?.niveauClass} size="xs" />
+                </p>
+                {l.promoteur ? <p className="mt-0.5 truncate text-xs text-neutral-500">{l.promoteur.displayName}</p> : null}
               </div>
-              <StatutApkBadge statut={c.statut} />
+              <span className="flex shrink-0 flex-col items-end gap-1">
+                <StatutBadge l={l} />
+                <LivraisonCell l={l} />
+              </span>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
-              <span className="font-medium text-neutral-800 dark:text-accent">{EUR.format(c.totalIndicatif)}</span>
-              <span>{DATE_FMT.format(new Date(c.dateCommande))}</span>
-              <span>{c.nbLignes} ligne{c.nbLignes > 1 ? 's' : ''}</span>
+              <span className="font-medium text-neutral-800 dark:text-accent">{EUR.format(l.total)}</span>
+              <span>{dateTxt(l.date)}</span>
+              <span>{l.nbLignes} ligne{l.nbLignes > 1 ? 's' : ''}</span>
             </div>
-            {c.statut === 'VALIDEE' && c.livraison ? (
-              <div className="mt-2">
-                <LivraisonLogistique livraison={c.livraison} />
-              </div>
-            ) : null}
           </li>
         ))}
         {result.data.length === 0 ? (
@@ -122,50 +165,43 @@ function ListeApk({ result }: { result: Paginated<CommandeApkRow> }) {
       {/* ≥ md : tableau. */}
       <div className="hidden overflow-x-auto rounded-xl bg-white shadow-card md:block">
         <table className="w-full text-sm">
+          <caption className="sr-only">Commandes CRM et EDI</caption>
           <thead className="bg-neutral-50 text-left text-neutral-500 dark:bg-navy-950/50">
             <tr>
-              <th className="px-4 py-2.5 font-medium">N°</th>
-              <th className="px-4 py-2.5 font-medium">Date</th>
-              <th className="px-4 py-2.5 font-medium">Client</th>
-              <th className="px-4 py-2.5 font-medium">Promoteur</th>
-              <th className="px-4 py-2.5 text-right font-medium">Lignes</th>
-              <th className="px-4 py-2.5 text-right font-medium">Total indicatif</th>
-              <th className="px-4 py-2.5 font-medium">Statut</th>
-              <th className="px-4 py-2.5 font-medium">Livraison</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">N°</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Source</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Date</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Client</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Promoteur</th>
+              <th scope="col" className="px-4 py-2.5 text-right font-medium">Lignes</th>
+              <th scope="col" className="px-4 py-2.5 text-right font-medium">Total</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Statut</th>
+              <th scope="col" className="px-4 py-2.5 font-medium">Livraison</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-100 dark:divide-navy-700">
-            {result.data.map((c) => (
-              <tr key={c.id} className="relative hover:bg-neutral-50 dark:hover:bg-navy-800/50">
+            {result.data.map((l) => (
+              <tr key={l.cle} className="relative hover:bg-neutral-50 dark:hover:bg-navy-800/50">
                 <td
                   className="max-w-[10rem] truncate px-4 py-2.5 font-mono text-xs font-medium text-brand dark:text-accent"
-                  title={c.idCommandeApk}
+                  title={l.numero}
                 >
-                  <LienErp c={c} />
-                  {c.idCommandeApk}
+                  <LienLigne l={l} />
+                  {l.numero}
                 </td>
-                <td className="px-4 py-2.5 text-neutral-500">{DATE_FMT.format(new Date(c.dateCommande))}</td>
-                <td className="px-4 py-2.5">
-                  <span className="inline-flex items-center gap-1.5">
-                    {c.client.enseigne}
-                    <ClassBadge value={c.client.niveauClass} size="xs" />
-                    <span className="font-mono text-xs text-neutral-400">{c.client.codeAs400}</span>
-                  </span>
-                </td>
-                <td className="px-4 py-2.5">{c.promoteur.displayName}</td>
-                <td className="px-4 py-2.5 text-right text-neutral-500">{c.nbLignes}</td>
-                <td className="px-4 py-2.5 text-right font-medium dark:text-accent">{EUR.format(c.totalIndicatif)}</td>
-                <td className="px-4 py-2.5">
-                  <StatutApkBadge statut={c.statut} />
-                </td>
-                <td className="px-4 py-2.5">
-                  <LivraisonLogistique livraison={c.statut === 'VALIDEE' ? c.livraison : null} />
-                </td>
+                <td className="px-4 py-2.5"><SourceBadge origine={l.origine} /></td>
+                <td className="px-4 py-2.5 text-neutral-500">{dateTxt(l.date)}</td>
+                <td className="px-4 py-2.5"><ClientTxt l={l} /></td>
+                <td className="px-4 py-2.5">{l.promoteur?.displayName ?? <span className="text-neutral-400">—</span>}</td>
+                <td className="px-4 py-2.5 text-right text-neutral-500">{l.nbLignes}</td>
+                <td className="px-4 py-2.5 text-right font-medium dark:text-accent">{EUR.format(l.total)}</td>
+                <td className="px-4 py-2.5"><StatutBadge l={l} /></td>
+                <td className="px-4 py-2.5"><LivraisonCell l={l} /></td>
               </tr>
             ))}
             {result.data.length === 0 ? (
               <tr>
-                <td colSpan={8}className="px-4 py-8 text-center text-neutral-400">
+                <td colSpan={9} className="px-4 py-8 text-center text-neutral-400">
                   Aucune commande trouvée.
                 </td>
               </tr>
@@ -183,9 +219,9 @@ export default async function CommandesPage({
   searchParams: Promise<{
     search?: string;
     page?: string;
+    source?: string;
     annulees?: string;
     livraison?: string;
-    onglet?: string;
     statut?: string;
     stats?: string;
     tous?: string;
@@ -200,62 +236,70 @@ export default async function CommandesPage({
   const livraison = FILTRES_LIVRAISON.includes(sp.livraison as StatutLivraison)
     ? (sp.livraison as StatutLivraison)
     : undefined;
-  // Onglet porté par l'URL : promoteurs pour un COMMERCIAL, EDI pour les autres rôles par défaut.
-  const onglet = parseOngletCommandes(sp.onglet, acces.me.role);
-  const edi = onglet === 'edi';
+  const source = parseSource(sp.source);
   const statutApk = parseStatutApk(sp.statut);
   // Indicateurs : la journée par défaut, le mois sur demande (?stats=mois).
   const periodeStats: 'jour' | 'mois' = sp.stats === 'mois' ? 'mois' : 'jour';
   // « Mes commandes » (promoteur, chef de secteur, directeur régional) : coché par défaut ; décoché (?tous=1), toutes.
-  const avecMes = edi && aUnPerimetre(acces.me.role);
+  const avecMes = aUnPerimetre(acces.me.role);
   const mes = avecMes && sp.tous !== '1';
+  // Filtres propres à une source : annulées / livraison = EDI (écartent le CRM), statut = CRM.
+  const filtreEdi = annulees || livraison !== undefined;
 
-  /** URL de la page avec un ou plusieurs filtres modifiés ; ceux de l'onglet affiché sont conservés. */
+  /** URL de la page avec un ou plusieurs filtres modifiés ; les autres sont conservés (retour à la page 1). */
   const lien = (modif: {
-    onglet?: OngletCommandes;
+    source?: SourceCommande | null;
     annulees?: boolean;
     livraison?: StatutLivraison | null;
     statut?: StatutCommandeApk | null;
     stats?: 'jour' | 'mois';
   }) => {
-    const cible = modif.onglet ?? onglet;
+    const src = modif.source === undefined ? source : (modif.source ?? undefined);
     const q = new URLSearchParams();
-    q.set('onglet', cible);
-    if (modif.onglet && modif.onglet !== onglet) return `/commandes?${q}`;
+    if (src) q.set('source', src);
     if (search) q.set('search', search);
-    if (cible === 'edi') {
-      if (modif.annulees ?? annulees) q.set('annulees', 'true');
-      const liv = modif.livraison === undefined ? livraison : (modif.livraison ?? undefined);
-      if (liv) q.set('livraison', liv);
-      if ((modif.stats ?? periodeStats) === 'mois') q.set('stats', 'mois');
-      if (avecMes && !mes) q.set('tous', '1');
-    } else {
-      const st = modif.statut === undefined ? statutApk : (modif.statut ?? undefined);
-      if (st) q.set('statut', st);
-    }
-    return `/commandes?${q}`;
+    const st = modif.statut === undefined ? statutApk : (modif.statut ?? undefined);
+    if (st && src !== 'EDI') q.set('statut', st);
+    if ((modif.annulees ?? annulees) && src !== 'CRM') q.set('annulees', 'true');
+    const liv = modif.livraison === undefined ? livraison : (modif.livraison ?? undefined);
+    if (liv && src !== 'CRM') q.set('livraison', liv);
+    if ((modif.stats ?? periodeStats) === 'mois') q.set('stats', 'mois');
+    if (avecMes && !mes) q.set('tous', '1');
+    const s = q.toString();
+    return s ? `/commandes?${s}` : '/commandes';
   };
-  const avecLivraison = (statut?: StatutLivraison) => lien({ livraison: statut ?? null });
-  const avecStatut = (statut?: StatutCommandeApk) => lien({ statut: statut ?? null });
 
-  let result: CommandesResult | null = null;
-  let resultApk: Paginated<CommandeApkRow> | null = null;
+  let result: CommandesToutesResult | null = null;
   let error: string | null = null;
   try {
-    if (edi) {
-      result = await listCommandes({ search, page, annulees, livraison, origine: 'edi', mes, tous: avecMes && !mes });
-    } else {
-      resultApk = await listCommandesApk({ search, page, statut: statutApk });
-    }
-  } catch {
-    error = "Impossible de charger les commandes. L'API est-elle démarrée ?";
+    result = await listCommandesToutes({
+      search,
+      page,
+      origine: source,
+      // Le statut CRM écarte la source EDI côté API : on ne l'envoie pas quand la source EDI est demandée.
+      statut: source === 'EDI' ? undefined : statutApk,
+      annulees,
+      livraison,
+      mes,
+      tous: avecMes && !mes,
+    });
+  } catch (e) {
+    // 400 (ex. au-delà de 5 000 résultats) : message français de l'API ; sinon texte générique.
+    error =
+      e instanceof CommandesToutesError && e.status === 400
+        ? e.message
+        : "Impossible de charger les commandes. L'API est-elle démarrée ?";
   }
 
-  // Bandeau d'indicateurs (commandes ERP, onglet EDI) : encadrement uniquement (l'API réserve ces chiffres à ces rôles), du jour par défaut.
-  const avecKpi = edi && ENCADREMENT.includes(acces.me.role);
+  // Bandeau d'indicateurs (commandes ERP) : encadrement uniquement (l'API réserve ces chiffres à ces rôles), du jour par défaut.
+  const avecKpi = ENCADREMENT.includes(acces.me.role);
   const k = avecKpi ? await getStatsCommandes(periodeStats) : null;
   const quand = periodeStats === 'jour' ? 'du jour' : 'du mois';
   const ceMoment = periodeStats === 'jour' ? "aujourd'hui" : 'ce mois';
+
+  const pilule = (actif: boolean) => `${PILULE} ${actif ? PILULE_ON : PILULE_OFF}`;
+  const statutInactif = source === 'EDI';
+  const livraisonInactive = source === 'CRM';
 
   return (
     <div className="flex flex-col gap-4">
@@ -263,45 +307,9 @@ export default async function CommandesPage({
       <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {avecMes ? <MesToggle libelle="Mes commandes" /> : null}
-          {/* Filtre annulées */}
-          {edi ? (
-            <Link
-              href={lien({ annulees: !annulees })}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent ${
-                annulees
-                  ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'
-                  : 'border-neutral-200 text-neutral-500 hover:border-neutral-300 dark:border-navy-700'
-              }`}
-            >
-              {annulees ? '✕ Annulées uniquement' : 'Annulées'}
-            </Link>
-          ) : null}
-          <SearchBar
-            placeholder={edi ? 'N° commande, client, code…' : 'N°, client, promoteur…'}
-            conserver={PARAMS_CONSERVES}
-          />
+          <SearchBar placeholder="N°, client, promoteur…" conserver={PARAMS_CONSERVES} />
         </div>
       </div>
-
-      <nav aria-label="Type de commandes" className="flex flex-wrap gap-1 rounded-2xl bg-white p-2 shadow-card">
-        {ONGLETS_COMMANDES.map((o) => {
-          const courant = o.id === onglet;
-          return (
-            <Link
-              key={o.id}
-              href={lien({ onglet: o.id })}
-              aria-current={courant ? 'page' : undefined}
-              className={`rounded-lg border-b-[3px] px-3 py-2 text-sm font-medium whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent ${
-                courant
-                  ? 'border-brand bg-brand/10 text-navy'
-                  : 'border-transparent text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900'
-              }`}
-            >
-              {o.label}
-            </Link>
-          );
-        })}
-      </nav>
 
       {avecKpi ? (
         <section aria-label={`Indicateurs ${quand}`} className="flex flex-col gap-3">
@@ -354,181 +362,112 @@ export default async function CommandesPage({
         </section>
       ) : null}
 
-      {edi ? (
-        /* Filtre par statut de livraison (côté API : GET /commandes?livraison=). */
-        <nav aria-label="Filtrer par livraison" className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-white p-3 shadow-card">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Livraison</span>
-          <Link
-            href={avecLivraison()}
-            aria-current={livraison === undefined ? 'true' : undefined}
-            className={`${PILULE} ${livraison === undefined ? PILULE_ON : PILULE_OFF}`}
-          >
+      <section aria-label="Filtres" className="flex flex-col gap-2.5 rounded-2xl bg-white p-3 shadow-card">
+        <nav aria-label="Filtrer par source" className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Source</span>
+          <Link href={lien({ source: null })} aria-current={source === undefined ? 'true' : undefined} className={pilule(source === undefined)}>
             Toutes
           </Link>
-          {FILTRES_LIVRAISON.map((statut) => (
-            <Link
-              key={statut}
-              href={avecLivraison(statut)}
-              aria-current={livraison === statut ? 'true' : undefined}
-              className={`${PILULE} ${livraison === statut ? PILULE_ON : PILULE_OFF}`}
-            >
-              {LIVRAISON[statut].label}
-            </Link>
-          ))}
-        </nav>
-      ) : (
-        /* Filtre par statut (côté API : GET /commandes/apk?statut=). */
-        <nav aria-label="Filtrer par statut" className="flex flex-wrap items-center gap-1.5 rounded-2xl bg-white p-3 shadow-card">
-          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Statut</span>
-          <Link
-            href={avecStatut()}
-            aria-current={statutApk === undefined ? 'true' : undefined}
-            className={`${PILULE} ${statutApk === undefined ? PILULE_ON : PILULE_OFF}`}
-          >
-            Toutes
-          </Link>
-          {STATUTS_COMMANDE_APK.map((s) => (
-            <Link
-              key={s.id}
-              href={avecStatut(s.id)}
-              aria-current={statutApk === s.id ? 'true' : undefined}
-              className={`${PILULE} ${statutApk === s.id ? PILULE_ON : PILULE_OFF}`}
-            >
+          {SOURCES_COMMANDE.map((s) => (
+            <Link key={s.id} href={lien({ source: s.id })} aria-current={source === s.id ? 'true' : undefined} className={pilule(source === s.id)}>
               {s.label}
             </Link>
           ))}
         </nav>
-      )}
+
+        <nav aria-label="Filtrer par statut CRM" className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Statut CRM</span>
+          {statutInactif ? (
+            <>
+              {[{ id: undefined, label: 'Toutes' }, ...STATUTS_COMMANDE_APK].map((s) => (
+                <span key={s.id ?? 'toutes'} aria-disabled="true" className={`${PILULE} ${PILULE_INACTIVE}`}>
+                  {s.label}
+                </span>
+              ))}
+            </>
+          ) : (
+            <>
+              <Link href={lien({ statut: null })} aria-current={statutApk === undefined ? 'true' : undefined} className={pilule(statutApk === undefined)}>
+                Toutes
+              </Link>
+              {STATUTS_COMMANDE_APK.map((s) => (
+                <Link key={s.id} href={lien({ statut: s.id })} aria-current={statutApk === s.id ? 'true' : undefined} className={pilule(statutApk === s.id)}>
+                  {s.label}
+                </Link>
+              ))}
+            </>
+          )}
+        </nav>
+
+        <nav aria-label="Filtrer par livraison EDI" className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Livraison EDI</span>
+          {livraisonInactive ? (
+            <>
+              {['Toutes', ...FILTRES_LIVRAISON.map((s) => LIVRAISON[s].label), 'Annulées'].map((label) => (
+                <span key={label} aria-disabled="true" className={`${PILULE} ${PILULE_INACTIVE}`}>
+                  {label}
+                </span>
+              ))}
+            </>
+          ) : (
+            <>
+              <Link href={lien({ livraison: null })} aria-current={livraison === undefined ? 'true' : undefined} className={pilule(livraison === undefined)}>
+                Toutes
+              </Link>
+              {FILTRES_LIVRAISON.map((s) => (
+                <Link key={s} href={lien({ livraison: s })} aria-current={livraison === s ? 'true' : undefined} className={pilule(livraison === s)}>
+                  {LIVRAISON[s].label}
+                </Link>
+              ))}
+              <Link
+                href={lien({ annulees: !annulees })}
+                aria-current={annulees ? 'true' : undefined}
+                className={`${PILULE} ${
+                  annulees
+                    ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-400'
+                    : PILULE_OFF
+                }`}
+              >
+                {annulees ? '✕ Annulées uniquement' : 'Annulées'}
+              </Link>
+            </>
+          )}
+        </nav>
+
+        <p className="text-xs text-neutral-500">
+          Le statut CRM ne concerne que les commandes saisies sur l&apos;appli ; la livraison et les annulées ne concernent que
+          les commandes EDI.
+          {source === 'EDI' ? ' Source EDI : le filtre de statut CRM est désactivé.' : ''}
+          {source === 'CRM' ? ' Source CRM : les filtres de livraison et d\'annulation sont désactivés.' : ''}
+          {source === undefined && statutApk && !filtreEdi ? ' Statut CRM sélectionné : seules les commandes CRM sont listées.' : ''}
+          {source === undefined && filtreEdi ? ' Livraison ou annulées sélectionnées : seules les commandes EDI sont listées.' : ''}
+        </p>
+      </section>
 
       {error ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
           {error}
         </p>
-      ) : resultApk ? (
-        <>
-          <ListeApk result={resultApk} />
-          <Pagination
-            total={resultApk.total}
-            page={resultApk.page}
-            limit={resultApk.limit}
-            params={{ onglet, search, ...(statutApk ? { statut: statutApk } : {}) }}
-          />
-        </>
       ) : (
         <>
-          {/* < md : cartes commandes. */}
-          <ul className="flex flex-col gap-2.5 md:hidden">
-            {result!.data.map((c) => (
-              <li key={c.id} className="relative rounded-2xl bg-white p-4 shadow-card">
-                <Link href={`/commandes/${c.id}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-brand dark:focus-visible:outline-accent" aria-label={`Commande ${c.numero}`} />
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-mono text-xs font-medium text-brand dark:text-accent">{c.numero}</p>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-sm">
-                      <span className="truncate">{c.client ? c.client.enseigne : (c.raisonSocialeCmd ?? '—')}</span>
-                      <ClassBadge value={c.client?.niveauClass} size="xs" />
-                    </p>
-                  </div>
-                  <span className="flex shrink-0 flex-col items-end gap-1">
-                    <StatutBadge annulee={c.annulee} />
-                    {c.livraison && !c.annulee ? (
-                      <LivraisonLogistique livraison={c.livraison} />
-                    ) : (
-                      <LivraisonBadge statut={c.statutLivraison} annulee={c.annulee} />
-                    )}
-                  </span>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-neutral-500">
-                  <span className="font-medium text-neutral-800 dark:text-accent">{EUR.format(c.total)}</span>
-                  <span>{c.dateCommande ? DATE_FMT.format(new Date(c.dateCommande)) : '—'}</span>
-                  <span>{c.nbLignes} ligne{c.nbLignes > 1 ? 's' : ''}</span>
-                  {c.typeCmd ? (
-                    <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs dark:bg-navy-800">{c.typeCmd}</span>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-            {result!.data.length === 0 ? (
-              <li className="rounded-2xl bg-white px-4 py-8 text-center text-sm text-neutral-400 shadow-card">
-                Aucune commande trouvée.
-              </li>
-            ) : null}
-          </ul>
-
-          {/* ≥ md : tableau. */}
-          <div className="hidden overflow-x-auto rounded-xl bg-white shadow-card md:block">
-            <table className="w-full text-sm">
-              <thead className="bg-neutral-50 text-left text-neutral-500 dark:bg-navy-950/50">
-                <tr>
-                  <th className="px-4 py-2.5 font-medium">N°</th>
-                  <th className="px-4 py-2.5 font-medium">Date</th>
-                  <th className="px-4 py-2.5 font-medium">Client</th>
-                  <th className="px-4 py-2.5 font-medium">Type</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Lignes</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Total</th>
-                  <th className="px-4 py-2.5 font-medium">Statut</th>
-                  <th className="px-4 py-2.5 font-medium">Livraison</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-100 dark:divide-navy-700">
-                {result!.data.map((c) => (
-                  <tr key={c.id} className="relative hover:bg-neutral-50 dark:hover:bg-navy-800/50">
-                    <td className="px-4 py-2.5 font-mono text-xs font-medium text-brand dark:text-accent">
-                      <Link href={`/commandes/${c.id}`} className="absolute inset-0 focus-visible:outline-2 focus-visible:outline-brand dark:focus-visible:outline-accent" aria-label={`Commande ${c.numero}`} />
-                      {c.numero}
-                    </td>
-                    <td className="px-4 py-2.5 text-neutral-500">
-                      {c.dateCommande ? DATE_FMT.format(new Date(c.dateCommande)) : '—'}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {c.client ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          {c.client.enseigne}
-                          <ClassBadge value={c.client.niveauClass} size="xs" />
-                          <span className="font-mono text-xs text-neutral-400">{c.client.codeAs400}</span>
-                        </span>
-                      ) : (
-                        <span className="text-neutral-400">{c.raisonSocialeCmd ?? '—'}</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {c.typeCmd ? (
-                        <span className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs text-neutral-500 dark:bg-navy-800">
-                          {c.typeCmd}
-                        </span>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-neutral-500">{c.nbLignes}</td>
-                    <td className="px-4 py-2.5 text-right font-medium dark:text-accent">{EUR.format(c.total)}</td>
-                    <td className="px-4 py-2.5">
-                      <StatutBadge annulee={c.annulee} />
-                    </td>
-                    <td className="px-4 py-2.5">
-                      {c.livraison && !c.annulee ? (
-                        <LivraisonLogistique livraison={c.livraison} />
-                      ) : (
-                        <LivraisonBadge statut={c.statutLivraison} annulee={c.annulee} />
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {result!.data.length === 0 ? (
-                  <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-neutral-400">
-                      Aucune commande trouvée.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
+          <p className="text-xs text-neutral-500" aria-live="polite">
+            {NB.format(result!.total)} commande{result!.total > 1 ? 's' : ''} · {NB.format(result!.totalCrm)} CRM · {NB.format(result!.totalEdi)} EDI
+          </p>
+          <ListeToutes result={result!} />
           <Pagination
             total={result!.total}
             page={result!.page}
             limit={result!.limit}
-            params={{ onglet, search, ...(annulees ? { annulees: 'true' } : {}), ...(livraison ? { livraison } : {}), ...(periodeStats === 'mois' ? { stats: 'mois' } : {}), ...(avecMes && !mes ? { tous: '1' } : {}) }}
+            unite="commande"
+            params={{
+              search,
+              ...(source ? { source } : {}),
+              ...(statutApk ? { statut: statutApk } : {}),
+              ...(annulees ? { annulees: 'true' } : {}),
+              ...(livraison ? { livraison } : {}),
+              ...(periodeStats === 'mois' ? { stats: 'mois' } : {}),
+              ...(avecMes && !mes ? { tous: '1' } : {}),
+            }}
           />
         </>
       )}
