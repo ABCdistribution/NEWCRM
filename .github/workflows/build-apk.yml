@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       api_url:
-        description: "Adresse de l'API (vide = valeur par défaut de l'appli : https://api-staging.abcosmetique.com)"
+        description: "Adresse de l'API (vide = valeur par défaut de l'appli : https://crm-next.abcosmetique.com/api)"
         required: false
         default: ''
 
