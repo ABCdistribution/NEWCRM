@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { scryptSync, timingSafeEqual } from 'node:crypto';
 import { Role } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { LdapService, LdapProfile } from './ldap.service';
@@ -16,7 +17,30 @@ export class AuthService {
     private readonly config: ConfigService,
   ) {}
 
+  /**
+   * Compte de test local (hors AD), réservé à un seul identifiant : COMPTE_TEST_USERNAME + COMPTE_TEST_HASH
+   * (format `scrypt:<sel hex>:<hash hex>`). Absents = désactivé. N'authentifie qu'un utilisateur déjà présent
+   * et actif ; ne crée rien et ne modifie rien. À retirer (vider les deux variables) avant la mise en production.
+   */
+  private compteTestValide(username: string, password: string): boolean {
+    const id = this.config.get<string>('COMPTE_TEST_USERNAME')?.trim().toLowerCase();
+    const [algo, sel, attendu] = (this.config.get<string>('COMPTE_TEST_HASH') ?? '').trim().split(':');
+    if (!id || algo !== 'scrypt' || !sel || !attendu || username.trim().toLowerCase() !== id) return false;
+    const calcule = scryptSync(password, Buffer.from(sel, 'hex'), 32);
+    const ref = Buffer.from(attendu, 'hex');
+    return ref.length === calcule.length && timingSafeEqual(ref, calcule);
+  }
+
   async login(username: string, password: string) {
+    if (this.compteTestValide(username, password)) {
+      const local = await this.prisma.user.findUnique({ where: { username: username.trim().toLowerCase() } });
+      if (!local || !local.isActive) throw new UnauthorizedException('Compte désactivé');
+      const accessToken = await this.jwt.signAsync({ sub: local.id, username: local.username, role: local.role });
+      return {
+        accessToken,
+        user: { id: local.id, username: local.username, displayName: local.displayName, email: local.email, role: local.role },
+      };
+    }
     const profile = await this.ldap.authenticate(username, password);
     const existant = await this.prisma.user.findUnique({ where: { username: profile.username } });
     const role = this.resolveRole(profile, existant?.role ?? null);

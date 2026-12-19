@@ -38,6 +38,11 @@ function jourParis(d: Date): string {
 export class CdeExportService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CdeExportService.name);
   private readonly dossier = process.env.CDE_EXPORT_DIR?.trim() || null;
+  /** Identifiants dont les commandes ne sont jamais exportées. */
+  private get exclus(): string[] {
+    return (process.env.CDE_EXPORT_EXCLUS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  }
+
   /** Jour AAAA-MM-JJ (Paris) avant lequel aucune commande n'est exportée : CDE_EXPORT_DEPUIS si valide, sinon le défaut. */
   private readonly depuisJour = (() => {
     const v = process.env.CDE_EXPORT_DEPUIS?.trim();
@@ -140,6 +145,8 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
         where: {
           statut: StatutCommandeApk.VALIDEE,
           exporteeMinosLe: null,
+          // Comptes de test : leurs commandes ne descendent jamais à Minos (CDE_EXPORT_EXCLUS = identifiants séparés par des virgules).
+          ...(this.exclus.length > 0 ? { promoteur: { username: { notIn: this.exclus } } } : {}),
           // Borne large (minuit en heure d'été) ; le jour de Paris exact est revérifié ci-dessous.
           valideeLe: { gte: new Date(`${this.depuisJour}T00:00:00+02:00`) },
           // Les commandes déjà signalées (EAN manquant…) ne doivent pas occuper le lot : elles sont ignorées jusqu'au redémarrage.
