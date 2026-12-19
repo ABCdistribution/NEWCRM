@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { ciblesMoisNombres } from '../common/objectif-mois.util';
 import { NiveauClass, Prisma } from '@crm/database';
 import { donneeNiveau, niveauDepuisAffichage, niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
@@ -403,7 +404,7 @@ export class ClientsService {
         objectifs: {
           where: { annee: { gte: new Date().getFullYear() } },
           orderBy: { annee: 'asc' },
-          select: { annee: true, cibleCa: true },
+          select: { annee: true, cibleCa: true, ciblesMois: true },
         },
       },
     });
@@ -419,7 +420,7 @@ export class ClientsService {
       const contactsSansCoordonnees = contacts.map((c) => ({ ...c, fixe: null, portable: null, mail: null }));
       return { ...reste, contacts: contactsSansCoordonnees, notes: [], objectifs: [], horsPerimetre: true as const };
     }
-    return { ...client, objectifs: client.objectifs.map((o) => ({ annee: o.annee, cibleCa: Number(o.cibleCa) })) };
+    return { ...client, objectifs: client.objectifs.map((o) => ({ annee: o.annee, cibleCa: Number(o.cibleCa), ciblesMois: ciblesMoisNombres(o) })) };
   }
 
   /**

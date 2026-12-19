@@ -66,6 +66,7 @@ class FicheClient {
     this.commerciaux = const [],
     this.periodicite,
     this.objectifAnnuel,
+    this.objectifMois,
     this.caMois,
     this.derniereVisite,
     this.livraisons = const [],
@@ -93,6 +94,10 @@ class FicheClient {
 
   /// Objectif de CA annuel du magasin pour l'année en cours (euros), nul si le CRM n'en a pas fixé.
   final double? objectifAnnuel;
+
+  /// Objectif de CA du mois en cours (euros), fourni par le CRM (`ciblesMois`) ; nul s'il n'est pas fourni (repli : le
+  /// douzième de [objectifAnnuel]).
+  final double? objectifMois;
 
   /// CA du mois en cours (euros), nul si l'historique manque.
   final double? caMois;
@@ -274,6 +279,7 @@ FicheClient ficheClientDepuisJson(
     ],
     periodicite: periodicite,
     objectifAnnuel: _objectifAnnuel(detail['objectifs'], auj.year),
+    objectifMois: _objectifMois(detail['objectifs'], auj.year, auj.month),
     caMois: caMois,
     derniereVisite: derniereVisite,
     livraisons: livraisons,
@@ -301,4 +307,20 @@ double? _objectifAnnuel(Object? objectifs, int annee) {
     }
   }
   return suivant;
+}
+
+/// Objectif de CA du mois `mois` (1 à 12) de l'année `annee`, lu dans `ciblesMois` (douze montants, janvier en premier) ;
+/// nul si l'année n'a pas de `ciblesMois` exploitable (absent, vide ou incomplet) : l'appelant se replie alors sur le
+/// douzième de l'objectif annuel.
+double? _objectifMois(Object? objectifs, int annee, int mois) {
+  if (objectifs is! List) return null;
+  for (final o in objectifs) {
+    if (o is! Map || o['annee'] != annee) continue;
+    final cibles = o['ciblesMois'];
+    if (cibles is! List || cibles.length != 12) return null;
+    final c = cibles[mois - 1];
+    final v = c is num ? c.toDouble() : double.tryParse('$c');
+    return v == null || v <= 0 ? null : v;
+  }
+  return null;
 }

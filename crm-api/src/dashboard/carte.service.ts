@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 import { CARTE_LIMITE_POINTS, canonRepr } from './carte.util';
 import { QueryCarteSecteurDto } from './dto/query-carte-secteur.dto';
+import { cibleDuMois, sommeCiblesDuMois } from '../common/objectif-mois.util';
 import { anneeObjectif } from '../common/annee-objectif.util';
 
 type Appelant = Pick<User, 'id' | 'role' | 'regionId'>;
@@ -70,7 +71,7 @@ export class CarteService {
 
   /**
    * Activité du mois de l'appelant lui-même (bandeau du haut) : ses visites, les commandes et le CA de son code
-   * représentant, et son objectif mensuel (objectifs annuels de ses magasins divisés par 12). Mêmes règles que la carte
+   * représentant, et son objectif mensuel (objectifs du mois de ses magasins : ciblesMois, repli annuel / 12). Mêmes règles que la carte
    * des équipes. Ne lit que ses propres données : aucun périmètre à borner. Sans code représentant (cas courant d'un
    * directeur régional), commandes, CA et objectif restent à zéro / non défini.
    */
@@ -88,19 +89,18 @@ export class CarteService {
           })
         : null,
       codes.length
-        ? this.prisma.objectif.aggregate({
+        ? this.prisma.objectif.findMany({
             where: {
               annee: anneeObj,
               client: { deletedAt: null, OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] },
             },
-            _sum: { cibleCa: true },
-            _count: { _all: true },
+            select: { cibleCa: true, ciblesMois: true },
           })
         : null,
       this.prisma.visite.count({ where: { deletedAt: null, createdAt: { gte: debut, lt: fin }, promoteurId: me.id } }),
     ]);
     const ca = Math.round(Number(cmd?._sum.montantTotal ?? 0));
-    const objectif = obj && obj._count._all > 0 ? Math.round(Number(obj._sum.cibleCa ?? 0) / 12) : null;
+    const objectif = obj && obj.length > 0 ? Math.round(sommeCiblesDuMois(obj, mois)) : null;
     return {
       visites,
       commandes: cmd?._count._all ?? 0,
@@ -212,7 +212,7 @@ export class CarteService {
                 OR: [{ idCommercial1: { in: codesListe } }, { idCommercial2: { in: codesListe } }],
               },
             },
-            select: { cibleCa: true, client: { select: { idCommercial1: true, idCommercial2: true } } },
+            select: { cibleCa: true, ciblesMois: true, client: { select: { idCommercial1: true, idCommercial2: true } } },
           })
         : [],
       users.length
@@ -232,7 +232,7 @@ export class CarteService {
     // Un magasin partagé compte pour chacun de ses deux commerciaux (comme dans le tableau de bord de direction).
     const objParCode = new Map<string, number>();
     for (const o of objRows) {
-      const mensuel = Number(o.cibleCa) / 12;
+      const mensuel = cibleDuMois(o, mois);
       const cs = new Set(
         [o.client.idCommercial1, o.client.idCommercial2].filter((c): c is string => Boolean(c?.trim())).map(canonRepr),
       );

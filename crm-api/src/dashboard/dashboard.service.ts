@@ -6,6 +6,7 @@ import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { REGIONS_FR, regionFromDept } from '../common/regions-fr.util';
 import { anneeObjectif } from '../common/annee-objectif.util';
+import { cibleDuMois, sommeCiblesDuMois } from '../common/objectif-mois.util';
 import { filtreSansCommande } from '../common/periodicite.util';
 import { perimetreEquipe } from '../common/perimetre-users.util';
 import { filtreProspectsDuPerimetre } from '../common/perimetre-prospects.util';
@@ -94,16 +95,16 @@ export class DashboardService {
         }),
       ]);
 
-    // CA du mois vs objectif : cible mensuelle = somme des objectifs annuels
-    // des magasins du périmètre / 12.
+    // CA du mois vs objectif : cible mensuelle = somme des objectifs du mois courant
+    // (`ciblesMois`, repli cibleCa / 12) des magasins du périmètre.
     const anneeObj = await anneeObjectif(this.prisma, now.getFullYear());
     const [caMoisAgg, objAgg] = await Promise.all([
       this.prisma.commande.aggregate({
         _sum: { montantTotal: true },
         where: { ...whereActives, dateCommande: { gte: monthStart } },
       }),
-      this.prisma.objectif.aggregate({
-        _sum: { cibleCa: true },
+      this.prisma.objectif.findMany({
+        select: { cibleCa: true, ciblesMois: true },
         where: {
           annee: anneeObj,
           ...(idRepr
@@ -122,7 +123,8 @@ export class DashboardService {
       }),
     ]);
     const caMois = Number(caMoisAgg._sum.montantTotal ?? 0);
-    const cibleMensuelle = objAgg._sum.cibleCa ? Number(objAgg._sum.cibleCa) / 12 : null;
+    const cibleSomme = sommeCiblesDuMois(objAgg, now.getMonth() + 1);
+    const cibleMensuelle = cibleSomme ? cibleSomme : null;
 
     // Magasins ayant commandé ce mois, par promoteur (vue encadrement : tous ;
     // promoteur : uniquement le sien).
@@ -390,7 +392,7 @@ export class DashboardService {
               take: 8,
             }),
         // Objectifs ANNUELS par magasin, avec les codes commerciaux du magasin
-        // pour reconstituer l'objectif de chaque représentant (mensuel = /12).
+        // pour reconstituer l'objectif de chaque représentant (mois demandé : ciblesMois, repli /12).
         this.prisma.objectif.findMany({
           where: {
             annee: anneeObj,
@@ -408,6 +410,7 @@ export class DashboardService {
           },
           select: {
             cibleCa: true,
+            ciblesMois: true,
             client: { select: { idCommercial1: true, idCommercial2: true } },
           },
         }),
@@ -436,11 +439,11 @@ export class DashboardService {
         caN1.set(key, (caN1.get(key) ?? 0) + r.ca);
       }
     }
-    // Objectif MENSUEL par représentant = somme des cibles annuelles de ses magasins / 12
+    // Objectif MENSUEL par représentant = somme des objectifs du mois demandé de ses magasins (ciblesMois, repli /12)
     // (un magasin partagé compte pour chacun de ses deux commerciaux).
     const objParRepr = new Map<string, number>();
     for (const o of objectifs) {
-      const cibleMensuelle = Number(o.cibleCa) / 12;
+      const cibleMensuelle = cibleDuMois(o, mois);
       const codes = new Set(
         [o.client.idCommercial1, o.client.idCommercial2]
           .filter((c): c is string => Boolean(c?.trim()))
@@ -604,7 +607,7 @@ export class DashboardService {
    */
   /**
    * Nuage de points « objectif vs réalisé » : pour chaque magasin doté d'un
-   * objectif annuel, l'objectif mensuel (cible/12) et le CA facturé du mois.
+   * objectif annuel, l'objectif du mois (ciblesMois, repli cible/12) et le CA facturé du mois.
    * Sous la diagonale = en retard sur l'objectif → relance ou OP.
    */
   private async scatterMagasins(annee: number, debut: Date, fin: Date, codes: string[] | null) {
@@ -621,6 +624,7 @@ export class DashboardService {
       },
       select: {
         cibleCa: true,
+        ciblesMois: true,
         client: { select: { id: true, enseigne: true, raisonSociale: true, ville: true, niveauClass: true } },
       },
       take: 300,
@@ -640,7 +644,7 @@ export class DashboardService {
       nom: (o.client.enseigne || o.client.raisonSociale).trim(),
       ville: o.client.ville?.trim() || null,
       niveauClass: o.client.niveauClass,
-      objectifMensuel: Math.round(Number(o.cibleCa) / 12),
+      objectifMensuel: Math.round(cibleDuMois(o, debut.getMonth() + 1)),
       caMois: Math.round(caParClient.get(o.client.id) ?? 0),
     }));
   }

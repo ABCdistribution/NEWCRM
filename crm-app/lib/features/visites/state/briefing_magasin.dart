@@ -33,6 +33,7 @@ final briefingMagasinProvider = Provider.family<BriefingMagasin, String>((
         : objectifDuMois(
             caMois: fiche.caMois,
             objectifAnnuel: fiche.objectifAnnuel,
+            objectifMois: fiche.objectifMois,
           ),
     operations: operationsBriefing(promos, auj),
     alertes: alertesBriefing(

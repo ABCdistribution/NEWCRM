@@ -235,11 +235,12 @@ class _FicheMagasinScreenState extends ConsumerState<FicheMagasinScreen> {
         ]),
         // « CA / objectif » et opérations promotionnelles : données de démonstration, jamais pour un vrai client.
         if (!m.reel) BlocObjectifsMagasin(m),
-        // Vrai client : CA du mois sur le douzième de son objectif annuel, seulement quand l'objectif est connu.
+        // Vrai client : CA du mois sur l'objectif du mois (à défaut le douzième de l'annuel), seulement quand l'objectif est connu.
         if (m.reel && fiche != null)
           ...switch (objectifDuMois(
             caMois: fiche.caMois,
             objectifAnnuel: fiche.objectifAnnuel,
+            objectifMois: fiche.objectifMois,
           )) {
             final o? => [BlocObjectifMoisClient(o)],
             null => const <Widget>[],

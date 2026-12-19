@@ -263,6 +263,33 @@ void main() {
       expect(f.objectifAnnuel, 12000);
     });
 
+    test('objectif du mois : lu dans ciblesMois, sinon repli (nul)', () {
+      // la date de référence des tests est en novembre 2026 : mois 11, index 10
+      final cibles = [for (var i = 1; i <= 12; i++) i * 100];
+      final f = ficheClientDepuisJson('c1', {
+        ..._detail(),
+        'objectifs': [
+          {'annee': 2026, 'cibleCa': 24000, 'ciblesMois': cibles},
+        ],
+      }, null);
+      expect(f.objectifMois, 1100);
+      expect(f.objectifAnnuel, 24000);
+      for (final absent in [
+        null,
+        <num>[],
+        [1, 2, 3],
+      ]) {
+        final g = ficheClientDepuisJson('c1', {
+          ..._detail(),
+          'objectifs': [
+            {'annee': 2026, 'cibleCa': 24000, 'ciblesMois': absent},
+          ],
+        }, null);
+        expect(g.objectifMois, isNull);
+        expect(g.objectifAnnuel, 24000);
+      }
+    });
+
     test('montants courts', () {
       expect(euroCourt(29400), '29,4 k€');
       expect(euroCourt(840), '840 €');

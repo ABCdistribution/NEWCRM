@@ -86,6 +86,7 @@ async function main() {
 
     let ecrits = 0;
     let ignores = 0;
+    let moisRejetes = 0;
     const inconnus = [];
     const vus = new Set();
     for (const ligne of lignes) {
@@ -106,11 +107,17 @@ async function main() {
         continue;
       }
       vus.add(clientId);
+      // Répartition mensuelle (janvier en premier) : acceptée seulement si 12 montants valides dont la somme égale
+      // l'objectif annuel (à 1 € près) ; sinon elle est vidée et l'application retombe sur le douzième.
+      const mois = Array.isArray(ligne.objectifs_mensuels) ? ligne.objectifs_mensuels.map((v) => (v === null || v === '' ? NaN : Number(v))) : [];
+      const moisValides = mois.length === 12 && mois.every((v) => Number.isFinite(v) && v >= 0) && Math.abs(mois.reduce((a, b) => a + b, 0) - montant) <= 1;
+      if (mois.length > 0 && !moisValides) moisRejetes++;
+      const ciblesMois = moisValides ? mois : [];
       if (!simulation) {
         await prisma.objectif.upsert({
           where: { clientId_annee: { clientId, annee } },
-          create: { clientId, annee, cibleCa: montant },
-          update: { cibleCa: montant },
+          create: { clientId, annee, cibleCa: montant, ciblesMois },
+          update: { cibleCa: montant, ciblesMois },
         });
       }
       ecrits++;
@@ -121,6 +128,7 @@ async function main() {
         simulation ? 'à enregistrer' : 'enregistrée(s)'
       }, ${inconnus.length} magasin(s) introuvable(s), ${ignores} ligne(s) ignorée(s).`,
     );
+    if (moisRejetes > 0) console.log(`Répartition mensuelle rejetée (pas 12 montants valides ou somme différente de l'annuel) : ${moisRejetes} magasin(s).`);
     if (inconnus.length > 0) console.log(`Codes introuvables (20 premiers) : ${inconnus.slice(0, 20).join(', ')}`);
   } finally {
     await prisma.$disconnect();

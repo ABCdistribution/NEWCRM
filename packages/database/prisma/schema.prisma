@@ -1591,6 +1591,8 @@ model Objectif {
   client   Client  @relation(fields: [clientId], references: [id])
   annee    Int
   cibleCa  Decimal @db.Decimal(14, 2)
+  /// Objectif de chaque mois (janvier = 1er élément), fourni par AscendoPilot ; tableau vide = non fourni (repli : cibleCa / 12).
+  ciblesMois Decimal[] @default([]) @db.Decimal(14, 2)
 
   creeParId String? @db.Uuid
   creePar   User?   @relation("ObjectifsCrees", fields: [creeParId], references: [id])

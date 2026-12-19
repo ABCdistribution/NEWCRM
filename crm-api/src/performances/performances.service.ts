@@ -3,6 +3,7 @@ import { Prisma } from '@crm/database';
 import { niveauVersAffichage } from '../common/niveau-class.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
+import { sommeCiblesDuMois } from '../common/objectif-mois.util';
 import { anneeObjectif } from '../common/annee-objectif.util';
 import { filtreSansCommande } from '../common/periodicite.util';
 
@@ -98,9 +99,9 @@ export class PerformancesService {
           GROUP BY 1, 2
           ORDER BY 1, 2
         `,
-        // Objectif : somme des cibles ANNUELLES des magasins du portefeuille (mensuel = /12).
-        this.prisma.objectif.aggregate({
-          _sum: { cibleCa: true },
+        // Objectif : somme des objectifs du mois des magasins du portefeuille (ciblesMois, repli annuel / 12).
+        this.prisma.objectif.findMany({
+          select: { cibleCa: true, ciblesMois: true },
           where: {
             annee: anneeObj,
             client: {
@@ -163,8 +164,8 @@ export class PerformancesService {
       LIMIT 5
     `;
 
-    const cibleAnnuelle = Number(objectif._sum.cibleCa ?? 0);
-    const cible = cibleAnnuelle > 0 ? Math.round(cibleAnnuelle / 12) : null;
+    const cibleMois = sommeCiblesDuMois(objectif, mois);
+    const cible = cibleMois > 0 ? Math.round(cibleMois) : null;
 
     return {
       noRepr: false as const,

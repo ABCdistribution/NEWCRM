@@ -66,6 +66,27 @@ void main() {
       expect(objectifDuMois(caMois: null, objectifAnnuel: 24000), isNull);
       expect(objectifDuMois(caMois: 1500, objectifAnnuel: null), isNull);
     });
+
+    test('l’objectif du mois fourni prime sur le douzième de l’annuel', () {
+      final o = objectifDuMois(
+        caMois: 1500,
+        objectifAnnuel: 24000,
+        objectifMois: 3000,
+      )!;
+      expect(o.objectif, 3000);
+      expect(o.taux, 50);
+      // objectif du mois seul (annuel absent)
+      expect(objectifDuMois(caMois: 100, objectifMois: 400)!.objectif, 400);
+      // objectif du mois nul ou négatif : repli sur le douzième
+      expect(
+        objectifDuMois(
+          caMois: 1500,
+          objectifAnnuel: 24000,
+          objectifMois: 0,
+        )!.objectif,
+        2000,
+      );
+    });
   });
 
   group('operationsBriefing', () {

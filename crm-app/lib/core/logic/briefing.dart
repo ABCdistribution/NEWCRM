@@ -28,9 +28,16 @@ int tauxAtteinte(double ca, double objectif) =>
 double? objectifMensuel(double? objectifAnnuel) =>
     objectifAnnuel == null || objectifAnnuel <= 0 ? null : objectifAnnuel / 12;
 
-/// CA du mois sur objectif mensuel ; nul quand le CA du mois ou l'objectif annuel est inconnu.
-ObjectifMois? objectifDuMois({double? caMois, double? objectifAnnuel}) {
-  final objectif = objectifMensuel(objectifAnnuel);
+/// CA du mois sur objectif mensuel ; nul quand le CA du mois ou l'objectif est inconnu. L'objectif du mois fourni par le
+/// CRM ([objectifMois]) prime ; à défaut, le douzième de l'objectif annuel.
+ObjectifMois? objectifDuMois({
+  double? caMois,
+  double? objectifAnnuel,
+  double? objectifMois,
+}) {
+  final objectif = objectifMois != null && objectifMois > 0
+      ? objectifMois
+      : objectifMensuel(objectifAnnuel);
   if (caMois == null || objectif == null) return null;
   return ObjectifMois(ca: caMois, objectif: objectif);
 }

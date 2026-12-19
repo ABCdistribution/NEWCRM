@@ -105,8 +105,8 @@ export class ObjectifsService {
 
     const saved = await this.prisma.objectif.upsert({
       where: { clientId_annee: { clientId, annee } },
-      update: { cibleCa, creeParId },
-      create: { clientId, annee, cibleCa, creeParId },
+      update: { cibleCa, creeParId, ciblesMois: [] }, // saisie manuelle de l'annuel : la répartition importée ne correspond plus
+      create: { clientId, annee, cibleCa, creeParId, ciblesMois: [] },
     });
     return { ...saved, cibleCa: Number(saved.cibleCa) };
   }
