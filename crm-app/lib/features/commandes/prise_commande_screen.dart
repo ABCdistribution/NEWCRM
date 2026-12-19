@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +12,7 @@ import '../../core/ui/ui.dart';
 import 'logic/regles_commande.dart';
 import 'state/commande_en_cours.dart';
 import 'state/commande_provider.dart';
+import 'state/recherche_clients_commande.dart';
 import 'widgets/stock_widgets.dart';
 
 /// Prise de commande (écran empilé `cmd`). Maquette : cmdEcran l.1598-1622. Sans `magasinId`, première étape :
@@ -89,6 +92,8 @@ class _PriseCommandeScreenState extends ConsumerState<PriseCommandeScreen> {
 }
 
 /// Étape 1 sur 2 : choix du client parmi les clients actifs du profil, avec recherche par nom, code ou adresse.
+/// Un promoteur peut aussi commander pour un client hors de son portefeuille : la recherche interroge alors le serveur
+/// (section « Autres clients »).
 class _ChoixClient extends ConsumerStatefulWidget {
   const _ChoixClient({required this.cmd});
 
@@ -101,55 +106,105 @@ class _ChoixClient extends ConsumerStatefulWidget {
 class _ChoixClientState extends ConsumerState<_ChoixClient> {
   String _q = '';
 
+  /// Recherche envoyée au serveur : celle de la saisie, après une courte pause.
+  String _qServeur = '';
+  Timer? _minuteur;
+
+  @override
+  void dispose() {
+    _minuteur?.cancel();
+    super.dispose();
+  }
+
+  void _saisie(String q) {
+    setState(() => _q = q);
+    _minuteur?.cancel();
+    _minuteur = Timer(
+      const Duration(milliseconds: 350),
+      () => mounted ? setState(() => _qServeur = q.trim()) : null,
+    );
+  }
+
+  void _choisir(Magasin m, {bool horsPortefeuille = false}) {
+    // Mémorisé pour que le catalogue, le panier et le suivi retrouvent le client (`magasinParIdProvider`).
+    if (horsPortefeuille) {
+      ref.read(clientsHorsPortefeuilleProvider.notifier).ajouter([m]);
+    }
+    ref.read(commandeEnCoursProvider.notifier).choisirMagasin(m.id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final magasins = ref
         .watch(magasinsProvider)
         .where((m) => m.actif && magasinCorrespond(m, _q))
         .toList();
+    final idsPortefeuille = {for (final m in ref.watch(magasinsProvider)) m.id};
+    final autres = _qServeur == _q.trim()
+        ? ref
+              .watch(autresClientsProvider(_qServeur))
+              .maybeWhen(data: (l) => l, orElse: () => const <Magasin>[])
+              .where((m) => m.actif && !idsPortefeuille.contains(m.id))
+              .toList()
+        : const <Magasin>[];
     return PageUnivers(
       entete: const TopbarEcran(
         titre: 'Nouvelle commande',
         sous: 'Étape 1 sur 2 · choisissez le client',
       ),
       enfants: [
-        BarreRecherche(
-          hint: 'Nom, code ou adresse…',
-          onChanged: (q) => setState(() => _q = q),
-        ),
-        if (magasins.isEmpty)
+        BarreRecherche(hint: 'Nom, code ou adresse…', onChanged: _saisie),
+        if (magasins.isEmpty && autres.isEmpty)
           const Vide('Aucun client ne correspond à cette recherche.')
-        else
-          ListePaginee<Magasin>(
-            elements: magasins,
-            constructeur: (m) => AppCarte(
-              onTap: () => ref
-                  .read(commandeEnCoursProvider.notifier)
-                  .choisirMagasin(m.id),
-              child: AppLigne(
-                alignement: CrossAxisAlignment.center,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        NomMagasin(m.nom, classe: m.classe),
-                        const SizedBox(height: 3),
-                        Text(m.adresse, style: AppText.sousCarte),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    '›',
-                    style: AppText.corps.copyWith(color: AppColors.muted),
-                  ),
-                ],
-              ),
+        else ...[
+          if (magasins.isNotEmpty)
+            ListePaginee<Magasin>(
+              elements: magasins,
+              constructeur: (m) => _CarteClient(m: m, onTap: () => _choisir(m)),
             ),
-          ),
+          if (autres.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 14, bottom: 6),
+              child: Text('Autres clients', style: AppText.gras),
+            ),
+            for (final m in autres)
+              _CarteClient(
+                m: m,
+                onTap: () => _choisir(m, horsPortefeuille: true),
+              ),
+          ],
+        ],
       ],
     );
   }
+}
+
+class _CarteClient extends StatelessWidget {
+  const _CarteClient({required this.m, required this.onTap});
+
+  final Magasin m;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCarte(
+    onTap: onTap,
+    child: AppLigne(
+      alignement: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NomMagasin(m.nom, classe: m.classe),
+              const SizedBox(height: 3),
+              Text(m.adresse, style: AppText.sousCarte),
+            ],
+          ),
+        ),
+        Text('›', style: AppText.corps.copyWith(color: AppColors.muted)),
+      ],
+    ),
+  );
 }
 
 /// Étape 2 : catalogue avec stock, colisage, recherche, scan simulé et filtres ; barre « Voir le panier ».
