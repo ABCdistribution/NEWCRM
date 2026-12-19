@@ -216,10 +216,37 @@ function mapProspect(r, ctx, clientsDejaLies) {
   };
 }
 
+/** HTML de l'ancien CRM -> texte brut (le nouveau CRM affiche les news en texte, jamais en HTML). */
+function htmlEnTexte(h) {
+  const ent = { nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", laquo: '«', raquo: '»', eacute: 'é', egrave: 'è', agrave: 'à', ecirc: 'ê', euro: '€' };
+  return String(h ?? '')
+    .replace(/<\s*br\s*\/?>/gi, '\n').replace(/<\/(p|div|ul|ol|h[1-6])\s*>/gi, '\n').replace(/<\s*li[^>]*>/gi, '- ')
+    .replace(/<\/li\s*>/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&([a-z]+);/gi, (m, n) => ent[n.toLowerCase()] ?? m)
+    .replace(/[ \t\u00a0]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** News du siège. `createur` = id de l'utilisateur de l'ancien CRM ; l'image (id_photo) n'est pas reprise (fichier sur le disque de l'ancien CRM). */
+function mapNews(r, ctx) {
+  const titre = s(r.titre);
+  if (!titre) return skip('titre vide');
+  const auteurId = ctx.userById.get(int(r.createur));
+  if (!auteurId) return skip('auteur introuvable');
+  const auteur = ctx.userNomById?.get(auteurId) ?? null;
+  const publiee = !!r.published && !r.deleted;
+  return {
+    id: uuid5(`news:${r.id}`), titre, contenu: htmlEnTexte(r.contenu) || titre, imageUrl: null, publiee,
+    publieeAt: publiee ? ts(r.date_publication) ?? ts(r.date_creation) ?? new Date() : null,
+    auteurId, auteurNom: auteur,
+    createdAt: ts(r.date_creation) ?? new Date(), updatedAt: ts(r.date_modification) ?? ts(r.date_creation) ?? new Date(),
+    deletedAt: r.deleted ? ts(r.date_modification) ?? new Date() : null,
+  };
+}
+
 module.exports = {
   NS, uuid5, s, ts, int, skip, ROLE_BY_PROFILE, NIVEAU, isoMonday, dateYmd, apkNum, visiteId, plannificationIdDe,
   USER_COLS, mapUserNouveau, mapClient, mapPeriodicite, mapContact, mapNote,
   mapVisite, mapVisiteDn, mapVisitePhoto, mapVisiteStep, mapVisitePromo,
   mapPlannification, mapPlanning, mapTournee,
-  mapCommandeApk, mapCommandeApkLigne, mapCommandeEntete, mapCommandeLigne, mapProspect,
+  mapCommandeApk, mapCommandeApkLigne, mapCommandeEntete, mapCommandeLigne, mapProspect, mapNews, htmlEnTexte,
 };

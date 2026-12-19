@@ -10,7 +10,7 @@
  *                             staging : copie quotidienne db-mysql-staging (127.0.0.1:3307)
  *   --dry-run                 lit tout, décide tout, n'écrit RIEN (la session Postgres est en lecture seule)
  *   --baseline                n'écrit QUE les marqueurs techniques (voir ci-dessous), à lancer une fois avant le cron
- *   --domaines=a,b            parmi : utilisateurs, clients, planning, visites, commandes, prospects (défaut : tous)
+ *   --domaines=a,b            parmi : utilisateurs, clients, planning, visites, commandes, prospects, news (défaut : tous)
  *   --depuis="AAAA-MM-JJ HH:MM:SS"  début de lecture (heure de l'ancien CRM) tant qu'un domaine n'a pas de curseur ;
  *                             sert aussi de date d'import de référence (voir --import-cutoff)
  *   --import-cutoff="AAAA-MM-JJ HH:MM:SS"  (UTC) lignes sans marqueur : non modifiées dans le nouveau CRM si leur
@@ -58,7 +58,7 @@ const M = require('../migrate-legacy/mappers.cjs');
 const { s, ts } = M;
 
 const env = process.env;
-const DOMAINES = ['utilisateurs', 'clients', 'planning', 'visites', 'commandes', 'prospects'];
+const DOMAINES = ['utilisateurs', 'clients', 'planning', 'visites', 'commandes', 'prospects', 'news'];
 const MARQUEURS = 'sync_ancien_crm_lignes';
 const CURSEURS = 'sync_ancien_crm_curseurs';
 
@@ -727,6 +727,20 @@ domaines.prospects = async (d, cur) => {
       items.push(item(m, srcDe(r), r, `prospect ${r.id} (${m.enseigne})`));
     }
     await synchroniser(st, 'prospects', items);
+  }
+};
+
+domaines.news = async (d, cur) => {
+  const st = tableStat('news', 'news'); st._nom = 'news';
+  for await (const rows of lire('news', modifSql, [cur])) {
+    st.lus += rows.length;
+    const items = [];
+    for (const r of rows) {
+      const m = M.mapNews(r, R.ctx);
+      if (m._skip) { ignorer(st, m._skip); continue; }
+      items.push(item(m, srcDe(r), r, `news ${r.id} (${m.titre})`));
+    }
+    await synchroniser(st, 'news', items);
   }
 };
 
