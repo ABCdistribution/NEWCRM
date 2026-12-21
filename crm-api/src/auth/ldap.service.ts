@@ -169,7 +169,7 @@ export class LdapService {
       const entry = searchEntries[0];
       userDn = entry.dn;
       profile = {
-        username: this.first(entry['sAMAccountName']) ?? username,
+        username: (this.first(entry['sAMAccountName']) ?? username).toLowerCase(),
         displayName: this.first(entry['displayName']) ?? this.first(entry['cn']) ?? username,
         email: this.first(entry['mail']),
         groups: this.many(entry['memberOf']),
@@ -221,7 +221,7 @@ export class LdapService {
       });
       if (searchEntries.length === 0) return null;
       const entry = searchEntries[0];
-      const username = this.first(entry['sAMAccountName']);
+      const username = this.first(entry['sAMAccountName'])?.toLowerCase();
       if (!username) return null;
       return {
         username,
@@ -281,7 +281,7 @@ export class LdapService {
               : entry.dn.toLowerCase().includes(`ou=${o.toLowerCase()}`),
           ) ??
           ouParPoste(entry.dn, this.first(entry['title'])?.trim() || null);
-        const username = this.first(entry['sAMAccountName']);
+        const username = this.first(entry['sAMAccountName'])?.toLowerCase();
         if (!ou && regionFromSt(this.first(entry['st'])?.trim() || null)) {
           const chemin = entry.dn.split(',').filter((p) => /^ou=/i.test(p.trim())).join(',') || '(racine)';
           horsOu.set(chemin, (horsOu.get(chemin) ?? 0) + 1);
