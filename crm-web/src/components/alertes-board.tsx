@@ -64,22 +64,9 @@ type Alerte = {
   action: string;
 };
 
-// Jeu de données FICTIF (maquette) : l'API n'a pas encore de moteur d'alertes. L'écran le dit à l'utilisateur
-// (bandeau « Données d'exemple ») ; à supprimer avec lui quand les alertes viendront de l'API (filtrées par rôle ET périmètre).
-const ALERTES: Alerte[] = [
-  { id: 'a1', magasin: 'Système U Lyon Vaise', criticite: 'INFO', type: 'frequence', motif: 'Prochaine visite mensuelle dans 4j', detail: 'Anticiper la commande EDI', signal: '4j', signalSub: 'Prévu 22/05', cs: 'CM', detecteLe: '18 mai', age: 0, action: 'Préparer' },
-  { id: 'a2', magasin: 'Système U Lyon Vaise', criticite: 'CRITIQUE', type: 'rupture', motif: 'Rupture EDI · risque déréférencement', detail: '3 références non livrées sur dernière commande', signal: '3 SKU', signalSub: '3 SKU', cs: 'CM', detecteLe: '17 mai', age: 1, action: 'Contacter' },
-  { id: 'a3', magasin: 'Intermarché La Mézière', criticite: 'ATTENTION', type: 'dn', motif: 'Plan PEM incomplet en gondole', detail: '6 références manquantes (saisie promoteur Lucas)', signal: '6 réf.', signalSub: 'Saisie promoteur', cs: 'CM', detecteLe: '17 mai', age: 1, action: 'Voir DN' },
-  { id: 'a4', magasin: 'Leclerc Évry 2', criticite: 'CRITIQUE', type: 'baisse', motif: 'Baisse CA -23 % sur 30 jours', detail: 'Concentré DPH (-31 %) et Entretien (-18 %)', signal: '-23 %', signalSub: '28 400 € → 21 800 €', cs: 'MD', detecteLe: '16 mai', age: 2, action: 'Planifier' },
-  { id: 'a5', magasin: 'Auchan Vert Saint-Denis', criticite: 'INFO', type: 'opportunite', motif: 'Opportunité référencement PEM identifiée', detail: 'Marché potentiel 32 K€ détecté via patterns N-1', signal: '32 K€', signalSub: '32 K€', cs: 'PL', detecteLe: '16 mai', age: 2, action: 'Créer opp.' },
-  { id: 'a6', magasin: 'Auchan Roncq', criticite: 'ATTENTION', type: 'frequence', motif: 'Visite trimestrielle dépassée', detail: '87 jours sans visite · règle Auchan : 90j max', signal: '87j', signalSub: 'Seuil : 90j', cs: 'JP', detecteLe: '15 mai', age: 3, action: 'Planifier' },
-  { id: 'a7', magasin: 'Carrefour Market Nantes', criticite: 'CRITIQUE', type: 'sav', motif: 'Réclamation SAV non traitée', detail: 'Litige livraison ouvert depuis 5 jours', signal: '5j', signalSub: 'Ouvert 12/05', cs: 'JP', detecteLe: '15 mai', age: 3, action: 'Traiter' },
-  { id: 'a8', magasin: 'Cora Bruay', criticite: 'ATTENTION', type: 'baisse', motif: 'Baisse commandes récurrentes', detail: 'Panier moyen -14 % vs trimestre précédent', signal: '-14 %', signalSub: 'Panier moyen', cs: 'MD', detecteLe: '14 mai', age: 4, action: 'Planifier' },
-  { id: 'a9', magasin: 'Intermarché Vannes', criticite: 'INFO', type: 'opportunite', motif: 'Extension gamme solaire possible', detail: 'Saisonnalité favorable détectée', signal: '18 K€', signalSub: 'Potentiel', cs: 'PL', detecteLe: '13 mai', age: 5, action: 'Créer opp.' },
-  { id: 'a10', magasin: 'Leclerc Blagnac', criticite: 'ATTENTION', type: 'dn', motif: 'DN concurrence en hausse', detail: '2 références concurrentes ajoutées en linéaire', signal: '2 réf.', signalSub: 'Relevé terrain', cs: 'TB', detecteLe: '13 mai', age: 5, action: 'Voir DN' },
-  { id: 'a11', magasin: 'Système U Rennes', criticite: 'CRITIQUE', type: 'rupture', motif: 'Rupture stock article moteur', detail: 'Gencode 3401· 0 en stock depuis 2j', signal: '0 stock', signalSub: '2 jours', cs: 'AS', detecteLe: '12 mai', age: 6, action: 'Contacter' },
-  { id: 'a12', magasin: 'Auchan Roncq', criticite: 'ATTENTION', type: 'frequence', motif: 'Fréquence de visite sous objectif', detail: 'Objectif mensuel non atteint', signal: '1/2', signalSub: 'visites/mois', cs: 'JP', detecteLe: '11 mai', age: 7, action: 'Planifier' },
-];
+// Aucune alerte pour l'instant : l'API n'a pas encore de moteur d'alertes. Le jeu d'exemple a été retiré le 2026-12-21 ;
+// les alertes viendront de l'API (filtrées par rôle ET périmètre).
+const ALERTES: Alerte[] = [];
 
 const CRIT_STYLES: Record<Criticite, { badge: string; bar: string }> = {
   CRITIQUE: { badge: 'bg-red-500/12 text-red-600 dark:text-red-400', bar: 'bg-red-500' },
@@ -468,9 +455,8 @@ export function AlertesBoard({ canManageRules }: { canManageRules: boolean }) {
       <div role="note" className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <Info size={18} className="mt-0.5 shrink-0 text-amber-600" aria-hidden="true" />
         <p>
-          <strong className="font-semibold">Données d&apos;exemple.</strong> Cette page est une maquette : le moteur d&apos;alertes
-          n&apos;est pas encore branché sur l&apos;API. Les magasins, chiffres et chefs de secteur affichés sont fictifs ; ne vous
-          en servez pas pour agir ni pour décider.
+          <strong className="font-semibold">Aucune alerte pour l&apos;instant.</strong> Le moteur d&apos;alertes n&apos;est pas
+          encore branché sur l&apos;API : cette page restera vide tant qu&apos;il n&apos;est pas en service.
         </p>
       </div>
 
