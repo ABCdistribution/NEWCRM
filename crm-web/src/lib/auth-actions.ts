@@ -1,5 +1,6 @@
 'use server';
 
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { apiBase, setSession, clearSession } from './session';
 import { cheminInterneSur } from './chemin';
@@ -21,11 +22,16 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: 'Identifiant et mot de passe requis.' };
   }
 
+  // L'appel part du serveur Next : on transmet l'IP du poste pour que l'API limite
+  // les tentatives par poste et non pour tout le monde (dernier saut ajouté par le reverse proxy).
+  const h = await headers();
+  const ipClient = h.get('x-forwarded-for')?.split(',').pop()?.trim() || h.get('x-real-ip')?.trim() || '';
+
   let res: Response;
   try {
     res = await fetch(`${apiBase()}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...(ipClient ? { 'X-Forwarded-For': ipClient } : {}) },
       body: JSON.stringify({ username, password }),
       cache: 'no-store',
       // Délai d'attente : l'API interroge l'AD, ce qui peut prendre quelques secondes ; au-delà, on ne bloque pas le formulaire.
