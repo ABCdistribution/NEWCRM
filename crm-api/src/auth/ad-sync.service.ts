@@ -14,6 +14,7 @@ const ROLE_PAR_OU: Record<LdapFdvEntry['ou'], Role> = {
   'Responsable Merchandising': Role.COMMERCIAL,
   'Service ADV': Role.ADV,
   'Service Marketing': Role.MARKETING,
+  Direction: Role.DIRECTION,
 };
 
 /** Champs en conflit d'unicité d'une erreur P2002 (Prisma 7 + driver adapter : meta.target n'est plus fiable). */
