@@ -44,7 +44,8 @@ export interface AdSyncResult {
   sansSecteur: string[]; // « login (valeur de st) » : `st` vide, inconnu ou ambigu — à corriger dans l'AD
   secteursChefsLies: number; // secteurs sans chef dont le chef de secteur AD a été posé
   sansManager: string[]; // logins sans manager résolu (hors directeurs eux-mêmes)
-  conflitsIdRepr: string[]; // codes déjà portés par un autre compte
+  conflitsIdRepr: string[]; // codes que l'AD donne à deux comptes de la même synchro (aucun n'est écrasé)
+  codesLiberes: string[]; // « login (code) » : code repris à un compte hors AD ou désactivé, l'AD faisant foi
   tronque: boolean; // lecture de l'AD plafonnée à la limite : des comptes de la force de vente ont pu être ignorés
 }
 
@@ -113,7 +114,23 @@ export class AdSyncService {
       secteursChefsLies: 0,
       sansManager: [],
       conflitsIdRepr: [],
+      codesLiberes: [],
       tronque,
+    };
+    const loginsAd = new Set(entries.map((x) => x.username.toLowerCase()));
+    // L'AD fait foi pour le code représentant : si un autre compte (désactivé, ou absent de la synchro) porte déjà le code
+    // que l'AD donne à `e`, il le perd (il garde ses commandes : elles portent le code en texte, sans lien vers le compte).
+    // Un autre compte de la même synchro n'est jamais dépossédé : ce doublon de l'AD reste signalé dans `conflitsIdRepr`.
+    const liberer = async (code: string | null, sauf: string | null) => {
+      if (!code) return;
+      const porteur = await this.prisma.user.findUnique({
+        where: { idRepr: code },
+        select: { id: true, username: true },
+      });
+      if (!porteur || porteur.id === sauf) return;
+      if (loginsAd.has(porteur.username.toLowerCase())) return;
+      await this.prisma.user.update({ where: { id: porteur.id }, data: { idRepr: null } });
+      result.codesLiberes.push(`${porteur.username} (${code})`);
     };
 
     // Secteurs connus en base : `st` s'y rattache ; un secteur de référence manquant est créé (un secteur = une valeur de `st`).
@@ -179,7 +196,10 @@ export class AdSyncService {
         if (existant.role !== 'ADMIN' && existant.role !== ROLE_PAR_OU[e.ou]) {
           data.role = ROLE_PAR_OU[e.ou];
         }
-        if (e.idRepr && existant.idRepr !== e.idRepr) data.idRepr = e.idRepr;
+        if (e.idRepr && existant.idRepr !== e.idRepr) {
+          await liberer(e.idRepr, existant.id);
+          data.idRepr = e.idRepr;
+        }
         if (e.email && existant.email !== e.email) data.email = e.email;
         if (e.photo) data.photo = Uint8Array.from(e.photo);
         try {
@@ -222,6 +242,7 @@ export class AdSyncService {
             },
           });
         let user;
+        await liberer(e.idRepr, null);
         try {
           user = await creer(e.idRepr, e.email);
         } catch (err) {
