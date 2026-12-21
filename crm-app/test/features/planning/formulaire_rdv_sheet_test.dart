@@ -110,10 +110,7 @@ void main() {
       expect(find.text('Visite effectuée'), findsNothing);
       expect(find.text('Supprimer la ligne'), findsNothing);
       // Premier client du secteur par défaut, avec sa classe.
-      expect(
-        find.text('Carrefour Market – Versailles · A++'),
-        findsWidgets,
-      );
+      expect(find.text('Carrefour Market – Versailles · A++'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

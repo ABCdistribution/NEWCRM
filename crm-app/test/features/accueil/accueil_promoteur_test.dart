@@ -104,24 +104,25 @@ void main() {
       );
     });
 
-    testWidgets('aucune étape : la tuile affiche 0 sans « prévues » ni tournée', (
-      tester,
-    ) async {
-      await monter(tester);
-      storeMonte(tester).mutate((e) => e.copyWith(tournee: const []));
-      await tester.pumpAndSettle();
-      expect(
-        find.descendant(
-          of: find.widgetWithText(Tuile, 'Visites'),
-          matching: find.text('0'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.textContaining('prévues'), findsNothing);
-      expect(find.text('Ma tournée du jour'), findsOneWidget);
-      expect(find.text('Démarrer la visite'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'aucune étape : la tuile affiche 0 sans « prévues » ni tournée',
+      (tester) async {
+        await monter(tester);
+        storeMonte(tester).mutate((e) => e.copyWith(tournee: const []));
+        await tester.pumpAndSettle();
+        expect(
+          find.descendant(
+            of: find.widgetWithText(Tuile, 'Visites'),
+            matching: find.text('0'),
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('prévues'), findsNothing);
+        expect(find.text('Ma tournée du jour'), findsOneWidget);
+        expect(find.text('Démarrer la visite'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('une visite terminée aujourd’hui compte et passe au suivant', (
       tester,

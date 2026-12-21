@@ -182,5 +182,6 @@ class SemainePlanningNotifier extends Notifier<int> {
   void aujourdhui() => state = 0;
 }
 
-final semainePlanningProvider =
-    NotifierProvider<SemainePlanningNotifier, int>(SemainePlanningNotifier.new);
+final semainePlanningProvider = NotifierProvider<SemainePlanningNotifier, int>(
+  SemainePlanningNotifier.new,
+);

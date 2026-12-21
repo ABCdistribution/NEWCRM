@@ -77,10 +77,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Voir 6 clients'), findsOneWidget);
       expect(radios(tester), [false, true, true, false]);
-      expect(
-        find.text('Tous les clients · 6 clients'),
-        findsOneWidget,
-      );
+      expect(find.text('Tous les clients · 6 clients'), findsOneWidget);
       expect(compteurFiltres('1'), findsOneWidget);
 
       await tester.tap(find.text('Voir 6 clients'));

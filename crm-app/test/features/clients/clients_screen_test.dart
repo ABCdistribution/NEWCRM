@@ -50,16 +50,11 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('« Voir tous les clients » bascule la portée', (
-      tester,
-    ) async {
+    testWidgets('« Voir tous les clients » bascule la portée', (tester) async {
       await pumpEcran(tester, const ClientsScreen(), role: Role.promoteur);
       await tester.tap(find.text('Voir tous les clients'));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Tous les clients · 6 clients'),
-        findsOneWidget,
-      );
+      expect(find.text('Tous les clients · 6 clients'), findsOneWidget);
       expect(find.text('Revenir à mes clients (4)'), findsOneWidget);
       expect(nomsClients(tester), [
         'Carrefour – Ivry-sur-Seine',

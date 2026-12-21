@@ -124,54 +124,67 @@ void main() {
       expect(libelleJourMois('2026-11-16'), '16/11');
     });
 
-    test('date avec heure : seul le jour est gardé ; sans consigne : nulle', () {
-      final c = commandeAttenteDepuisJson(
-        detailAttente(
-          'c1',
-          nePasLivrerAvant: '2026-11-16T00:00:00.000Z',
-          motifNePasLivrerAvant: 'Impératif',
-        ),
-      )!;
-      expect(c.nePasLivrerAvant, '2026-11-16');
-      final sans = commandeAttenteDepuisJson(detailAttente('c2'))!;
-      expect(sans.nePasLivrerAvant, isNull);
-      expect(sans.motifNePasLivrerAvant, isNull);
-    });
+    test(
+      'date avec heure : seul le jour est gardé ; sans consigne : nulle',
+      () {
+        final c = commandeAttenteDepuisJson(
+          detailAttente(
+            'c1',
+            nePasLivrerAvant: '2026-11-16T00:00:00.000Z',
+            motifNePasLivrerAvant: 'Impératif',
+          ),
+        )!;
+        expect(c.nePasLivrerAvant, '2026-11-16');
+        final sans = commandeAttenteDepuisJson(detailAttente('c2'))!;
+        expect(sans.nePasLivrerAvant, isNull);
+        expect(sans.motifNePasLivrerAvant, isNull);
+      },
+    );
 
-    test('ancien format : la première ligne du commentaire est relue puis retirée', () {
-      final c = commandeAttenteDepuisJson(
-        detailAttente(
-          'c1',
-          commentaire:
-              '⏳ Ne pas livrer avant le 2026-11-16 · Inventaire\nPrévenir le chef de rayon',
-        ),
-      )!;
-      expect(c.nePasLivrerAvant, '2026-11-16');
-      expect(c.motifNePasLivrerAvant, 'Inventaire');
-      expect(c.commentaire, 'Prévenir le chef de rayon');
-      expect(c.consigneHeritee, isTrue);
-      final seule = commandeAttenteDepuisJson(
-        detailAttente('c2', commentaire: '⏳ Ne pas livrer avant le 2026-12-01'),
-      )!;
-      expect(seule.nePasLivrerAvant, '2026-12-01');
-      expect(seule.motifNePasLivrerAvant, isNull);
-      expect(seule.commentaire, '');
-    });
+    test(
+      'ancien format : la première ligne du commentaire est relue puis retirée',
+      () {
+        final c = commandeAttenteDepuisJson(
+          detailAttente(
+            'c1',
+            commentaire:
+                '⏳ Ne pas livrer avant le 2026-11-16 · Inventaire\nPrévenir le chef de rayon',
+          ),
+        )!;
+        expect(c.nePasLivrerAvant, '2026-11-16');
+        expect(c.motifNePasLivrerAvant, 'Inventaire');
+        expect(c.commentaire, 'Prévenir le chef de rayon');
+        expect(c.consigneHeritee, isTrue);
+        final seule = commandeAttenteDepuisJson(
+          detailAttente(
+            'c2',
+            commentaire: '⏳ Ne pas livrer avant le 2026-12-01',
+          ),
+        )!;
+        expect(seule.nePasLivrerAvant, '2026-12-01');
+        expect(seule.motifNePasLivrerAvant, isNull);
+        expect(seule.commentaire, '');
+      },
+    );
 
-    test('les champs de l’API l’emportent ; une ligne restée dans le commentaire n’est plus affichée', () {
-      final c = commandeAttenteDepuisJson(
-        detailAttente(
-          'c1',
-          commentaire: '⏳ Ne pas livrer avant le 2026-11-16 · Inventaire\nNote',
-          nePasLivrerAvant: '2026-12-01',
-          motifNePasLivrerAvant: 'Impératif',
-        ),
-      )!;
-      expect(c.nePasLivrerAvant, '2026-12-01');
-      expect(c.motifNePasLivrerAvant, 'Impératif');
-      expect(c.commentaire, 'Note');
-      expect(c.consigneHeritee, isFalse);
-    });
+    test(
+      'les champs de l’API l’emportent ; une ligne restée dans le commentaire n’est plus affichée',
+      () {
+        final c = commandeAttenteDepuisJson(
+          detailAttente(
+            'c1',
+            commentaire:
+                '⏳ Ne pas livrer avant le 2026-11-16 · Inventaire\nNote',
+            nePasLivrerAvant: '2026-12-01',
+            motifNePasLivrerAvant: 'Impératif',
+          ),
+        )!;
+        expect(c.nePasLivrerAvant, '2026-12-01');
+        expect(c.motifNePasLivrerAvant, 'Impératif');
+        expect(c.commentaire, 'Note');
+        expect(c.consigneHeritee, isFalse);
+      },
+    );
 
     test('commentaire ordinaire : rendu tel quel', () {
       final r = consigneDepuisCommentaire(' Bonjour ');
@@ -208,26 +221,29 @@ void main() {
       motifAutre: 'Travaux',
     );
 
-    test('création : UUID, quantités, prix, remarque et consigne en champs séparés', () {
-      final corps = corpsCreation(
-        cmd,
-        idApk: 'ABCD123456',
-        maintenant: DateTime.utc(2026, 11, 10, 9, 30),
-        prixDe: prix,
-      );
-      expect(corps['idCommandeApk'], 'ABCD123456');
-      expect(corps['clientId'], 'm8');
-      expect(corps['statut'], 'EN_ATTENTE');
-      expect(corps['dateCommande'], '2026-11-10T09:30:00.000Z');
-      expect(corps['commentaire'], 'Remarque');
-      expect(corps['nePasLivrerAvant'], '2026-11-16');
-      expect(corps['motifNePasLivrerAvant'], 'Travaux');
-      expect(corps.containsKey('emailValidation'), isFalse);
-      expect(corps['lignes'], [
-        {'articleId': 'a2', 'quantite': 12, 'prixIndicatif': 22.62},
-        {'articleId': 'a9', 'quantite': 24, 'prixIndicatif': 16.28},
-      ]);
-    });
+    test(
+      'création : UUID, quantités, prix, remarque et consigne en champs séparés',
+      () {
+        final corps = corpsCreation(
+          cmd,
+          idApk: 'ABCD123456',
+          maintenant: DateTime.utc(2026, 11, 10, 9, 30),
+          prixDe: prix,
+        );
+        expect(corps['idCommandeApk'], 'ABCD123456');
+        expect(corps['clientId'], 'm8');
+        expect(corps['statut'], 'EN_ATTENTE');
+        expect(corps['dateCommande'], '2026-11-10T09:30:00.000Z');
+        expect(corps['commentaire'], 'Remarque');
+        expect(corps['nePasLivrerAvant'], '2026-11-16');
+        expect(corps['motifNePasLivrerAvant'], 'Travaux');
+        expect(corps.containsKey('emailValidation'), isFalse);
+        expect(corps['lignes'], [
+          {'articleId': 'a2', 'quantite': 12, 'prixIndicatif': 22.62},
+          {'articleId': 'a9', 'quantite': 24, 'prixIndicatif': 16.28},
+        ]);
+      },
+    );
 
     test('modification : rien si rien n’a changé', () {
       final crm = commandeAttenteDepuisJson(
@@ -258,39 +274,42 @@ void main() {
       expect(corps['commentaire'], isNull);
     });
 
-    test('modification : consigne retirée = nePasLivrerAvant null ; changée = date et motif', () {
-      final crm = commandeAttenteDepuisJson(
-        detailAttente(
-          'c1',
-          nePasLivrerAvant: '2026-11-16',
-          motifNePasLivrerAvant: 'Travaux',
-        ),
-      )!;
-      final sans = corpsModification(
-        const CommandeEnCours(
-          magasinId: 'm8',
-          lignes: [LigneCommande('a2', 12), LigneCommande('a9', 24)],
-        ),
-        crm,
-        prix,
-      );
-      expect(sans, {'nePasLivrerAvant': null});
-      final autre = corpsModification(
-        const CommandeEnCours(
-          magasinId: 'm8',
-          lignes: [LigneCommande('a2', 12), LigneCommande('a9', 24)],
-          pas: true,
-          dateMin: '2026-12-01',
-          motifPas: 'Inventaire',
-        ),
-        crm,
-        prix,
-      );
-      expect(autre, {
-        'nePasLivrerAvant': '2026-12-01',
-        'motifNePasLivrerAvant': 'Inventaire',
-      });
-    });
+    test(
+      'modification : consigne retirée = nePasLivrerAvant null ; changée = date et motif',
+      () {
+        final crm = commandeAttenteDepuisJson(
+          detailAttente(
+            'c1',
+            nePasLivrerAvant: '2026-11-16',
+            motifNePasLivrerAvant: 'Travaux',
+          ),
+        )!;
+        final sans = corpsModification(
+          const CommandeEnCours(
+            magasinId: 'm8',
+            lignes: [LigneCommande('a2', 12), LigneCommande('a9', 24)],
+          ),
+          crm,
+          prix,
+        );
+        expect(sans, {'nePasLivrerAvant': null});
+        final autre = corpsModification(
+          const CommandeEnCours(
+            magasinId: 'm8',
+            lignes: [LigneCommande('a2', 12), LigneCommande('a9', 24)],
+            pas: true,
+            dateMin: '2026-12-01',
+            motifPas: 'Inventaire',
+          ),
+          crm,
+          prix,
+        );
+        expect(autre, {
+          'nePasLivrerAvant': '2026-12-01',
+          'motifNePasLivrerAvant': 'Inventaire',
+        });
+      },
+    );
 
     test('consigne incomplète (sans motif) : non envoyée', () {
       final corps = corpsCreation(
@@ -308,19 +327,23 @@ void main() {
       expect(corps.containsKey('motifNePasLivrerAvant'), isFalse);
     });
 
-    test('ancien format : le premier enregistrement migre la consigne et nettoie le commentaire', () {
-      final crm = commandeAttenteDepuisJson(
-        detailAttente(
-          'c1',
-          commentaire: '⏳ Ne pas livrer avant le 2026-11-16 · Travaux\nRemarque',
-        ),
-      )!;
-      expect(corpsModification(cmd, crm, prix), {
-        'commentaire': 'Remarque',
-        'nePasLivrerAvant': '2026-11-16',
-        'motifNePasLivrerAvant': 'Travaux',
-      });
-    });
+    test(
+      'ancien format : le premier enregistrement migre la consigne et nettoie le commentaire',
+      () {
+        final crm = commandeAttenteDepuisJson(
+          detailAttente(
+            'c1',
+            commentaire:
+                '⏳ Ne pas livrer avant le 2026-11-16 · Travaux\nRemarque',
+          ),
+        )!;
+        expect(corpsModification(cmd, crm, prix), {
+          'commentaire': 'Remarque',
+          'nePasLivrerAvant': '2026-11-16',
+          'motifNePasLivrerAvant': 'Travaux',
+        });
+      },
+    );
 
     test('article inconnu de l’app : il garde le prix du CRM', () {
       final crm = commandeAttenteDepuisJson(detailAttente('c1'))!;
@@ -388,18 +411,16 @@ void main() {
           commandeAttenteDepuisJson(
             detailAttente(
               'c1',
-              commentaire: '⏳ Ne pas livrer avant le 2026-11-16 · Travaux\nNote',
+              commentaire:
+                  '⏳ Ne pas livrer avant le 2026-11-16 · Travaux\nNote',
             ),
           )!,
         );
     cmd = c.read(commandeEnCoursProvider)!;
-    expect((cmd.pas, cmd.dateMin, cmd.motifPas, cmd.motifAutre, cmd.note), (
-      true,
-      '2026-11-16',
-      'Autre',
-      'Travaux',
-      'Note',
-    ));
+    expect(
+      (cmd.pas, cmd.dateMin, cmd.motifPas, cmd.motifAutre, cmd.note),
+      (true, '2026-11-16', 'Autre', 'Travaux', 'Note'),
+    );
   });
 
   group('ErreurApi des écritures', () {

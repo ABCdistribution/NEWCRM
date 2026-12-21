@@ -40,9 +40,7 @@ void main() {
       expect(find.text('Prospect · En négo'), findsOneWidget);
       expect(find.text('Super U – Versailles'), findsOneWidget);
       expect(
-        find.text(
-          'SUPER U VERSAILLES · A · 78000 Versailles · Resp. Nadia H.',
-        ),
+        find.text('SUPER U VERSAILLES · A · 78000 Versailles · Resp. Nadia H.'),
         findsOneWidget,
       );
       for (final a in [
@@ -95,9 +93,7 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.text(
-            'U EXPRESS ROUEN · C · 76000 Rouen · Resp. Karim B.',
-          ),
+          find.text('U EXPRESS ROUEN · C · 76000 Rouen · Resp. Karim B.'),
           findsOneWidget,
         );
       },
@@ -250,9 +246,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Prospect · À contacter'), findsOneWidget);
       expect(
-        find.text(
-          'CARREFOUR HM CERGY · B · 95000 Cergy · Resp. Nadia H.',
-        ),
+        find.text('CARREFOUR HM CERGY · B · 95000 Cergy · Resp. Nadia H.'),
         findsOneWidget,
       );
       await tester.tap(find.byType(BoutonRetour).first);
