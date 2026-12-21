@@ -332,15 +332,17 @@ export class LdapService {
 
   /**
    * Extrait le code représentant lu dans l'AD, SANS le modifier.
-   * Le champ étant un « fax » détourné, on n'accepte qu'une valeur numérique courte
-   * (1 à 5 chiffres) ; tout le reste (vrai n° de fax, valeurs type « M6 ») est ignoré.
+   * Le champ étant un « fax » détourné, on n'accepte que des codes courts : chiffres seuls (« 104 »), ou une lettre
+   * avec des chiffres (« C104 », « M6 », « 901W »). Les lettres sont passées en majuscules (écriture de Minos et de
+   * l'ancien CRM : « c104 » dans l'AD = « C104 »). « C104 » et « 104 » sont deux codes différents (deux représentants).
+   * Tout le reste (vrai n° de fax, mots) est ignoré.
    * L'équivalence avec le format Minos (« 068 » sur 3 chiffres) est gérée au moment
    * des comparaisons, pas au stockage.
    */
   private normalizeIdRepr(raw: string | null): string | null {
-    const v = raw?.trim();
-    if (!v || !/^\d{1,5}$/.test(v)) return null;
-    return v;
+    const v = raw?.trim().toUpperCase();
+    if (!v) return null;
+    return /^\d{1,5}$/.test(v) || /^[A-Z]\d{1,4}$/.test(v) || /^\d{1,4}[A-Z]$/.test(v) ? v : null;
   }
 
   /** Échappe les caractères spéciaux d'un filtre LDAP (RFC 4515). */
