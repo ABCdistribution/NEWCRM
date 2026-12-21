@@ -91,7 +91,18 @@ export function RetourSynchro({ state, pending }: { state: AdSyncState; pending:
           </Avertissement>
         ) : null}
         {stats.conflitsIdRepr.length > 0 ? (
-          <Avertissement>Codes en conflit : {nomsEtReste(stats.conflitsIdRepr)}</Avertissement>
+          <Avertissement>
+            {stats.conflitsIdRepr.length} code{stats.conflitsIdRepr.length > 1 ? 's' : ''} représentant non attribué
+            {stats.conflitsIdRepr.length > 1 ? 's' : ''} : l&apos;AD donne le même code à plusieurs comptes actifs, ou un autre
+            compte de cette synchronisation le porte déjà (compte : code). À corriger dans l&apos;AD (champ fax), puis relancer
+            la synchronisation. Le compte reste à jour pour le reste, sans changer de code. {nomsEtReste(stats.conflitsIdRepr)}
+          </Avertissement>
+        ) : null}
+        {(stats.codesLiberes?.length ?? 0) > 0 ? (
+          <Avertissement>
+            {stats.codesLiberes!.length} code{stats.codesLiberes!.length > 1 ? 's' : ''} repris à un compte désactivé ou absent
+            de l&apos;AD (l&apos;AD fait foi ; leurs commandes sont conservées) : {nomsEtReste(stats.codesLiberes!)}
+          </Avertissement>
         ) : null}
       </div>
     </div>

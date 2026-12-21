@@ -134,6 +134,8 @@ export type AdSyncState = {
     sansRegion: string[];
     sansManager: string[];
     conflitsIdRepr: string[];
+    /** « login (code) » : codes repris à un compte désactivé ou absent de l'AD (absent des anciennes versions de l'API). */
+    codesLiberes?: string[];
     /** Lecture de l'AD plafonnée à sa limite : des comptes ont pu être ignorés (absent des anciennes versions de l'API). */
     tronque?: boolean;
   };

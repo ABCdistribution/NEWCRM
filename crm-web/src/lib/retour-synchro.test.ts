@@ -69,7 +69,8 @@ describe('RetourSynchro : retour visible de la synchro AD', () => {
     });
     expect(html).toContain('2 comptes sans région reconnue');
     expect(html).toContain('a.dupont, b.martin');
-    expect(html).toContain('Codes en conflit : c.durand (109)');
+    expect(html).toContain('1 code représentant non attribué');
+    expect(html).toContain('c.durand (109)');
   });
 
   it('résume une longue liste de comptes sans région', () => {
