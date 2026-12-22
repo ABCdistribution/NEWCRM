@@ -14,7 +14,10 @@ import {
 } from '@/lib/visites-admin-actions';
 import {
   LIBELLES_TYPE,
+  LONGUEUR_OPTION,
   LONGUEUR_QUESTION,
+  OPTIONS_MAX,
+  OPTIONS_MIN,
   LONGUEUR_RAISON,
   TYPES_QUESTION,
   type QuestionVisite,
@@ -157,9 +160,25 @@ function Pastille({ children }: { children: ReactNode }) {
 
 const ACTIONS_QUESTION: ActionsLigne = { deplacer: deplacerQuestion, modifier: modifierQuestion, supprimer: supprimerQuestion };
 
-function SelectType({ nom, defaut, libelle }: { nom: string; defaut: TypeQuestion; libelle: string }) {
+function SelectType({
+  nom,
+  defaut,
+  libelle,
+  onChange,
+}: {
+  nom: string;
+  defaut: TypeQuestion;
+  libelle: string;
+  onChange?: (type: TypeQuestion) => void;
+}) {
   return (
-    <select name={nom} defaultValue={defaut} aria-label={libelle} className={CHAMP}>
+    <select
+      name={nom}
+      defaultValue={defaut}
+      aria-label={libelle}
+      onChange={(e) => onChange?.(e.target.value as TypeQuestion)}
+      className={CHAMP}
+    >
       {TYPES_QUESTION.map((t) => (
         <option key={t} value={t}>
           {LIBELLES_TYPE[t]}
@@ -169,13 +188,40 @@ function SelectType({ nom, defaut, libelle }: { nom: string; defaut: TypeQuestio
   );
 }
 
+/** Champ « Choix proposés » d'une question à choix multiple : un choix par ligne. */
+function ChampOptions({ defaut }: { defaut: string }) {
+  return (
+    <div className="flex w-full flex-col gap-1">
+      <label htmlFor="options-question" className="text-sm font-medium text-neutral-700">
+        Choix proposés
+      </label>
+      <textarea
+        id="options-question"
+        name="options"
+        defaultValue={defaut}
+        rows={5}
+        required
+        aria-describedby="options-question-aide"
+        className={CHAMP}
+      />
+      <p id="options-question-aide" className="text-xs text-neutral-500">
+        Un choix par ligne ({OPTIONS_MIN} à {OPTIONS_MAX} choix, {LONGUEUR_OPTION} caractères au plus chacun).
+      </p>
+    </div>
+  );
+}
+
 function AjoutQuestion() {
   const { enCours, erreur, lancer } = useAppel();
   const formulaire = useRef<HTMLFormElement>(null);
+  const [type, setType] = useState<TypeQuestion>('CASE_A_COCHER');
 
   const soumettre = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    lancer(ajouterQuestion, new FormData(e.currentTarget), () => formulaire.current?.reset());
+    lancer(ajouterQuestion, new FormData(e.currentTarget), () => {
+      formulaire.current?.reset();
+      setType('CASE_A_COCHER');
+    });
   };
 
   return (
@@ -188,11 +234,12 @@ function AjoutQuestion() {
         aria-label="Libellé de la nouvelle question"
         className={`${CHAMP} min-w-60 flex-1`}
       />
-      <SelectType nom="type" defaut="CASE_A_COCHER" libelle="Type de la nouvelle question" />
+      <SelectType nom="type" defaut="CASE_A_COCHER" libelle="Type de la nouvelle question" onChange={setType} />
       <label className="inline-flex items-center gap-1.5 text-sm text-neutral-600">
         <input type="checkbox" name="obligatoire" className="accent-brand" />
         Obligatoire
       </label>
+      {type === 'CHOIX_MULTIPLE' ? <ChampOptions defaut="" /> : null}
       <button type="submit" disabled={enCours} className={BOUTON_PRIMAIRE}>
         <Plus size={14} aria-hidden />
         {enCours ? 'Ajout…' : 'Ajouter'}
@@ -205,6 +252,7 @@ function AjoutQuestion() {
 function EditionQuestion({ question, fermer }: { question: QuestionVisite; fermer: () => void }) {
   const { enCours, erreur, lancer } = useAppel();
   const [obligatoire, setObligatoire] = useState(question.obligatoire);
+  const [type, setType] = useState<TypeQuestion>(question.type);
 
   const soumettre = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -224,11 +272,12 @@ function EditionQuestion({ question, fermer }: { question: QuestionVisite; ferme
         aria-label="Libellé de la question"
         className={`${CHAMP} min-w-60 flex-1`}
       />
-      <SelectType nom="type" defaut={question.type} libelle="Type de la question" />
+      <SelectType nom="type" defaut={question.type} libelle="Type de la question" onChange={setType} />
       <label className="inline-flex items-center gap-1.5 text-sm text-neutral-600">
         <input type="checkbox" checked={obligatoire} onChange={(e) => setObligatoire(e.target.checked)} className="accent-brand" />
         Obligatoire
       </label>
+      {type === 'CHOIX_MULTIPLE' ? <ChampOptions defaut={(question.options ?? []).join('\n')} /> : null}
       <button type="submit" disabled={enCours} className={BOUTON_PRIMAIRE}>
         {enCours ? 'Enregistrement…' : 'Enregistrer'}
       </button>
@@ -271,6 +320,9 @@ export function QuestionnaireEditeur({ questions }: { questions: QuestionVisite[
                         </span>
                       ) : null}
                     </p>
+                    {q.type === 'CHOIX_MULTIPLE' && (q.options ?? []).length > 0 ? (
+                      <p className="mt-0.5 text-xs text-neutral-500">Choix : {(q.options ?? []).join(', ')}</p>
+                    ) : null}
                   </>
                 }
                 edition={(fermer) => <EditionQuestion question={q} fermer={fermer} />}

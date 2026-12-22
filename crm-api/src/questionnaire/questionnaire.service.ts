@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { TypeQuestion } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
+import { normaliserOptions } from './questionnaire.utils';
 
 const select = {
   id: true,
@@ -9,6 +10,7 @@ const select = {
   ordre: true,
   obligatoire: true,
   actif: true,
+  options: true,
   _count: { select: { reponses: true } },
 } as const;
 
@@ -29,23 +31,38 @@ export class QuestionnaireService {
     });
   }
 
-  async create(libelle: string, type: TypeQuestion, obligatoire: boolean, creeParId: string) {
+  async create(libelle: string, type: TypeQuestion, obligatoire: boolean, creeParId: string, options?: string[]) {
+    const optionsRetenues = type === TypeQuestion.CHOIX_MULTIPLE ? normaliserOptions(options) : [];
     const dernier = await this.prisma.questionVisite.aggregate({
       _max: { ordre: true },
       where: { deletedAt: null },
     });
     return this.prisma.questionVisite.create({
-      data: { libelle, type, obligatoire, ordre: (dernier._max.ordre ?? 0) + 1, creeParId },
+      data: { libelle, type, obligatoire, options: optionsRetenues, ordre: (dernier._max.ordre ?? 0) + 1, creeParId },
       select,
     });
   }
 
   async update(
     id: string,
-    data: { libelle?: string; type?: TypeQuestion; obligatoire?: boolean; actif?: boolean },
+    data: { libelle?: string; type?: TypeQuestion; obligatoire?: boolean; actif?: boolean; options?: string[] },
   ) {
-    await this.findOne(id);
-    return this.prisma.questionVisite.update({ where: { id }, data, select });
+    const existante = await this.findOne(id);
+    const { options, ...reste } = data;
+    const type = data.type ?? existante.type;
+    let optionsRetenues: string[] | undefined;
+    if (type !== TypeQuestion.CHOIX_MULTIPLE) {
+      // Hors choix multiple : toujours vide (on vide aussi en quittant ce type).
+      if (existante.options.length > 0) optionsRetenues = [];
+    } else if (options !== undefined || existante.type !== TypeQuestion.CHOIX_MULTIPLE) {
+      // Passage vers le choix multiple, ou nouvelle liste : validée ; sans liste envoyée on garde l'existante.
+      optionsRetenues = normaliserOptions(options ?? existante.options);
+    }
+    return this.prisma.questionVisite.update({
+      where: { id },
+      data: { ...reste, ...(optionsRetenues ? { options: optionsRetenues } : {}) },
+      select,
+    });
   }
 
   /** Échange l'ordre avec la question voisine (haut/bas). */

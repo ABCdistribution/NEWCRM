@@ -71,6 +71,7 @@ CONCURRENCE CONCURRENCE
 TEXTE TEXTE
 NOMBRE NOMBRE
 NOTE_1_5 NOTE_1_5
+CHOIX_MULTIPLE CHOIX_MULTIPLE
         }
     
 
@@ -508,6 +509,7 @@ VALIDEE VALIDEE
     Int ordre 
     Boolean obligatoire 
     Boolean actif 
+    String options 
     DateTime createdAt 
     DateTime updatedAt 
     DateTime deletedAt "❓"

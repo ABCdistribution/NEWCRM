@@ -8,6 +8,7 @@ import {
   LONGUEUR_QUESTION,
   LONGUEUR_RAISON,
   controlerLibelle,
+  controlerOptions,
   directionValide,
   typeQuestionValide,
 } from './visites-admin';
@@ -65,10 +66,16 @@ export async function ajouterQuestion(formData: FormData): Promise<string | null
   if (erreur) return erreur;
   const type = champ(formData, 'type') || 'CASE_A_COCHER';
   if (!typeQuestionValide(type)) return 'Type de question invalide.';
-  return appeler(Q, null, '', 'POST', { libelle, type, obligatoire: coche(formData, 'obligatoire') }, 'ajout d’une question');
+  const corps: Record<string, unknown> = { libelle, type, obligatoire: coche(formData, 'obligatoire') };
+  if (type === 'CHOIX_MULTIPLE') {
+    const o = controlerOptions(champ(formData, 'options'));
+    if (o.erreur) return o.erreur;
+    corps.options = o.options;
+  }
+  return appeler(Q, null, '', 'POST', corps, 'ajout d’une question');
 }
 
-/** Modifie les seuls champs présents dans le formulaire (libellé, type, obligatoire, actif). */
+/** Modifie les seuls champs présents dans le formulaire (libellé, type, choix, obligatoire, actif). */
 export async function modifierQuestion(formData: FormData): Promise<string | null> {
   const corps: Record<string, unknown> = {};
   if (formData.has('libelle')) {
@@ -80,6 +87,11 @@ export async function modifierQuestion(formData: FormData): Promise<string | nul
     const type = champ(formData, 'type');
     if (!typeQuestionValide(type)) return 'Type de question invalide.';
     corps.type = type;
+  }
+  if (corps.type === 'CHOIX_MULTIPLE' || (!('type' in corps) && formData.has('options'))) {
+    const o = controlerOptions(champ(formData, 'options'));
+    if (o.erreur) return o.erreur;
+    corps.options = o.options;
   }
   if (formData.has('obligatoire')) corps.obligatoire = coche(formData, 'obligatoire');
   if (formData.has('actif')) corps.actif = coche(formData, 'actif');

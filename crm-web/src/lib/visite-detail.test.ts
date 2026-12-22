@@ -32,6 +32,10 @@ describe('détail de visite', () => {
     expect(reponseLisible({ type: 'CASE_A_COCHER', valeur: 'false' })).toBe('Non');
     expect(reponseLisible({ type: 'NOTE_1_5', valeur: '4' })).toBe('4/5');
     expect(reponseLisible({ type: 'TEXTE', valeur: 'ok' })).toBe('ok');
+    expect(reponseLisible({ type: 'CHOIX_MULTIPLE', valeur: '["Rupture","Prix"]' })).toBe('Rupture, Prix');
+    expect(reponseLisible({ type: 'CHOIX_MULTIPLE', valeur: '[]' })).toBe('—');
+    expect(reponseLisible({ type: 'CHOIX_MULTIPLE', valeur: '' })).toBe('—');
+    expect(reponseLisible({ type: 'CHOIX_MULTIPLE', valeur: 'illisible' })).toBe('illisible');
     expect(heure(null)).toBeNull();
     expect(heure('pas une date')).toBeNull();
   });

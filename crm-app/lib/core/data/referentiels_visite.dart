@@ -2,17 +2,21 @@
 /// promotions du briefing. Toutes en lecture seule.
 library;
 
+import 'dart:convert';
+
 /// Type de réponse attendu à une question du questionnaire (`TypeQuestion` du CRM).
 enum TypeQuestionFin {
   caseACocher,
   texte,
   nombre,
-  note;
+  note,
+  choixMultiple;
 
   static TypeQuestionFin depuisCode(Object? code) => switch (code) {
     'TEXTE' => texte,
     'NOMBRE' => nombre,
     'NOTE_1_5' => note,
+    'CHOIX_MULTIPLE' => choixMultiple,
     _ => caseACocher,
   };
 }
@@ -23,12 +27,45 @@ class QuestionFin {
     required this.libelle,
     required this.type,
     required this.obligatoire,
+    this.options = const [],
   });
 
   final String id;
   final String libelle;
   final TypeQuestionFin type;
   final bool obligatoire;
+
+  /// Choix proposés (question à choix multiple seulement).
+  final List<String> options;
+}
+
+/// Choix cochés d'une réponse à une question à choix multiple : la valeur est un tableau JSON de textes
+/// (`["Rupture","Prix"]`). Une valeur vide ou illisible n'a aucun choix.
+List<String> choixDepuisValeur(String valeur) {
+  if (valeur.trim().isEmpty) return const [];
+  try {
+    final j = jsonDecode(valeur);
+    if (j is List) {
+      return [
+        for (final c in j)
+          if (c is String && c.isNotEmpty) c,
+      ];
+    }
+  } catch (_) {}
+  return const [];
+}
+
+/// Valeur d'une réponse à choix multiple : tableau JSON des choix cochés, dans l'ordre des [options] ; vide si rien
+/// n'est coché (la question compte alors comme sans réponse).
+String valeurDepuisChoix(List<String> coches, List<String> options) {
+  final ordonnes = [
+    for (final o in options)
+      if (coches.contains(o)) o,
+    // Choix d'une ancienne liste, retirés depuis des options : gardés tels quels.
+    for (final c in coches)
+      if (!options.contains(c)) c,
+  ];
+  return ordonnes.isEmpty ? '' : jsonEncode(ordonnes);
 }
 
 /// Produit que le CRM exige en rayon chez les magasins d'une enseigne (centrale) ; le promoteur relève s'il est présent.
@@ -115,6 +152,11 @@ List<QuestionFin> questionsDepuisJson(Object? json) => [
           libelle: _texte(l['libelle'])!,
           type: TypeQuestionFin.depuisCode(l['type']),
           obligatoire: l['obligatoire'] == true,
+          options: [
+            if (l['options'] is List)
+              for (final o in l['options'] as List)
+                if (_texte(o) != null) _texte(o)!,
+          ],
         ),
 ];
 

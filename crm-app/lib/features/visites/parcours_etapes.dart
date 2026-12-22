@@ -723,6 +723,39 @@ class _ReponseQuestion extends StatelessWidget {
           clavier: const TextInputType.numberWithOptions(decimal: true),
           onChanged: onChanged,
         );
+      case TypeQuestionFin.choixMultiple:
+        final coches = choixDepuisValeur(valeur);
+        if (question.options.isEmpty) {
+          return Text(
+            "Aucun choix n'est défini pour cette question dans le CRM.",
+            style: AppText.t(13, c: AppColors.muted),
+          );
+        }
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final o in question.options)
+              Semantics(
+                checked: coches.contains(o),
+                child: ChipChoix(
+                  o,
+                  selectionne: coches.contains(o),
+                  onTap: () => onChanged(
+                    valeurDepuisChoix(
+                      coches.contains(o)
+                          ? [
+                              for (final c in coches)
+                                if (c != o) c,
+                            ]
+                          : [...coches, o],
+                      question.options,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
       case TypeQuestionFin.texte:
         return ChampTexte(
           label: 'Réponse',

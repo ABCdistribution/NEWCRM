@@ -87,6 +87,8 @@ enum TypeQuestion {
   TEXTE
   NOMBRE
   NOTE_1_5
+  /// Choix multiple : `options` (2 à 12) sur la question ; réponse = tableau JSON de chaînes.
+  CHOIX_MULTIPLE
 }
 
 // --- Prospection & pipeline (module ABC Pilot) ----------------------------
@@ -995,6 +997,8 @@ model QuestionVisite {
   ordre       Int
   obligatoire Boolean      @default(false)
   actif       Boolean      @default(true)
+  /// Choix proposés (CHOIX_MULTIPLE uniquement : 2 à 12, sans doublon) ; vide pour les autres types.
+  options     String[]     @default([])
 
   creeParId String? @db.Uuid
   creePar   User?   @relation("QuestionsCreees", fields: [creeParId], references: [id])
@@ -1010,7 +1014,7 @@ model QuestionVisite {
 }
 
 /// Réponse d'un promoteur à une question, pour une visite (remontée par l'app mobile).
-/// `valeur` est sérialisée selon le type : "true"/"false", texte libre, nombre, note 1-5.
+/// `valeur` est sérialisée selon le type : "true"/"false", texte libre, nombre, note 1-5, tableau JSON de chaînes (choix multiple).
 model VisiteReponse {
   id         String         @id @default(uuid()) @db.Uuid
   visiteId   String         @db.Uuid

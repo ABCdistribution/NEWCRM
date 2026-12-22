@@ -51,5 +51,21 @@ export function heure(iso: string | null | undefined): string | null {
 export function reponseLisible(r: { type: string; valeur: string }): string {
   if (r.type === 'CASE_A_COCHER') return ['true', '1', 'oui', 'Oui'].includes(r.valeur) ? 'Oui' : 'Non';
   if (r.type === 'NOTE_1_5') return `${r.valeur}/5`;
+  if (r.type === 'CHOIX_MULTIPLE') return choixLisibles(r.valeur);
   return r.valeur;
+}
+
+/** Choix cochés (« Rupture, Prix ») d'une valeur JSON de tableau ; « — » si vide, valeur brute si illisible. */
+export function choixLisibles(valeur: string): string {
+  if (!valeur || !valeur.trim()) return '—';
+  try {
+    const v: unknown = JSON.parse(valeur);
+    if (Array.isArray(v)) {
+      const choix = v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map((x) => x.trim());
+      return choix.length > 0 ? choix.join(', ') : '—';
+    }
+  } catch {
+    /* valeur non JSON : affichée telle quelle */
+  }
+  return valeur;
 }

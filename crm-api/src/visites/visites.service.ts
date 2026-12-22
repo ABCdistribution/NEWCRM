@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@crm/database';
+import { normaliserReponseChoixMultiple } from '../questionnaire/questionnaire.utils';
 import { PrismaService } from '../prisma/prisma.service';
 import { perimetreEquipe } from '../common/perimetre-users.util';
 import { filtreModifieDepuis, filtreSupprimes, selectHorodatage, TRI_MODIFIE_DEPUIS } from '../common/modifie-depuis';
@@ -333,16 +334,21 @@ export class VisitesService {
 
     // Ne garde que les réponses pointant vers des questions existantes.
     const reponses = dto.reponses ?? [];
-    const questionsValides = reponses.length
-      ? new Set(
+    const typesQuestions = reponses.length
+      ? new Map(
           (
             await this.prisma.questionVisite.findMany({
               where: { id: { in: reponses.map((r) => r.questionId) }, deletedAt: null },
-              select: { id: true },
+              select: { id: true, type: true },
             })
-          ).map((q) => q.id),
+          ).map((q) => [q.id, q.type] as const),
         )
-      : new Set<string>();
+      : new Map<string, string>();
+    const questionsValides = new Set(typesQuestions.keys());
+    // Choix multiple : tableau JSON de chaînes, vérifié (400) et stocké en JSON compact.
+    const valeurReponse = (r: { questionId: string; valeur: string }) =>
+      typesQuestions.get(r.questionId) === 'CHOIX_MULTIPLE' ? normaliserReponseChoixMultiple(r.valeur) : r.valeur;
+    for (const r of reponses) if (questionsValides.has(r.questionId)) valeurReponse(r);
 
     // Parcours : colis, kits, chrono et pointage OP. Un code, une étape ou une promo n'est gardé qu'une fois.
     const colis = [...new Set((dto.colis ?? []).map((c) => c.trim()).filter(Boolean))];
@@ -465,7 +471,7 @@ export class VisitesService {
         await tx.visiteReponse.createMany({
           data: reponses
             .filter((r) => questionsValides.has(r.questionId))
-            .map((r) => ({ visiteId: creee.id, questionId: r.questionId, valeur: r.valeur })),
+            .map((r) => ({ visiteId: creee.id, questionId: r.questionId, valeur: valeurReponse(r) })),
           skipDuplicates: true,
         });
       }

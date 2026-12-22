@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   controlerLibelle,
+  controlerOptions,
+  LIBELLES_TYPE,
   directionValide,
   LONGUEUR_QUESTION,
   LONGUEUR_RAISON,
@@ -214,5 +216,48 @@ describe('erreurs de l’API', () => {
     mocks.serverFetch.mockResolvedValue(new Response('{}', { status: 401 }));
     expect(await supprimerQuestion(form({ id: ID }))).toMatch(/Session expirée/);
     expect(mocks.revalidatePath).not.toHaveBeenCalled();
+  });
+});
+
+describe('choix multiple', () => {
+  it('libellé du type', () => {
+    expect(typeQuestionValide('CHOIX_MULTIPLE')).toBe(true);
+    expect(LIBELLES_TYPE.CHOIX_MULTIPLE).toBe('Choix multiple');
+  });
+
+  it('nettoyage des options : trim, lignes vides ignorées', () => {
+    expect(controlerOptions(' Rupture \r\n\n Prix\n  ')).toEqual({ options: ['Rupture', 'Prix'], erreur: null });
+  });
+
+  it('refuse trop peu, trop, trop long et doublons', () => {
+    expect(controlerOptions('A\n\n').erreur).toMatch(/au moins 2/);
+    expect(controlerOptions(Array.from({ length: 13 }, (_, i) => `c${i}`).join('\n')).erreur).toMatch(/Au plus 12/);
+    expect(controlerOptions(`A\n${'x'.repeat(101)}`).erreur).toMatch(/100 caractères/);
+    expect(controlerOptions('Prix\nprix').erreur).toMatch(/en double/);
+    expect(controlerOptions(Array.from({ length: 12 }, (_, i) => `c${i}`).join('\n')).erreur).toBeNull();
+  });
+
+  it('ajout : options envoyées', async () => {
+    await ajouterQuestion(form({ libelle: 'Raisons', type: 'CHOIX_MULTIPLE', options: 'Rupture\n Prix ' }));
+    expect(JSON.parse(mocks.serverFetch.mock.calls[0][1].body)).toEqual({
+      libelle: 'Raisons',
+      type: 'CHOIX_MULTIPLE',
+      obligatoire: false,
+      options: ['Rupture', 'Prix'],
+    });
+  });
+
+  it('ajout : options invalides refusées sans appel d’API ; ignorées hors choix multiple', async () => {
+    expect(await ajouterQuestion(form({ libelle: 'R', type: 'CHOIX_MULTIPLE', options: 'Seul' }))).toMatch(/au moins 2/);
+    expect(mocks.serverFetch).not.toHaveBeenCalled();
+    await ajouterQuestion(form({ libelle: 'R', type: 'TEXTE', options: 'a\nb' }));
+    expect(JSON.parse(mocks.serverFetch.mock.calls[0][1].body)).not.toHaveProperty('options');
+  });
+
+  it('modification : options validées et envoyées', async () => {
+    expect(await modifierQuestion(form({ id: ID, type: 'CHOIX_MULTIPLE', options: 'A\na' }))).toMatch(/en double/);
+    expect(mocks.serverFetch).not.toHaveBeenCalled();
+    await modifierQuestion(form({ id: ID, type: 'CHOIX_MULTIPLE', options: 'A\nB' }));
+    expect(JSON.parse(mocks.serverFetch.mock.calls[0][1].body)).toEqual({ type: 'CHOIX_MULTIPLE', options: ['A', 'B'] });
   });
 });

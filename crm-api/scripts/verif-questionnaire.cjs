@@ -1,0 +1,26 @@
+// Vérification des fonctions pures du choix multiple : `pnpm build && node scripts/verif-questionnaire.cjs`
+const assert = require('node:assert');
+const u = require('../dist/questionnaire/questionnaire.utils');
+const ko = (f) => assert.throws(f, (e) => e.getStatus() === 400);
+assert.deepStrictEqual(u.normaliserOptions([' Rupture ', 'Prix']), ['Rupture', 'Prix']);
+assert.strictEqual(u.normaliserOptions(Array.from({ length: 12 }, (_, i) => 'o' + i)).length, 12);
+ko(() => u.normaliserOptions(undefined));
+ko(() => u.normaliserOptions(['seul']));
+ko(() => u.normaliserOptions(Array.from({ length: 13 }, (_, i) => 'o' + i)));
+ko(() => u.normaliserOptions(['a', ' A ']));
+ko(() => u.normaliserOptions(['a', '   ']));
+ko(() => u.normaliserOptions(['a', 'x'.repeat(101)]));
+ko(() => u.normaliserOptions(['a', 3]));
+assert.strictEqual(u.normaliserOptions(['a', 'x'.repeat(100)])[1].length, 100);
+assert.strictEqual(u.normaliserReponseChoixMultiple('["Rupture", "Prix"]'), '["Rupture","Prix"]');
+assert.strictEqual(u.normaliserReponseChoixMultiple('[]'), '[]');
+ko(() => u.normaliserReponseChoixMultiple('Rupture'));
+ko(() => u.normaliserReponseChoixMultiple('{"a":1}'));
+ko(() => u.normaliserReponseChoixMultiple('[1]'));
+ko(() => u.normaliserReponseChoixMultiple('[""]'));
+ko(() => u.normaliserReponseChoixMultiple(JSON.stringify(Array.from({ length: 13 }, () => 'a'))));
+ko(() => u.normaliserReponseChoixMultiple(JSON.stringify(['x'.repeat(101)])));
+assert.strictEqual(u.reponseChoixMultipleRenseignee('["a"]'), true);
+assert.strictEqual(u.reponseChoixMultipleRenseignee('[]'), false);
+assert.strictEqual(u.reponseChoixMultipleRenseignee('nope'), false);
+console.log('questionnaire.utils : OK');

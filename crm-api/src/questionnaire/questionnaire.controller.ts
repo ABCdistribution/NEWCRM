@@ -11,7 +11,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
 import { Role, TypeQuestion, User } from '@crm/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -35,6 +35,11 @@ class CreateQuestionDto {
   @IsOptional()
   @IsBoolean()
   obligatoire?: boolean;
+
+  @ApiPropertyOptional({ type: [String], description: 'Choix (CHOIX_MULTIPLE : 2 à 12, 1 à 100 caractères, sans doublon) ; ignoré sinon' })
+  @IsOptional()
+  @IsArray({ message: 'options doit être une liste' })
+  options?: string[];
 }
 
 class UpdateQuestionDto {
@@ -59,6 +64,11 @@ class UpdateQuestionDto {
   @IsOptional()
   @IsBoolean()
   actif?: boolean;
+
+  @ApiPropertyOptional({ type: [String], description: 'Choix (CHOIX_MULTIPLE : 2 à 12, 1 à 100 caractères, sans doublon) ; ignoré sinon' })
+  @IsOptional()
+  @IsArray({ message: 'options doit être une liste' })
+  options?: string[];
 }
 
 class DeplacerDto {
@@ -93,6 +103,7 @@ export class QuestionnaireController {
       dto.type ?? TypeQuestion.CASE_A_COCHER,
       dto.obligatoire ?? false,
       me.id,
+      dto.options,
     );
   }
 

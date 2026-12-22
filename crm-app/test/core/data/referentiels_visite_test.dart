@@ -96,6 +96,51 @@ void main() {
       expect(q.first.libelle, 'Rayon propre ?');
     });
 
+    test('question à choix multiple : lit les choix, ignore les vides', () {
+      final q = questionsDepuisJson([
+        {
+          'id': 'a',
+          'libelle': 'Ruptures ?',
+          'type': 'CHOIX_MULTIPLE',
+          'options': ['Prix', '  ', 'Rupture', 3, null],
+        },
+        {
+          'id': 'b',
+          'libelle': 'Texte',
+          'type': 'TEXTE',
+          'options': ['x'],
+        },
+      ]);
+      expect(q[0].type, TypeQuestionFin.choixMultiple);
+      expect(q[0].options, ['Prix', 'Rupture']);
+      expect(q[1].options, ['x']);
+      expect(
+        questionsDepuisJson([
+          {'id': 'c', 'libelle': 'C', 'type': 'CHOIX_MULTIPLE'},
+        ]).single.options,
+        isEmpty,
+      );
+    });
+
+    test('réponse à choix multiple : lecture et écriture JSON', () {
+      expect(choixDepuisValeur(''), isEmpty);
+      expect(choixDepuisValeur('pas du json'), isEmpty);
+      expect(choixDepuisValeur('{"a":1}'), isEmpty);
+      expect(choixDepuisValeur('["Prix","Rupture"]'), ['Prix', 'Rupture']);
+      const options = ['Rupture', 'Prix', 'Autre'];
+      // l'ordre suit les options, quel que soit l'ordre des clics
+      expect(
+        valeurDepuisChoix(['Prix', 'Rupture'], options),
+        '["Rupture","Prix"]',
+      );
+      expect(valeurDepuisChoix([], options), '');
+      // un choix retiré des options depuis reste conservé
+      expect(
+        valeurDepuisChoix(['Ancien', 'Prix'], options),
+        '["Prix","Ancien"]',
+      );
+    });
+
     test('« obligatoire » n’est vrai que pour true', () {
       final q = questionsDepuisJson([
         {'id': 'a', 'libelle': 'A', 'obligatoire': 'true'},
