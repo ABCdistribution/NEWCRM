@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/nav/nav.dart';
+import '../../core/state/state.dart';
 import '../../core/sync/fiche_client_provider.dart';
 import '../../core/ui/ui.dart';
 import 'commande_actions.dart';
@@ -63,11 +65,19 @@ class _EnvoiMailSheetState extends ConsumerState<EnvoiMailSheet> {
       AppToast.show(context, erreur);
       return;
     }
-    AppToast.show(
-      context,
-      'Commande envoyée à $adresse. Elle reste en attente.',
-    );
-    Navigator.of(context).pop();
+    AppToast.show(context, 'Commande envoyée à $adresse.');
+    // Envoyée par mail = envoyée : on quitte la commande, comme après une validation (retour à l'accueil, ou à la
+    // visite si la commande en faisait partie). La commande reste « en attente » du client dans la liste.
+    final visiteId = conteneur.read(commandeEnCoursProvider)?.depuisVisite;
+    conteneur.read(commandeEnCoursProvider.notifier).terminer();
+    if (visiteId != null &&
+        conteneur.read(crmProvider).visites.any((v) => v.id == visiteId)) {
+      Navigator.of(
+        context,
+      ).popUntil((r) => r.settings.name == 'visite' || r.isFirst);
+    } else {
+      AppRoutes.allerOnglet(context, OngletApp.accueil);
+    }
   }
 
   @override

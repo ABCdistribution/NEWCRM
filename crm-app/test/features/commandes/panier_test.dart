@@ -93,7 +93,7 @@ void main() {
       expect(find.text("Remarque pour l'ADV (facultatif)"), findsOneWidget);
       expect(find.text('Ex. prévenir le chef de rayon'), findsOneWidget);
       expect(find.text('⏸ Mettre en attente'), findsOneWidget);
-      expect(find.text('✓ Valider'), findsOneWidget);
+      expect(find.text('Envoyer à ABC'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -159,7 +159,7 @@ void main() {
         texteRiche('Stock insuffisant (8 disponibles). Remplacement ›'),
         findsOneWidget,
       );
-      await tester.tap(find.text('✓ Valider'));
+      await tester.tap(find.text('Envoyer à ABC'));
       await tester.pump();
       expect(
         find.text(
@@ -329,7 +329,7 @@ void main() {
       expect(find.text('Le panier est vide.'), findsOneWidget);
       expect(find.text('0 référence · 0 articles'), findsOneWidget);
       expect(find.text('0,00 €'), findsOneWidget);
-      await tester.tap(find.text('✓ Valider'));
+      await tester.tap(find.text('Envoyer à ABC'));
       await tester.pump();
       expect(
         find.text('Le panier est vide : ajoutez au moins un produit.'),
@@ -351,7 +351,7 @@ void main() {
     ) async {
       await _preparer(tester);
       await _versPanier(tester);
-      await tester.tap(find.text('✓ Valider'));
+      await tester.tap(find.text('Envoyer à ABC'));
       await tester.pumpAndSettle();
       expect(
         find.text(
@@ -400,7 +400,7 @@ void main() {
       await _choisirDate(tester, '16');
       await tester.tap(find.text('Valider'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('✓ Valider'));
+      await tester.tap(find.text('Envoyer à ABC'));
       await tester.pumpAndSettle();
       expect(
         find.text(
@@ -437,7 +437,7 @@ void main() {
         ..basculerConsigne()
         ..choisirMotif('Impératif');
       await tester.pump();
-      await tester.tap(find.text('✓ Valider'));
+      await tester.tap(find.text('Envoyer à ABC'));
       await tester.pumpAndSettle();
       expect(
         find.text(
@@ -455,7 +455,7 @@ void main() {
       (tester) async {
         await _preparer(tester, role: Role.cs, magasinId: 'm10');
         await _versPanier(tester);
-        await tester.tap(find.text('✓ Valider'));
+        await tester.tap(find.text('Envoyer à ABC'));
         await tester.pumpAndSettle();
         expect(find.text('Panier'), findsNothing);
         expect(find.text('Nouvelle commande'), findsNothing);
@@ -497,7 +497,7 @@ void main() {
         );
         await tester.pump();
         await _versPanier(tester);
-        await tester.tap(find.text('✓ Valider'));
+        await tester.tap(find.text('Envoyer à ABC'));
         await tester.pumpAndSettle();
         expect(find.text('Panier'), findsNothing);
         expect(find.text('Nouvelle commande'), findsNothing);
@@ -558,7 +558,7 @@ void main() {
         await tester.tap(find.text('Reprendre'));
         await tester.pumpAndSettle();
         expect(find.text('Panier'), findsOneWidget);
-        await tester.tap(find.text('✓ Valider'));
+        await tester.tap(find.text('Envoyer à ABC'));
         await tester.pumpAndSettle();
         expect(
           find.text(

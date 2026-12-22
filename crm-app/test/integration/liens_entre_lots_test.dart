@@ -324,7 +324,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Voir le panier ›'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('✓ Valider'));
+      await tester.tap(find.text('Envoyer à ABC'));
       await tester.pumpAndSettle();
 
       // Retour sur la visite (et non sur la liste des commandes), qui porte la commande.

@@ -304,7 +304,7 @@ class _CarteAttenteCrm extends ConsumerWidget {
                     ),
                   if (a.envoyee)
                     Pastille(
-                      '✉ Envoyée à ${a.emailValidation ?? 'le client'}',
+                      '✉ Mail envoyé à ${a.emailValidation ?? 'le client'}',
                       variante: VariantePastille.bleu,
                     ),
                 ],

@@ -272,7 +272,7 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
   c.read(commandeEnCoursProvider.notifier).terminer();
   AppToast.show(
     context,
-    '$designation ${auCrm ? 'validée' : 'enregistrée'}'
+    '$designation ${auCrm ? 'envoyée à ABC' : 'enregistrée'}'
     '${courante.pas ? ' · livraison à partir du ${dateFr(courante.dateMin)}' : ''}.'
     '${auCrm ? '' : ' Envoi dès que le réseau le permet.'}',
   );

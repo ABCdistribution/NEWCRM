@@ -193,14 +193,16 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Voir le panier ›'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('✓ Valider'));
+      await tester.tap(find.text('Envoyer à ABC'));
       await tester.pumpAndSettle();
       final commande = store(tester).commandes.first;
       expect(commande.magasinId, 'm1');
       await tester.pump(const Duration(seconds: 3));
 
-      // Sans visite : retour sur l'onglet Commandes, qui montre la nouvelle commande.
-      expect(ongletCourant(tester), OngletApp.commandes);
+      // Sans visite : retour à l'accueil ; l'onglet Commandes montre la nouvelle commande.
+      expect(ongletCourant(tester), OngletApp.accueil);
+      await tester.tap(nav('Commandes'));
+      await tester.pumpAndSettle();
       expect(find.textContaining(commande.id), findsWidgets);
 
       // L'accueil compte une livraison en cours de plus.

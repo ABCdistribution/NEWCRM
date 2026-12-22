@@ -143,15 +143,28 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
             variante: VarianteBouton.tonal,
             onPressed: () => mettreEnAttente(context, ref),
           ),
-          // Envoyée par mail au client : elle attend sa confirmation, on ne peut plus la valider d'ici.
+          if (crmActif)
+            AppBouton(
+              '✉ Envoyer par mail',
+              variante: VarianteBouton.tonal,
+              onPressed: cmd.lignes.isEmpty
+                  ? null
+                  : () => ouvrirEnvoiMail(context),
+            ),
           AppBouton(
-            cmd.crm?.emailEnvoyeLe != null
-                ? '✉ Envoyée au client'
-                : '✓ Valider',
+            'Envoyer à ABC',
             variante: VarianteBouton.plein,
-            onPressed: cmd.crm?.emailEnvoyeLe != null
-                ? null
-                : () => validerCommande(context, ref),
+            onPressed: () {
+              // Envoyée par mail au client : elle attend sa confirmation, elle ne part pas à Minos d'ici.
+              if (cmd.crm?.emailEnvoyeLe != null) {
+                AppToast.show(
+                  context,
+                  'Cette commande a été envoyée par mail au client : elle attend sa confirmation.',
+                );
+                return;
+              }
+              validerCommande(context, ref);
+            },
           ),
         ],
       ),
@@ -209,7 +222,7 @@ class _BlocCrm extends ConsumerWidget {
               child: Wrap(
                 children: [
                   Pastille(
-                    '✉ Envoyée à ${cmd.crm?.emailValidation ?? 'le client'}',
+                    '✉ Mail envoyé à ${cmd.crm?.emailValidation ?? 'le client'}',
                     variante: VariantePastille.bleu,
                   ),
                 ],
@@ -217,14 +230,6 @@ class _BlocCrm extends ConsumerWidget {
             ),
           Rangee(
             children: [
-              AppBouton(
-                '✉ Envoyer par mail',
-                petit: true,
-                variante: VarianteBouton.clair,
-                onPressed: cmd.lignes.isEmpty
-                    ? null
-                    : () => ouvrirEnvoiMail(context),
-              ),
               if (cmd.crm != null)
                 AppBouton(
                   'Supprimer',

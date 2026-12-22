@@ -7,6 +7,7 @@ import 'package:crm_app/core/data/data.dart';
 import 'package:crm_app/core/data/fiche_client.dart';
 import 'package:crm_app/core/logic/logic.dart';
 import 'package:crm_app/core/models/models.dart';
+import 'package:crm_app/core/nav/nav.dart';
 import 'package:crm_app/core/sync/catalogue_provider.dart';
 import 'package:crm_app/core/sync/domaines_provider.dart';
 import 'package:crm_app/core/sync/fiche_client_provider.dart';
@@ -116,7 +117,7 @@ void main() {
       expect(find.text('2 commandes en attente'), findsOneWidget);
       expect(find.text('Client, n° de commande…'), findsNothing);
       expect(_pastille('⏸ En attente'), findsNWidgets(2));
-      expect(_pastille('✉ Envoyée à chef@exemple.fr'), findsOneWidget);
+      expect(_pastille('✉ Mail envoyé à chef@exemple.fr'), findsOneWidget);
       // La consigne de livraison de c1 est sur sa carte.
       expect(_pastille('⏳ pas avant 16/11'), findsOneWidget);
       // La plus récente (c2, magasin m1) d'abord.
@@ -278,7 +279,7 @@ void main() {
           find.byKey(const ValueKey('note-adv')).first,
           'Dernière précision',
         );
-        await toucher(tester, find.text('✓ Valider'));
+        await toucher(tester, find.text('Envoyer à ABC'));
         expect(_serveur.ecritures.map((e) => '${e.$1} ${e.$2}'), [
           'PATCH /commandes/apk/c1',
           'POST /commandes/apk/c1/valider',
@@ -286,7 +287,7 @@ void main() {
         expect(c.read(commandeEnCoursProvider), isNull);
         expect(c.read(attentesCrmProvider).map((x) => x.id), ['c2']);
         expect(find.text('Panier'), findsNothing);
-        expect(find.textContaining('validée'), findsOneWidget);
+        expect(find.textContaining('envoyée à ABC'), findsOneWidget);
         // Elle apparaît dans le suivi comme une commande de l'appli, sans numéro inventé tant que le CRM n'a pas donné le sien.
         await toucher(tester, find.text('Suivi'));
         expect(idsCartes(tester).any((id) => id.startsWith('CDE-')), isFalse);
@@ -302,7 +303,7 @@ void main() {
       tester,
     ) async {
       await ouvrirPanier(tester);
-      await toucher(tester, find.text('✓ Valider'));
+      await toucher(tester, find.text('Envoyer à ABC'));
       expect(_serveur.ecritures.map((e) => '${e.$1} ${e.$2}'), [
         'POST /commandes/apk/c1/valider',
       ]);
@@ -405,14 +406,12 @@ void main() {
       expect(_serveur.ecritures.single.$3, {'email': 'client@exemple.fr'});
       expect(find.text('Envoyer par mail'), findsNothing);
       expect(
-        find.text(
-          'Commande envoyée à client@exemple.fr. Elle reste en attente.',
-        ),
+        find.text('Commande envoyée à client@exemple.fr.'),
         findsOneWidget,
       );
-      // La commande reste en attente, avec la pastille d'envoi.
-      expect(c.read(commandeEnCoursProvider)!.crm!.envoyee, isTrue);
-      expect(_pastille('✉ Envoyée à client@exemple.fr'), findsOneWidget);
+      // Envoyée par mail = envoyée : la commande en cours est terminée, retour à l'accueil ; côté CRM elle reste en
+      // attente (de la confirmation du client).
+      expect(c.read(commandeEnCoursProvider), isNull);
       expect(c.read(attentesCrmProvider), hasLength(2));
       await tester.pump(const Duration(seconds: 3));
     });
@@ -539,9 +538,9 @@ void main() {
           'POST /commandes/apk',
           'POST /commandes/apk/cmd-1/envoyer-mail',
         ]);
-        // Elle est maintenant liée à sa commande du CRM : un nouvel enregistrement la modifie.
-        expect(c.read(commandeEnCoursProvider)!.crm!.id, 'cmd-1');
-        expect(find.text('⏸ Enregistrer en attente'), findsOneWidget);
+        // Envoyée par mail = envoyée : on quitte le panier, retour à l'accueil.
+        expect(c.read(commandeEnCoursProvider), isNull);
+        expect(c.read(ongletProvider), OngletApp.accueil);
         await tester.pump(const Duration(seconds: 3));
       },
     );
