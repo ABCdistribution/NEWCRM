@@ -51,9 +51,9 @@ export class CommandesController {
     return this.commandesApk.findOne(me, id);
   }
 
-  // Écritures sur une commande mobile : promoteur propriétaire uniquement (admin, direction, encadrement : lecture seule).
+  // Écritures sur une commande mobile : propriétaire uniquement, tous rôles confondus (rôles du contrôleur) ; le service
+  // vérifie que la commande appartient à l'utilisateur connecté.
   @Patch('apk/:id')
-  @Roles(Role.COMMERCIAL)
   @ApiOperation({ summary: 'Modifier une commande mobile EN_ATTENTE (propriétaire) — 409 si déjà validée' })
   updateApk(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCommandeApkDto, @CurrentUser() me: User) {
     return this.commandesApk.update(me, id, dto);
@@ -61,7 +61,6 @@ export class CommandesController {
 
   @Post('apk/:id/valider')
   @HttpCode(200)
-  @Roles(Role.COMMERCIAL)
   @ApiOperation({ summary: 'Valider une commande mobile EN_ATTENTE (propriétaire) — idempotent' })
   validerApk(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() me: User) {
     return this.commandesApk.valider(me, id);
@@ -69,7 +68,6 @@ export class CommandesController {
 
   @Post('apk/:id/envoyer-mail')
   @HttpCode(200)
-  @Roles(Role.COMMERCIAL)
   @ApiOperation({
     summary:
       "Envoyer une commande EN_ATTENTE par mail au client pour validation (propriétaire) — elle reste EN_ATTENTE ; 503 sans SMTP, 429 si renvoi en moins d'une minute",
@@ -83,7 +81,6 @@ export class CommandesController {
   }
 
   @Delete('apk/:id')
-  @Roles(Role.COMMERCIAL)
   @ApiOperation({ summary: 'Supprimer une commande mobile EN_ATTENTE (propriétaire) — interdit si validée' })
   removeApk(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() me: User) {
     return this.commandesApk.remove(me, id);

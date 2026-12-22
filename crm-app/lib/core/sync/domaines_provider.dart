@@ -85,7 +85,7 @@ final commandesProvider = NotifierProvider<CommandesNotifier, EtatSynchro>(
 );
 
 /// Commandes mises en attente par le promoteur dans le CRM (`GET /commandes/apk?statut=EN_ATTENTE`), avec leur détail
-/// (lignes, e-mail du client) : lisibles hors connexion. Réservé au promoteur (COMMERCIAL), seul à pouvoir les modifier.
+/// (lignes, e-mail du client) : lisibles hors connexion. Réservé à leur propriétaire (tous rôles), seul à pouvoir les modifier.
 ///
 /// Écritures en direct : créer, modifier, valider, supprimer une commande en attente et l'envoyer par mail ; chaque
 /// écriture met à jour la copie locale avec la réponse de l'API. Les visites terminées et les commandes validées sans
@@ -116,11 +116,12 @@ class CommandesAttenteNotifier extends SynchroDomaineNotifier {
     AppDatabase base,
     void Function(int, int) progression,
   ) async {
-    if (ref.read(sessionProvider)?.roleApi != 'COMMERCIAL') return 0;
+    if (!ref.read(attenteCrmActiveProvider)) return 0;
     final liste = await lireToutesLesPages(
       api,
       '/commandes/apk',
-      query: {'statut': 'EN_ATTENTE'},
+      // « mes » : uniquement les commandes dont l'utilisateur est propriétaire (seules modifiables), quel que soit son rôle.
+      query: {'statut': 'EN_ATTENTE', 'mes': '1'},
       maxLignes: 200,
       progression: progression,
     );
@@ -253,10 +254,12 @@ final commandesAttenteSynchroProvider =
       CommandesAttenteNotifier.new,
     );
 
-/// Vrai pour un promoteur connecté : ses commandes en attente sont celles du CRM (sinon l'attente locale de démo).
-final attenteCrmActiveProvider = Provider<bool>(
-  (ref) => ref.watch(sessionProvider.select((u) => u?.roleApi)) == 'COMMERCIAL',
-);
+/// Vrai pour tout utilisateur connecté qui accède aux commandes (tous rôles sauf le marketing) : ses commandes en
+/// attente sont celles du CRM (sinon l'attente locale de démo).
+final attenteCrmActiveProvider = Provider<bool>((ref) {
+  final role = ref.watch(sessionProvider.select((u) => u?.roleApi));
+  return role != null && role != 'MARKETING';
+});
 
 /// Commandes en attente du promoteur connecté, de la plus récente à la plus ancienne.
 final attentesCrmProvider = Provider<List<CommandeAttenteCrm>>((ref) {

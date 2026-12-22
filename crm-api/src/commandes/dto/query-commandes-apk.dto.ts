@@ -40,7 +40,7 @@ export class QueryCommandesApkDto extends ModifieDepuisQuery {
 
   @ApiPropertyOptional({
     description:
-      "mes=1 : mes commandes (promoteur : les siennes, comportement par défaut) ; chef de secteur et directeur régional restent bornés à leur périmètre dans tous les cas ; sans effet pour ADMIN, DIRECTION, ADV",
+      "mes=1 : uniquement les commandes dont l'utilisateur est propriétaire, quel que soit son rôle (sans mes, un promoteur voit les siennes, un chef de secteur / directeur régional son périmètre, ADMIN · DIRECTION · ADV tout)",
   })
   @IsOptional()
   @IsIn(['1'])

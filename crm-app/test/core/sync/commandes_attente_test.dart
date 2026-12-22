@@ -555,11 +555,21 @@ void main() {
       },
     );
 
-    test('un autre rôle que le promoteur ne télécharge rien', () async {
+    test(
+      'le marketing, sans accès aux commandes, ne télécharge rien',
+      () async {
+        final c = conteneur(role: 'MARKETING');
+        await attendreFin(c);
+        expect(serveur.lectures, isEmpty);
+        expect(c.read(attentesCrmProvider), isEmpty);
+      },
+    );
+
+    test('un chef de secteur télécharge ses commandes en attente', () async {
       final c = conteneur(role: 'CHEF_SECTEUR');
       await attendreFin(c);
-      expect(serveur.lectures, isEmpty);
-      expect(c.read(attentesCrmProvider), isEmpty);
+      expect(c.read(attenteCrmActiveProvider), isTrue);
+      expect(serveur.lectures.first, '/commandes/apk');
     });
 
     test('créer, modifier, envoyer par mail, valider, supprimer', () async {

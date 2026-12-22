@@ -83,7 +83,11 @@ export function construireWhereApk(
   rechercheSupplementaire: Prisma.CommandeApkWhereInput[] = [],
 ): Prisma.CommandeApkWhereInput {
   let perimetre: Prisma.CommandeApkWhereInput = {};
-  if (user.role === 'COMMERCIAL') {
+  if (query.mes === '1') {
+    // « Mes commandes » : uniquement celles dont l'utilisateur est propriétaire, quel que soit son rôle (un chef de
+    // secteur ou un directeur régional qui saisit une commande doit la retrouver, même hors de son périmètre).
+    perimetre = { promoteurId: user.id };
+  } else if (user.role === 'COMMERCIAL') {
     // Par défaut les siennes ; la bascule « Toutes » est une lecture élargie voulue (décision du 2026-11-10).
     if (query.tous !== '1') perimetre = { promoteurId: user.id };
   } else if (user.role === 'CHEF_SECTEUR' || user.role === 'DIRECTEUR_REGIONAL') {
@@ -259,12 +263,14 @@ export class CommandesApkService {
         idRepr: user.idRepr ?? null,
         regionId: user.regionId ?? null,
       });
-      perimetre =
+      const duPerimetre: Prisma.CommandeApkWhereInput =
         user.role === 'DIRECTEUR_REGIONAL' && user.regionId
           ? commandesApkDuDirecteurRegional(codes ?? [], user.regionId)
           : codes && codes.length > 0
             ? { promoteur: { idRepr: { in: codes } } }
             : { id: { in: [] } };
+      // Ses propres commandes restent lisibles même hors du périmètre (il peut en saisir).
+      perimetre = { OR: [duPerimetre, { promoteurId: user.id }] };
     }
     const commande = await this.prisma.commandeApk.findFirst({
       where: { id, ...perimetre },

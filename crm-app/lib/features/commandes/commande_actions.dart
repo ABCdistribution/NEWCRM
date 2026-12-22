@@ -98,7 +98,7 @@ Future<void> mettreEnAttente(BuildContext context, WidgetRef ref) async {
     if (!ref.read(attenteCrmActiveProvider)) {
       AppToast.show(
         context,
-        'Seul un promoteur peut mettre une commande en attente.',
+        "Votre profil ne peut pas mettre une commande en attente.",
       );
       return;
     }
