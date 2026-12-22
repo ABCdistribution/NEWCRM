@@ -68,7 +68,7 @@ class _ScanProduitSheetState extends ConsumerState<ScanProduitSheet>
         )
       : null;
 
-  /// Dernier code lu et heure de lecture (doublons de moins de 3 s ignorés).
+  /// Dernier code lu et heure de lecture (même code revu en continu à moins de 1,5 s : ignoré).
   String? _dernier;
   DateTime _vuLe = DateTime.fromMillisecondsSinceEpoch(0);
 

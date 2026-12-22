@@ -42,12 +42,13 @@ LectureScan classerScan(String? code, Iterable<Produit> produits) {
   );
 }
 
-/// Vrai si `code` est le même code que `dernier`, lu il y a moins de `delai` : une étiquette gardée devant la caméra
-/// n'est comptée qu'une fois.
+/// Vrai si `code` est le même code que `dernier`, VU il y a moins de `delai` : une étiquette gardée devant la caméra
+/// (vue en continu) n'est comptée qu'une fois ; une pause d'un instant puis un nouveau passage (autre unité du même
+/// produit) compte à nouveau. L'appelant rafraîchit `vuLe` à chaque détection, doublon compris.
 bool scanEnDoublon({
   required String code,
   required String? dernier,
   required DateTime vuLe,
   required DateTime maintenant,
-  Duration delai = const Duration(seconds: 3),
+  Duration delai = const Duration(milliseconds: 1500),
 }) => code == dernier && maintenant.difference(vuLe) < delai;

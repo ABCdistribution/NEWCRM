@@ -120,25 +120,25 @@ void main() {
   group('Doublon immédiat', () {
     final t = DateTime(2026, 11, 23, 10);
 
-    test('même code en moins de 3 s : doublon', () {
+    test('même code revu en moins de 1,5 s : doublon', () {
       expect(
         scanEnDoublon(
           code: 'A',
           dernier: 'A',
           vuLe: t,
-          maintenant: t.add(const Duration(milliseconds: 2900)),
+          maintenant: t.add(const Duration(milliseconds: 1400)),
         ),
         isTrue,
       );
     });
 
-    test('même code après 3 s ou autre code : pas un doublon', () {
+    test('même code après 1,5 s ou autre code : pas un doublon', () {
       expect(
         scanEnDoublon(
           code: 'A',
           dernier: 'A',
           vuLe: t,
-          maintenant: t.add(const Duration(seconds: 3)),
+          maintenant: t.add(const Duration(milliseconds: 1500)),
         ),
         isFalse,
       );
