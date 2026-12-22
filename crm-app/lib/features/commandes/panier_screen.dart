@@ -143,10 +143,15 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
             variante: VarianteBouton.tonal,
             onPressed: () => mettreEnAttente(context, ref),
           ),
+          // Envoyée par mail au client : elle attend sa confirmation, on ne peut plus la valider d'ici.
           AppBouton(
-            '✓ Valider',
+            cmd.crm?.emailEnvoyeLe != null
+                ? '✉ Envoyée au client'
+                : '✓ Valider',
             variante: VarianteBouton.plein,
-            onPressed: () => validerCommande(context, ref),
+            onPressed: cmd.crm?.emailEnvoyeLe != null
+                ? null
+                : () => validerCommande(context, ref),
           ),
         ],
       ),

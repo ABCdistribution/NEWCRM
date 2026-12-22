@@ -464,7 +464,14 @@ export class CommandesApkService {
 
   /** Valide une commande EN_ATTENTE. Idempotent : déjà validée, on renvoie l'état sans erreur. */
   async valider(promoteur: { id: string; role: string }, id: string) {
-    await this.chargerProprietaire(promoteur, id);
+    const commande = await this.chargerProprietaire(promoteur, id);
+    // Une commande envoyée par mail attend la confirmation du client : l'une ou l'autre voie, jamais les deux
+    // (sinon la commande partirait à Minos sans que le client l'ait confirmée).
+    if (commande.statut === StatutCommandeApk.EN_ATTENTE && commande.emailEnvoyeLe) {
+      throw new ConflictException(
+        'Cette commande a été envoyée par mail au client : elle attend sa confirmation et ne peut pas être validée directement',
+      );
+    }
     await this.prisma.commandeApk.updateMany({
       where: { id, promoteurId: promoteur.id, statut: StatutCommandeApk.EN_ATTENTE },
       data: { statut: StatutCommandeApk.VALIDEE, valideeLe: new Date(), updatedAt: new Date() },
