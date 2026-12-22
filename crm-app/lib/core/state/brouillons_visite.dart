@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/session.dart';
 import '../db/app_database.dart';
 import '../db/base_provider.dart';
+import '../journal/journal_mobile.dart';
 import '../models/models.dart';
 
 /// Domaine de la base locale qui garde les visites en cours (une par ligne, par utilisateur : `<domaine>:<id>`).
@@ -216,7 +217,16 @@ class BrouillonsVisiteNotifier extends Notifier<int> {
       _ecrits[e.key] = json[e.key]!;
       nouveau = true;
     }
-    if (nouveau) state = state + 1;
+    if (nouveau) {
+      JournalMobile.noter(
+        NiveauJournal.info,
+        'visite',
+        'Visite en cours retrouvée après redémarrage',
+        contexte: {'nombre': _connus.length},
+        repetition: Duration.zero,
+      );
+      state = state + 1;
+    }
   }
 
   /// Écrit les visites en cours de [visites] qui ont changé, et efface celles qui ne sont plus en cours (terminées :

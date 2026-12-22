@@ -10,6 +10,7 @@ import '../auth/session.dart';
 import '../db/app_database.dart';
 import '../db/base_provider.dart';
 import '../db/envois_base.dart';
+import '../journal/journal_mobile.dart';
 import '../sync/catalogue_provider.dart';
 import 'envoi_provider.dart';
 
@@ -65,8 +66,21 @@ class SupervisionNotifier extends Notifier<void> {
   @override
   void build() {
     final utilisateur = ref.watch(sessionProvider)?.id;
-    if (utilisateur == null) return;
-    final reprise = _Reprise(() => unawaited(envoyer()));
+    JournalMobile.configurer(base: _base, utilisateur: utilisateur);
+    if (utilisateur == null) {
+      JournalMobile.surUrgence = null;
+      return;
+    }
+    final reprise = _Reprise(() {
+      JournalMobile.noter(
+        NiveauJournal.info,
+        'cycle',
+        'Retour au premier plan',
+        repetition: const Duration(minutes: 5),
+      );
+      unawaited(envoyer());
+      unawaited(envoyerJournal());
+    });
     try {
       WidgetsBinding.instance.addObserver(reprise);
       ref.onDispose(() => WidgetsBinding.instance.removeObserver(reprise));
@@ -75,8 +89,90 @@ class SupervisionNotifier extends Notifier<void> {
     }
     ref.listen(envoiProvider, (avant, apres) {
       if (avant?.enErreur != apres.enErreur) unawaited(envoyer());
+      final connues = {for (final e in avant?.erreurs ?? const []) e.id};
+      for (final e in apres.erreurs) {
+        if (connues.contains(e.id)) continue;
+        JournalMobile.noter(
+          NiveauJournal.erreur,
+          'envoi',
+          "Envoi refusé (${e.type}) : ${e.message}",
+          contexte: {'idEnvoi': e.id},
+          repetition: const Duration(hours: 1),
+        );
+      }
     });
-    Future.microtask(envoyer);
+    JournalMobile.surUrgence = () => unawaited(_journalUrgent());
+    ref.onDispose(() => JournalMobile.surUrgence = null);
+    Future.microtask(() {
+      JournalMobile.noter(
+        NiveauJournal.info,
+        'cycle',
+        'Application ouverte',
+        repetition: const Duration(minutes: 1),
+      );
+      unawaited(envoyer());
+      unawaited(envoyerJournal());
+    });
+  }
+
+  DateTime? _dernierJournal;
+  bool _journalEnCours = false;
+  Timer? _urgence;
+
+  /// Un événement grave part dans les secondes qui suivent, en regroupant ceux qui arrivent en rafale.
+  Future<void> _journalUrgent() async {
+    if (_urgence?.isActive ?? false) return;
+    _urgence = Timer(const Duration(seconds: 20), () {
+      unawaited(envoyerJournal(force: true));
+    });
+    ref.onDispose(() => _urgence?.cancel());
+  }
+
+  /// Remonte au CRM le journal de suivi gardé sur le téléphone. Une erreur n'a jamais d'effet visible : les événements
+  /// restent gardés et repartent à la prochaine remontée.
+  Future<void> envoyerJournal({bool force = false}) async {
+    final base = _base;
+    final utilisateur = ref.read(sessionProvider)?.id;
+    if (base == null || utilisateur == null || _journalEnCours) return;
+    final maintenant = DateTime.now();
+    final dernier = _dernierJournal;
+    if (!force &&
+        dernier != null &&
+        maintenant.difference(dernier) < const Duration(minutes: 2)) {
+      return;
+    }
+    _journalEnCours = true;
+    try {
+      final identite = await _identite(base);
+      await JournalMobile.envoyer(
+        (evenements) => ref
+            .read(apiEcritureProvider)
+            .envoyer(
+              'POST',
+              '/mobile/journal',
+              corps: {
+                'idAppareil': identite.id,
+                'versionApp': identite.version,
+                'evenements': evenements,
+              },
+            ),
+      );
+      _dernierJournal = maintenant;
+    } catch (_) {
+      // Réseau coupé ou API ancienne (404) : le journal est gardé pour plus tard.
+    } finally {
+      _journalEnCours = false;
+    }
+  }
+
+  Future<({String id, String version})> _identite(AppDatabase base) async {
+    var id = await base.meta(cleIdAppareil);
+    if (id == null || id.length < 8) {
+      id = genererIdAppareil();
+      await base.ecrireMeta(cleIdAppareil, id);
+    }
+    final paquet = await PackageInfo.fromPlatform();
+    return (id: id, version: paquet.version);
   }
 
   AppDatabase? get _base {

@@ -6,6 +6,7 @@ import '../logic/logic.dart';
 import '../sync/catalogue_provider.dart';
 import '../sync/domaines_provider.dart';
 import '../models/models.dart';
+import '../journal/journal_mobile.dart';
 import 'brouillons_visite.dart';
 import 'crm_etat.dart';
 import 'profil_state.dart';
@@ -206,6 +207,13 @@ class CrmNotifier extends Notifier<CrmEtat> {
         visites: [visite, ...e.visites],
         prochainNumVisite: num + 1,
       ),
+    );
+    JournalMobile.noter(
+      NiveauJournal.info,
+      'visite',
+      propositionPemId == null ? 'Visite démarrée' : 'Visite PEM démarrée',
+      contexte: {'visite': visite.id, 'magasin': magasinId},
+      repetition: Duration.zero,
     );
     return visite.id;
   }

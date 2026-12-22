@@ -1,4 +1,5 @@
 import '../../../core/models/models.dart';
+import '../../../core/journal/journal_mobile.dart';
 import '../../../core/state/state.dart';
 import '../logic/visites_logique.dart';
 
@@ -144,7 +145,16 @@ class ActionsVisite {
       });
 
   /// Termine la visite : « À envoyer » et heure de réception (`v-valider-ok`).
-  void terminer() => _maj(
-    (v) => v.copyWith(etat: EtatVisite.terminee, recu: prochainHorodatage(v)),
-  );
+  void terminer() {
+    _maj(
+      (v) => v.copyWith(etat: EtatVisite.terminee, recu: prochainHorodatage(v)),
+    );
+    JournalMobile.noter(
+      NiveauJournal.info,
+      'visite',
+      'Visite terminée',
+      contexte: {'visite': visiteId},
+      repetition: Duration.zero,
+    );
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import 'core/db/base_provider.dart';
 import 'core/db/cle_base.dart';
 import 'core/db/envois_base.dart';
 import 'core/db/ouverture_base.dart';
+import 'core/journal/journal_mobile.dart';
 import 'core/state/state.dart';
 
 Future<void> main() async {
@@ -23,6 +26,26 @@ Future<void> main() async {
   final utilisateur = await const StockageSession(
     StockageSecretSysteme(),
   ).lire();
+  // Plantages : notés dans le journal de suivi (remonté au CRM), sans changer ce que voit l'utilisateur.
+  JournalMobile.configurer(base: base, utilisateur: utilisateur?.id);
+  final erreurFlutter = FlutterError.onError;
+  FlutterError.onError = (details) {
+    JournalMobile.noterPlantage(
+      details.exception,
+      details.stack,
+      niveau: NiveauJournal.erreur,
+      type: 'interface',
+    );
+    if (erreurFlutter != null) {
+      erreurFlutter(details);
+    } else {
+      FlutterError.presentError(details);
+    }
+  };
+  PlatformDispatcher.instance.onError = (erreur, pile) {
+    JournalMobile.noterPlantage(erreur, pile);
+    return false; // l'erreur reste signalée comme avant
+  };
   runApp(
     ProviderScope(
       overrides: [

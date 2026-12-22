@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'config_api.dart';
+import '../journal/journal_mobile.dart';
 import 'erreur_api.dart';
 
 /// Lecture authentifiée de l'API (abstraction : faux en test).
@@ -56,7 +57,10 @@ class ApiClient implements ApiLecture, ApiOctets, ApiEcriture, ApiFichiers {
   static const _tailleMax = 2 * 1024 * 1024;
 
   @override
-  Future<List<int>?> octets(String chemin) async {
+  Future<List<int>?> octets(String chemin) =>
+      JournalMobile.suivreApi('GET', chemin, () => _lireOctets(chemin));
+
+  Future<List<int>?> _lireOctets(String chemin) async {
     final jeton = await _jeton();
     if (jeton == null || jeton.isEmpty) {
       throw const ErreurApi(TypeErreurApi.sessionExpiree);
@@ -145,6 +149,16 @@ class ApiClient implements ApiLecture, ApiOctets, ApiEcriture, ApiFichiers {
     String methode,
     String chemin,
     void Function(HttpClientRequest requete) remplir,
+  ) => JournalMobile.suivreApi(
+    methode,
+    chemin,
+    () => _ecrireSansSuivi(methode, chemin, remplir),
+  );
+
+  Future<Object?> _ecrireSansSuivi(
+    String methode,
+    String chemin,
+    void Function(HttpClientRequest requete) remplir,
   ) async {
     final jeton = await _jeton();
     if (jeton == null || jeton.isEmpty) {
@@ -184,7 +198,10 @@ class ApiClient implements ApiLecture, ApiOctets, ApiEcriture, ApiFichiers {
   }
 
   @override
-  Future<Object?> get(String chemin, {Map<String, String>? query}) async {
+  Future<Object?> get(String chemin, {Map<String, String>? query}) =>
+      JournalMobile.suivreApi('GET', chemin, () => _lire(chemin, query: query));
+
+  Future<Object?> _lire(String chemin, {Map<String, String>? query}) async {
     final jeton = await _jeton();
     if (jeton == null || jeton.isEmpty) {
       throw const ErreurApi(TypeErreurApi.sessionExpiree);
