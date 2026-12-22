@@ -203,13 +203,19 @@ export function genererBonCommandePdf(d: DonneesBonCommande): Promise<Buffer> {
       cellules.forEach((t, i) => {
         doc.lineWidth(0.7).strokeColor('#000').rect(x, y, COL[i], hauteurLigne).stroke();
         if (i < 5) {
-          doc.font('Helvetica').fontSize(i === 1 ? 10 * PX + 0.3 : 12 * PX + 1).fillColor('#000');
-          const dessus = i === 1 ? hauteurLigne / 2 - 8 : hauteurLigne / 2 - 5;
+          let taille = i === 1 ? 10 * PX + 0.3 : 12 * PX + 1;
+          doc.font('Helvetica').fontSize(taille).fillColor('#000');
+          if (i !== 1) {
+            // Code, PCB, quantité, EAN : sur une seule ligne, la taille baisse plutôt que de couper le texte.
+            while (taille > 5 && doc.widthOfString(t) > COL[i] - 8) doc.fontSize((taille -= 0.5));
+          }
+          const dessus = i === 1 ? hauteurLigne / 2 - 8 : hauteurLigne / 2 - taille / 2;
           doc.text(t, x + 4, y + dessus, {
             width: COL[i] - 8,
             height: hauteurLigne - 6,
             align: i < 2 ? 'left' : 'center',
-            ellipsis: true,
+            ellipsis: i === 1,
+            lineBreak: i === 1,
           });
         }
         x += COL[i];
