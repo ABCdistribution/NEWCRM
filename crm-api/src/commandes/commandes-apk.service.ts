@@ -16,7 +16,7 @@ import { LogistiqueService } from '../logistique/logistique.service';
 import { CdeExportService } from './cde-export.service';
 import { CreateCommandeApkDto } from './dto/create-commande-apk.dto';
 import { UpdateCommandeApkDto } from './dto/update-commande-apk.dto';
-import { echapperHtml } from './commande-mail';
+import { construireMailCommande } from './commande-mail';
 import { DonneesBonCommande, genererBonCommandePdf, formatJour, numeroSur15 } from './bon-commande-pdf';
 import {
   filtreModifieDepuis,
@@ -534,14 +534,7 @@ export class CommandesApkService {
         cc: bon.detail.promoteur.email ?? undefined,
         replyTo: bon.detail.promoteur.email ?? undefined,
         nomExpediteur: bon.detail.promoteur.displayName,
-        subject: `Bon de commande #${bon.donnees.numero}`,
-        html:
-          `Bonjour,<br/><br/>Veuillez trouver ci-joint le bon de commande <strong>#${bon.donnees.numero}</strong>` +
-          `<br/><br/>Cordialement,<br/>${echapperHtml(bon.detail.promoteur.displayName)}` +
-          (bon.detail.promoteur.email ? `<br/>${echapperHtml(bon.detail.promoteur.email)}` : ''),
-        text:
-          `Bonjour,\n\nVeuillez trouver ci-joint le bon de commande #${bon.donnees.numero}\n\nCordialement,\n` +
-          `${bon.detail.promoteur.displayName}${bon.detail.promoteur.email ? `\n${bon.detail.promoteur.email}` : ''}`,
+        ...construireMailCommande(bon.detail),
         pieces: [{ filename: nomFichier, content: await genererBonCommandePdf(bon.donnees), contentType: 'application/pdf' }],
       });
     } catch (e) {
