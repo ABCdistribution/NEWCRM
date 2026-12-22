@@ -36,7 +36,8 @@ export function nomFichierCde(numero: string): string {
 export function verifierCde(e: EnteteCde, lignes: LigneCde[]): string[] {
   const erreurs: string[] = [];
   if (!/^\d{1,10}$/.test(e.numero)) erreurs.push(`numéro de commande non numérique : ${e.numero}`);
-  if (!/^\d{1,13}$/.test(e.eanClient)) erreurs.push('EAN client absent ou invalide');
+  // L'EAN client n'est pas obligatoire (le CRM ne le vérifie pas) : absent, il part en zéros ; présent, il doit être numérique.
+  if (e.eanClient !== '' && !/^\d{1,13}$/.test(e.eanClient)) erreurs.push('EAN client invalide');
   if (!e.codeClientAs400 || e.codeClientAs400.length > 13 || /[^\x20-\x7E]/.test(e.codeClientAs400)) {
     erreurs.push('code client AS400 absent ou invalide');
   }
@@ -56,7 +57,7 @@ export function ligneCde(e: EnteteCde, l: LigneCde): string {
     'ABC'.padEnd(4) + //                                 1  émetteur
     'ABC' + //                                           2  société
     'LOG' + //                                           3  entrepôt
-    e.eanClient.padStart(13, ' ') + //                   4
+    (e.eanClient === '' ? '0' : e.eanClient).padStart(13, e.eanClient === '' ? '0' : ' ') + // 4  (absent : 13 zéros, comme l'AS400)
     e.codeClientAs400.padEnd(13) + //                    5
     ' '.repeat(13) + //                                  6  réservé
     e.dateCommande + //                                  7
