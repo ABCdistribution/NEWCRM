@@ -220,7 +220,7 @@ export class VisitesService {
       v.idCommandeApk
         ? this.prisma.commandeApk.findUnique({
             where: { idCommandeApk: v.idCommandeApk },
-            select: { id: true, idCommandeApk: true, statut: true, dateCommande: true, _count: { select: { lignes: true } } },
+            select: { id: true, idCommandeApk: true, numeroMinos: true, statut: true, dateCommande: true, _count: { select: { lignes: true } } },
           })
         : Promise.resolve(null),
     ]);
@@ -243,7 +243,7 @@ export class VisitesService {
         .sort((a, b) => a.question.ordre - b.question.ordre)
         .map((r) => ({ question: r.question.libelle, type: r.question.type, valeur: r.valeur })),
       commande: commande
-        ? { id: commande.id, ref: commande.idCommandeApk, statut: commande.statut, date: commande.dateCommande, lignes: commande._count.lignes }
+        ? { id: commande.id, ref: commande.numeroMinos !== null ? String(commande.numeroMinos) : /^\d+$/.test(commande.idCommandeApk) ? commande.idCommandeApk : null, statut: commande.statut, date: commande.dateCommande, lignes: commande._count.lignes }
         : null,
     };
   }

@@ -35,7 +35,16 @@ export default async function CommandeApkDetailPage({ params }: { params: Promis
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="break-all text-2xl font-bold">
-                Commande <span className="font-mono">{commande.idCommandeApk}</span>
+                Commande{' '}
+                {commande.numeroMinos !== null ? (
+                  <span className="font-mono">{commande.numeroMinos}</span>
+                ) : /^\d+$/.test(commande.idCommandeApk) ? (
+                  <span className="font-mono">{commande.idCommandeApk}</span>
+                ) : (
+                  <span className="text-neutral-500">
+                    {commande.statut === 'EN_ATTENTE' ? 'en attente' : '(n° Minos à venir)'}
+                  </span>
+                )}
               </h1>
               {commande.statut === 'EN_ATTENTE' ? (
                 <span className="rounded-full bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-700 dark:text-amber-400">

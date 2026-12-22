@@ -45,6 +45,16 @@ export type LigneCommandeUnifiee = {
  * Liste unifiée des commandes : commandes CRM (mobile, table `commandes_apk`) et commandes ERP (`commandes`).
  * Aucun périmètre n'est réécrit : on réutilise `construireWhereApk` (CRM) et `CommandesService.construireWhere` (ERP).
  */
+/**
+ * Numéro montré à l'utilisateur : celui de Minos quand la commande est partie ; le numéro de l'ancien CRM (chiffres
+ * seuls) pour les commandes recopiées ; jamais l'identifiant technique du mobile (lettres), qui n'a aucun sens pour lui.
+ */
+export function numeroAffiche(r: { numeroMinos: number | null; idCommandeApk: string; statut: string }): string {
+  if (r.numeroMinos !== null) return String(r.numeroMinos);
+  if (/^\d+$/.test(r.idCommandeApk)) return r.idCommandeApk;
+  return r.statut === 'EN_ATTENTE' ? 'En attente' : 'N° Minos à venir';
+}
+
 @Injectable()
 export class CommandesToutesService {
   private orphelines: { cles: string[]; expire: number } | null = null;
@@ -185,7 +195,7 @@ export class CommandesToutesService {
           cle: `crm:${r.id}`,
           origine: 'CRM',
           id: r.id,
-          numero: r.numeroMinos !== null ? String(r.numeroMinos) : r.idCommandeApk,
+          numero: numeroAffiche(r),
           date: r.dateCommande,
           client: r.client,
           promoteur: r.promoteur,

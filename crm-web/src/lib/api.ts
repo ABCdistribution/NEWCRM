@@ -1830,7 +1830,8 @@ export type VisiteDetail = {
   articlesPem: { present: boolean; misEnAvant: boolean; libelle: string; code: string }[];
   reponses: { question: string; type: string; valeur: string }[];
   photos: { id: string; etape: string | null; createdAt: string }[];
-  commande: { id: string; ref: string; statut: string; date: string; lignes: number } | null;
+  /** `ref` : numéro Minos (ou de l'ancien CRM) ; nul tant que la commande n'a pas reçu de numéro. */
+  commande: { id: string; ref: string | null; statut: string; date: string; lignes: number } | null;
 };
 
 /** Détail d'une visite ; null si elle n'existe pas ou est hors du périmètre de l'utilisateur (404 de l'API). */

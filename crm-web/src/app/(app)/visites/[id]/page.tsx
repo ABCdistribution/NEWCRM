@@ -137,12 +137,12 @@ export default async function VisiteDetail({ params }: { params: Promise<{ id: s
         <Section titre="Commande liée à la visite">
           {v.commande ? (
             <Ligne libelle="Commande">
-              <span className="font-mono">{v.commande.ref}</span> · {v.commande.lignes} ligne{v.commande.lignes > 1 ? 's' : ''}
+              <span className="font-mono">{v.commande.ref ?? 'N° Minos à venir'}</span> · {v.commande.lignes} ligne{v.commande.lignes > 1 ? 's' : ''}
               {v.commande.statut === 'EN_ATTENTE' ? ' · en attente' : ''}
             </Ligne>
           ) : v.idCommandeApk ? (
             <Ligne libelle="Commande">
-              <span className="font-mono">{v.idCommandeApk}</span>
+              <span className="text-neutral-500">Commande liée, n° Minos à venir</span>
             </Ligne>
           ) : (
             <Ligne libelle="Aucune commande liée">{v.raisonAbsenceCommande?.libelle ?? '—'}</Ligne>
