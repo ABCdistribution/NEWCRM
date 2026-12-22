@@ -181,8 +181,11 @@ class CrmNotifier extends Notifier<CrmEtat> {
     String? planningId,
   }) {
     final num = state.prochainNumVisite;
+    // Session réelle : identifiant unique (horodatage). Le compteur `prochainNumVisite` repart de la même valeur à chaque
+    // lancement ou relecture du CRM ; avec lui, deux visites auraient le même identifiant et la seconde reprendrait les
+    // photos de la première, rangées en base sous cet identifiant.
     final visite = Visite(
-      id: 'v$num',
+      id: DemoTemps.reel ? 'v${DateTime.now().microsecondsSinceEpoch}' : 'v$num',
       // Session réelle : pas de numéro tant que le CRM n'a pas donné le sien (`num` ne sert ensuite qu'à l'identité locale).
       num: DemoTemps.reel ? 0 : num,
       magasinId: magasinId,

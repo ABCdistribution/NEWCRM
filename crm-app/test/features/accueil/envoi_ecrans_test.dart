@@ -217,12 +217,13 @@ void main() {
     testWidgets(
       'valider une visite : rangée dans la file avec sa clé, envoyée, jamais simulée',
       (tester) async {
+        late String id;
         final c = await ouvrir(
           tester,
-          (context, ref) => ouvrirValiderVisite(context, 'v218093'),
+          (context, ref) => ouvrirValiderVisite(context, id),
         );
         final store = c.read(crmProvider.notifier);
-        final id = store.demarrerVisite(_client);
+        id = store.demarrerVisite(_client);
         store.majVisite(
           id,
           (v) => v.copyWith(
