@@ -182,7 +182,6 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
   }
 
   final c = ProviderScope.containerOf(context);
-  final role = c.read(roleActifProvider);
   final auCrm = cmd.crm != null && c.read(attenteCrmActiveProvider);
   // Identifiant mobile de la commande envoyée au CRM, auquel la visite liée se rattache.
   String? idApkEnvoi;
@@ -283,7 +282,8 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
       context,
     ).popUntil((r) => r.settings.name == 'visite' || r.isFirst);
   } else {
-    _retourListe(context, role);
+    // Commande envoyée : retour à l'accueil, quel que soit le profil (elle n'est plus modifiable d'ici).
+    AppRoutes.allerOnglet(context, OngletApp.accueil);
   }
 }
 

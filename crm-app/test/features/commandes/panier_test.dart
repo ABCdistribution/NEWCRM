@@ -359,9 +359,13 @@ void main() {
         ),
         findsOneWidget,
       );
-      // Le promoteur arrive sur l'onglet « Commandes », la pile est vidée.
+      // Commande envoyée : retour à l'accueil, la pile est vidée ; la liste se consulte ensuite dans « Commandes ».
       expect(find.text('Panier'), findsNothing);
-      expect(find.text('Nouvelle commande'), findsNothing);
+      expect(_conteneur(tester).read(ongletProvider), OngletApp.accueil);
+      _conteneur(
+        tester,
+      ).read(ongletProvider.notifier).aller(OngletApp.commandes);
+      await tester.pumpAndSettle();
       expect(find.text('Mes commandes · 6 résultats'), findsOneWidget);
       expect(idsCartes(tester).first, 'CDE-2044');
       expect(_conteneur(tester).read(commandeEnCoursProvider), isNull);
@@ -410,6 +414,10 @@ void main() {
       expect(c.eta, 'à partir du 16 nov.');
       expect(c.lignes, 2);
       expect(c.colis, 1); // 12 articles : un colis
+      _conteneur(
+        tester,
+      ).read(ongletProvider.notifier).aller(OngletApp.commandes);
+      await tester.pumpAndSettle();
       // La carte de la liste porte la consigne (la commande en attente de la démo aussi : 16 nov., Inventaire).
       expect(
         find.text('⏳ Ne pas livrer avant le 16 nov. · Inventaire'),

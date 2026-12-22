@@ -596,7 +596,9 @@ void main() {
         find.text('Commande #2042 : 1 540,00 € - 06/11/2026'),
         findsOneWidget,
       );
-      expect(find.text('🛒 Modifier la commande'), findsOneWidget);
+      // Commande déjà envoyée : plus modifiable.
+      expect(find.text('🛒 Modifier la commande'), findsNothing);
+      expect(find.text('🛒 Prendre la commande'), findsNothing);
       expect(find.text('Aucune commande prise pour le moment.'), findsNothing);
       await suivant(tester);
       expect(find.text('Étape 6 / 7'), findsOneWidget);

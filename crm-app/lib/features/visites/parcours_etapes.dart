@@ -566,18 +566,19 @@ class _EtapeCommandeState extends ConsumerState<_EtapeCommande> {
                     style: AppText.gras,
                   ),
           ),
-          const SizedBox(height: 12),
-          AppBouton(
-            v.cmd == null
-                ? '🛒 Prendre la commande'
-                : '🛒 Modifier la commande',
-            variante: VarianteBouton.plein,
-            onPressed: () => AppRoutes.priseCommande(
-              context,
-              magasinId: v.magasinId,
-              visiteId: v.id,
+          // Une commande déjà envoyée au CRM n'est plus modifiable : seules les commandes en attente le sont.
+          if (v.cmd == null) ...[
+            const SizedBox(height: 12),
+            AppBouton(
+              '🛒 Prendre la commande',
+              variante: VarianteBouton.plein,
+              onPressed: () => AppRoutes.priseCommande(
+                context,
+                magasinId: v.magasinId,
+                visiteId: v.id,
+              ),
             ),
-          ),
+          ],
         ],
         if (_oui == false) ...[
           Text(
