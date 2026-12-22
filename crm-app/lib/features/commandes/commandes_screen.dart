@@ -14,6 +14,7 @@ import 'logic/liste_commandes.dart';
 import 'panier_screen.dart';
 import 'prise_commande_screen.dart';
 import 'state/attente_provider.dart';
+import 'state/brouillon_commande.dart';
 import 'state/commande_en_cours.dart';
 import 'state/commande_provider.dart';
 import 'state/filtres_commandes.dart';
@@ -82,6 +83,19 @@ class _CommandesScreenState extends ConsumerState<CommandesScreen> {
     _empilerPanier();
   }
 
+  /// Remet dans la saisie la commande retrouvée : la prise de commande s'ouvre sur son catalogue, panier gardé.
+  void _reprendreBrouillon() {
+    final b = ref.read(brouillonCommandeProvider).value;
+    if (b == null) return;
+    ref.read(commandeEnCoursProvider.notifier).restaurer(b);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: 'cmd'),
+        builder: (_) => const PriseCommandeScreen(reprise: true),
+      ),
+    );
+  }
+
   void _empilerPanier() {
     final navigateur = Navigator.of(context);
     navigateur.push<void>(
@@ -112,6 +126,10 @@ class _CommandesScreenState extends ConsumerState<CommandesScreen> {
     final crmActif = ref.watch(attenteCrmActiveProvider);
     final attentesCrm = ref.watch(attentesCrmProvider);
     final onglet = ref.watch(sousOngletCommandesProvider);
+    // Commande en cours de saisie retrouvée après une fermeture de l'application (jamais si une autre est en cours).
+    final brouillon = ref.watch(commandeEnCoursProvider) == null
+        ? ref.watch(brouillonCommandeProvider).value
+        : null;
     final surAttente = crmActif && onglet == SousOngletCommandes.attente;
     // Promoteur connecté : l'attente locale de démonstration n'a pas cours, celle du CRM la remplace.
     final attentes = crmActif
@@ -145,6 +163,11 @@ class _CommandesScreenState extends ConsumerState<CommandesScreen> {
               ),
       ),
       enfants: [
+        if (brouillon != null)
+          _CarteBrouillon(
+            brouillon: brouillon,
+            onReprendre: _reprendreBrouillon,
+          ),
         if (crmActif)
           Segment(
             libelles: ['Suivi', 'En attente (${attentesCrm.length})'],
@@ -393,6 +416,57 @@ class _CarteAttente extends ConsumerWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Commande commencée puis interrompue (application fermée) : client, nombre d'articles, reprise ou abandon.
+class _CarteBrouillon extends ConsumerWidget {
+  const _CarteBrouillon({required this.brouillon, required this.onReprendre});
+
+  final CommandeEnCours brouillon;
+  final VoidCallback onReprendre;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final magasin = brouillon.magasinId == null
+        ? null
+        : ref.watch(magasinParIdProvider(brouillon.magasinId!));
+    final n = brouillon.nbArticles;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AppCarte(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Commande non terminée', style: AppText.titreCarte),
+            const SizedBox(height: 4),
+            Text(
+              '${magasin?.nom ?? 'Client'} · $n article${n > 1 ? 's' : ''}',
+              style: AppText.t(13, c: AppColors.muted),
+            ),
+            const SizedBox(height: 10),
+            Rangee(
+              children: [
+                AppBouton(
+                  'Abandonner',
+                  petit: true,
+                  variante: VarianteBouton.danger,
+                  onPressed: () => ref
+                      .read(commandeEnCoursProvider.notifier)
+                      .abandonnerBrouillon(),
+                ),
+                AppBouton(
+                  'Reprendre',
+                  petit: true,
+                  variante: VarianteBouton.plein,
+                  onPressed: onReprendre,
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

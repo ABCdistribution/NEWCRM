@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/data/data.dart';
 import '../../../core/state/state.dart';
 import '../logic/attente_crm.dart';
+import 'brouillon_commande.dart';
 import 'commande_en_cours.dart';
 
 /// Commande en cours de saisie (maquette : `S.cmd`). Nulle tant qu'aucune commande n'est démarrée ;
@@ -13,8 +14,17 @@ class CommandeEnCoursNotifier extends Notifier<CommandeEnCours?> {
   @override
   CommandeEnCours? build() {
     ref.watch(roleActifProvider);
+    // Android peut fermer l'application pendant la saisie (autre application, documents) : la commande est gardée
+    // dans la base locale à chaque changement, et reprise depuis l'écran « Commandes ».
+    listenSelf((avant, apres) => memoriserBrouillonCommande(ref, apres));
     return null;
   }
+
+  /// Efface la commande retrouvée dans la base locale (abandon depuis l'écran « Commandes »).
+  void abandonnerBrouillon() => memoriserBrouillonCommande(ref, null);
+
+  /// Remet dans la saisie la commande retrouvée dans la base locale.
+  void restaurer(CommandeEnCours c) => state = c;
 
   /// Démarre une commande vide (`startCommande`). `jeton` désigne l'écran qui la démarre.
   void demarrer({String? magasinId, String? visiteId, Object? jeton}) {
