@@ -345,10 +345,22 @@ export class VisitesService {
         )
       : new Map<string, string>();
     const questionsValides = new Set(typesQuestions.keys());
-    // Choix multiple : tableau JSON de chaînes, vérifié (400) et stocké en JSON compact.
-    const valeurReponse = (r: { questionId: string; valeur: string }) =>
-      typesQuestions.get(r.questionId) === 'CHOIX_MULTIPLE' ? normaliserReponseChoixMultiple(r.valeur) : r.valeur;
-    for (const r of reponses) if (questionsValides.has(r.questionId)) valeurReponse(r);
+    // Choix multiple : tableau JSON de chaînes, stocké en JSON compact. Une valeur illisible (ex. « true » saisie sur
+    // un ancien téléphone qui affichait la question en oui / non) est écartée au lieu de refuser toute la visite :
+    // perdre une réponse vaut mieux que bloquer l'envoi d'une visite entière.
+    const valeurReponse = (r: { questionId: string; valeur: string }): string | null => {
+      if (typesQuestions.get(r.questionId) !== 'CHOIX_MULTIPLE') return r.valeur;
+      try {
+        return normaliserReponseChoixMultiple(r.valeur);
+      } catch {
+        return null;
+      }
+    };
+    const reponsesRetenues = reponses.flatMap((r) => {
+      if (!questionsValides.has(r.questionId)) return [];
+      const valeur = valeurReponse(r);
+      return valeur === null ? [] : [{ questionId: r.questionId, valeur }];
+    });
 
     // Parcours : colis, kits, chrono et pointage OP. Un code, une étape ou une promo n'est gardé qu'une fois.
     const colis = [...new Set((dto.colis ?? []).map((c) => c.trim()).filter(Boolean))];
@@ -467,11 +479,9 @@ export class VisitesService {
           await tx.planning.updateMany({ where: { id: propositionPem.planningId, deletedAt: null }, data: { fait: true } });
         }
       }
-      if (questionsValides.size > 0) {
+      if (reponsesRetenues.length > 0) {
         await tx.visiteReponse.createMany({
-          data: reponses
-            .filter((r) => questionsValides.has(r.questionId))
-            .map((r) => ({ visiteId: creee.id, questionId: r.questionId, valeur: valeurReponse(r) })),
+          data: reponsesRetenues.map((r) => ({ visiteId: creee.id, questionId: r.questionId, valeur: r.valeur })),
           skipDuplicates: true,
         });
       }
