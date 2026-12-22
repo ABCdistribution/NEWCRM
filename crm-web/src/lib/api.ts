@@ -4,6 +4,7 @@ import { apiBase, getToken } from './session';
 import type { ApkInfo, ApkVersion } from './apk';
 import { messageApi } from './erreurs-api';
 import type { AppareilsResult, QueryAppareils } from './appareils';
+import { paramsApiJournal, type JournalResult, type JournalResume, type QueryJournal } from './journal-mobile';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -1884,5 +1885,27 @@ export async function listPeriodicites(): Promise<PeriodiciteRef[]> {
     return (await res.json()) as PeriodiciteRef[];
   } catch {
     return [];
+  }
+}
+
+/** Journal de suivi des applis mobiles (ADMIN) ; null si l'API est injoignable ou refuse. */
+export async function getAdminJournalMobile(query: QueryJournal): Promise<JournalResult | null> {
+  try {
+    const res = await serverFetch(`/admin/mobile/journal${qs(paramsApiJournal(query))}`);
+    if (!res.ok) return null;
+    return (await res.json()) as JournalResult;
+  } catch {
+    return null;
+  }
+}
+
+/** Résumé 24 h du journal mobile (ADMIN) ; null si indisponible. */
+export async function getAdminJournalMobileResume(): Promise<JournalResume | null> {
+  try {
+    const res = await serverFetch('/admin/mobile/journal/resume');
+    if (!res.ok) return null;
+    return (await res.json()) as JournalResume;
+  } catch {
+    return null;
   }
 }

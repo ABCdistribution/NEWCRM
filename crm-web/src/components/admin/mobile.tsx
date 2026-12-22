@@ -10,6 +10,8 @@ import {
   type StatutAppareil,
 } from '@/lib/appareils';
 import { SearchBar } from '@/components/search-bar';
+import { AdminJournalMobile } from '@/components/admin/journal-mobile';
+import { hrefJournal } from '@/lib/journal-mobile';
 import { Pagination } from '@/components/pagination';
 import { ROLE_LABELS } from '@/components/badges';
 
@@ -85,7 +87,10 @@ function Ligne({ a }: { a: AppareilRow }) {
         <p>{a.commandesEnAttente} commande{a.commandesEnAttente > 1 ? 's' : ''}</p>
       </td>
       <td className="px-3 py-2.5">
-        <div className="flex flex-wrap gap-1">
+        <Link href={hrefJournal({ userId: a.utilisateur.id })} className={`text-xs text-brand underline ${FOCUS}`}>
+          Voir le journal
+        </Link>
+        <div className="mt-1 flex flex-wrap gap-1">
           {a.enRetard ? <Pastille ton="alerte">en retard</Pastille> : null}
           {a.enErreur ? <Pastille ton="erreur">en erreur</Pastille> : null}
           {!a.enRetard && !a.enErreur ? <span className="text-xs text-neutral-400">—</span> : null}
@@ -105,11 +110,56 @@ export async function AdminMobileOnglet({
   statut,
   search,
   page,
+  vue,
+  journal,
 }: {
   statut?: string;
   search?: string;
   page?: string;
+  vue?: string;
+  /** Paramètres bruts de l'URL pour la vue Journal. */
+  journal?: Record<string, string | undefined>;
 }) {
+  if (vue === 'journal') {
+    return (
+      <div className="flex flex-col gap-4">
+        <BasculeVue actif="journal" />
+        <AdminJournalMobile brut={{ ...journal, page }} />
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <BasculeVue actif="telephones" />
+      <AdminTelephones statut={statut} search={search} page={page} />
+    </div>
+  );
+}
+
+function BasculeVue({ actif }: { actif: 'telephones' | 'journal' }) {
+  const vues = [
+    { id: 'telephones', libelle: 'Téléphones', href: '/admin?onglet=mobile' },
+    { id: 'journal', libelle: 'Journal', href: hrefJournal() },
+  ] as const;
+  return (
+    <nav aria-label="Vue de l'onglet Mobile" className="flex gap-2">
+      {vues.map((v) => (
+        <Link
+          key={v.id}
+          href={v.href}
+          aria-current={v.id === actif ? 'page' : undefined}
+          className={`rounded-lg border px-3 py-1.5 text-sm ${FOCUS} ${
+            v.id === actif ? 'border-brand bg-brand/10 font-medium' : 'border-neutral-300 bg-white hover:bg-neutral-50'
+          }`}
+        >
+          {v.libelle}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+async function AdminTelephones({ statut, search, page }: { statut?: string; search?: string; page?: string }) {
   const query = validerQueryAppareils({ statut, search, page });
   const data = await getAdminAppareils(query);
 
@@ -163,7 +213,7 @@ export async function AdminMobileOnglet({
                   <th className="px-3 py-2.5 font-medium">Dernier contact</th>
                   <th className="px-3 py-2.5 font-medium">Dernière synchro</th>
                   <th className="px-3 py-2.5 font-medium">En attente</th>
-                  <th className="px-3 py-2.5 font-medium">État</th>
+                  <th className="px-3 py-2.5 font-medium">État / journal</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">

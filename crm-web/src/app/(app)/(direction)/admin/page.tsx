@@ -23,7 +23,7 @@ const INDISPONIBLE = (
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ onglet?: string; search?: string; page?: string; role?: string; secteur?: string; statut?: string }>;
+  searchParams: Promise<{ onglet?: string; search?: string; page?: string; role?: string; secteur?: string; statut?: string; vue?: string; userId?: string; niveau?: string; type?: string; idAppareil?: string; depuis?: string; jusqua?: string; q?: string }>;
 }) {
   // Réservé aux ADMIN (l'API le vérifie aussi sur chaque route).
   const acces = await requireRole(['ADMIN']);
@@ -62,7 +62,11 @@ export default async function AdminPage({
       contenu = await AdminVisitesOnglet();
       break;
     case 'mobile':
-      contenu = await AdminMobileOnglet({ statut: sp.statut, search: sp.search, page: sp.page });
+      contenu = await AdminMobileOnglet({
+        statut: sp.statut, search: sp.search, page: sp.page,
+        vue: sp.vue,
+        journal: { userId: sp.userId, niveau: sp.niveau, type: sp.type, idAppareil: sp.idAppareil, depuis: sp.depuis, jusqua: sp.jusqua, q: sp.q },
+      });
       break;
     case 'apk':
       contenu = await AdminApkOnglet();

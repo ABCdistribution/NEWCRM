@@ -7,6 +7,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { MobileService } from './mobile.service';
 import { EtatMobileDto } from './dto/etat-mobile.dto';
+import { JournalMobileDto } from './dto/journal-mobile.dto';
+import { JournalMobileService } from './journal.service';
 
 /**
  * Remontée d'état de l'application mobile (supervision).
@@ -26,12 +28,22 @@ import { EtatMobileDto } from './dto/etat-mobile.dto';
 )
 @Controller('mobile')
 export class MobileController {
-  constructor(private readonly mobile: MobileService) {}
+  constructor(
+    private readonly mobile: MobileService,
+    private readonly journal: JournalMobileService,
+  ) {}
 
   @Post('etat')
   @HttpCode(200)
   @ApiOperation({ summary: "L'appli remonte l'état du téléphone ; répond la version minimale exigée (ou null)" })
   etat(@Body() dto: EtatMobileDto, @CurrentUser() me: User) {
     return this.mobile.enregistrerEtat(me.id, dto);
+  }
+
+  @Post('journal')
+  @HttpCode(200)
+  @ApiOperation({ summary: "L'appli envoie son journal de suivi (1 à 100 événements, idempotent par idApk, 1000 par heure et par utilisateur)" })
+  envoyerJournal(@Body() dto: JournalMobileDto, @CurrentUser() me: User) {
+    return this.journal.enregistrer(me.id, dto);
   }
 }

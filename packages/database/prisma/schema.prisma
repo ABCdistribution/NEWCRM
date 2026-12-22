@@ -209,6 +209,7 @@ model User {
 
   // Téléphones remontant leur état (supervision, console admin).
   appareilsMobiles AppareilMobile[]
+  journalMobile    JournalMobile[]
 
   // Prospection
   prospectsAssignes      Prospect[]            @relation("ProspectsAssignes")
@@ -1767,6 +1768,29 @@ model AppareilMobile {
   @@unique([userId, idAppareil])
   @@index([dernierContactAt])
   @@map("appareils_mobiles")
+}
+
+/// Journal de suivi des applis mobiles (POST /mobile/journal), purgé au-delà de 30 jours. Idempotent par (userId, idApk).
+model JournalMobile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  idAppareil String
+  versionApp String
+  idApk      String // identifiant d'événement généré par l'appli
+  niveau     String // INFO | AVERTISSEMENT | ERREUR | PLANTAGE
+  type       String // plantage, api, synchro, envoi, cycle, visite...
+  message    String
+  contexte   Json?
+  survenuLe  DateTime // heure du téléphone (bornée par le serveur)
+  recuLe     DateTime @default(now())
+
+  @@unique([userId, idApk])
+  @@index([userId, recuLe])
+  @@index([niveau, recuLe])
+  @@index([recuLe])
+  @@map("journal_mobile")
 }
 
 /// Marqueur technique de la synchro ancien CRM -> nouveau CRM : version source et `updatedAt` posés à l'écriture d'une

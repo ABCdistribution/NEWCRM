@@ -643,6 +643,8 @@ VALIDEE VALIDEE
     DateTime emailEnvoyeLe "❓"
     DateTime valideeLe "❓"
     DateTime exporteeMinosLe "❓"
+    Int numeroMinos "❓"
+    String exportMinosErreur "❓"
     DateTime nePasLivrerAvant "❓"
     String motifNePasLivrerAvant "❓"
     DateTime createdAt 
@@ -789,6 +791,7 @@ VALIDEE VALIDEE
     String id "🗝️"
     Int annee 
     Decimal cibleCa 
+    Decimal ciblesMois 
     DateTime createdAt 
     DateTime updatedAt 
     }
@@ -816,6 +819,16 @@ VALIDEE VALIDEE
     DateTime createdAt 
     DateTime updatedAt 
     DateTime deletedAt "❓"
+    }
+  
+
+  "news_fichiers" {
+    String id "🗝️"
+    String nom 
+    String mime 
+    Int taille 
+    Bytes donnees 
+    DateTime createdAt 
     }
   
 
@@ -880,6 +893,38 @@ VALIDEE VALIDEE
     String derniereErreur "❓"
     DateTime createdAt 
     DateTime updatedAt 
+    }
+  
+
+  "journal_mobile" {
+    String id "🗝️"
+    String idAppareil 
+    String versionApp 
+    String idApk 
+    String niveau 
+    String type 
+    String message 
+    Json contexte "❓"
+    DateTime survenuLe 
+    DateTime recuLe 
+    }
+  
+
+  "sync_ancien_crm_lignes" {
+    String table_name 
+    String row_id 
+    String source_modif "❓"
+    DateTime row_updated_at 
+    Boolean protege 
+    DateTime synchronise_le 
+    }
+  
+
+  "sync_ancien_crm_curseurs" {
+    String domaine "🗝️"
+    String curseur 
+    String derniere_modif_source "❓"
+    DateTime mis_a_jour_le 
     }
   
     "users" |o--|| "Role" : "enum:role"
@@ -1006,7 +1051,9 @@ VALIDEE VALIDEE
     "notifications" }o--|o users : "emetteur"
     "notifications" }o--|o clients : "client"
     "news" }o--|| users : "auteur"
+    "news_fichiers" |o--|| news : "news"
     "suivi_logistique" }o--|o commandes : "commande"
     "suivi_logistique" }o--|o clients : "client"
     "appareils_mobiles" }o--|| users : "user"
+    "journal_mobile" }o--|| users : "user"
 ```

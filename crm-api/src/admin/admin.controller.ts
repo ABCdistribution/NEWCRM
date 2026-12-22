@@ -7,6 +7,8 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { AdminService } from './admin.service';
 import { ApkService } from './apk.service';
 import { AppareilsService } from './appareils.service';
+import { JournalAdminService } from './journal-admin.service';
+import { JournalQuery } from './dto/journal.query';
 import { AppareilsQuery } from './dto/appareils.query';
 
 /** Console d'administration (ABC Pilot) — lecture seule, réservée aux ADMIN. */
@@ -20,6 +22,7 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly apk: ApkService,
     private readonly appareils: AppareilsService,
+    private readonly journal: JournalAdminService,
   ) {}
 
   @Get('apercu')
@@ -38,6 +41,18 @@ export class AdminController {
   @ApiOperation({ summary: 'Supervision des téléphones : liste, indicateurs et filtres (enRetard, versionObsolete, enErreur)' })
   listerAppareils(@Query() query: AppareilsQuery) {
     return this.appareils.lister(query);
+  }
+
+  @Get('mobile/journal/resume')
+  @ApiOperation({ summary: 'Journal mobile : compteurs par niveau sur 24 h, utilisateurs en erreur, dernier plantage' })
+  resumeJournal() {
+    return this.journal.resume();
+  }
+
+  @Get('mobile/journal')
+  @ApiOperation({ summary: 'Journal de suivi des applis mobiles (lecture seule, filtres, pagination, tri recuLe décroissant)' })
+  listerJournal(@Query() query: JournalQuery) {
+    return this.journal.lister(query);
   }
 
   @Get('apk')
