@@ -93,11 +93,19 @@ extension EnvoisBase on AppDatabase {
     return (select(envoisEnAttente)..where((t) => t.id.equals(id))).getSingle();
   });
 
-  /// Efface les photos de visite qui ne sont rattachées à aucune entrée de la file (visites en cours abandonnées).
-  /// À appeler au démarrage seulement : une visite en cours a ses photos ici.
-  Future<void> purgerPhotosOrphelines() => (delete(
-    photosVisite,
-  )..where((t) => t.visiteId.like('envoi:%').not())).go();
+  /// Efface les photos de visite qui ne sont rattachées ni à une entrée de la file ni à une visite en cours enregistrée
+  /// (visites abandonnées ou expirées). À appeler au démarrage seulement.
+  Future<void> purgerPhotosOrphelines() {
+    final enCours = selectOnly(enregistrementsLocaux)
+      ..addColumns([enregistrementsLocaux.id])
+      ..where(enregistrementsLocaux.domaine.like('brouillons_visite:%'));
+    return (delete(photosVisite)..where(
+          (t) =>
+              t.visiteId.like('envoi:%').not() &
+              t.visiteId.isNotInQuery(enCours),
+        ))
+        .go();
+  }
 
   /// Entrées d'un utilisateur, de la plus ancienne à la plus récente.
   Future<List<EnvoiLocal>> envoisDe(String utilisateurId) =>

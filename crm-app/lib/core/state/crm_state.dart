@@ -6,6 +6,7 @@ import '../logic/logic.dart';
 import '../sync/catalogue_provider.dart';
 import '../sync/domaines_provider.dart';
 import '../models/models.dart';
+import 'brouillons_visite.dart';
 import 'crm_etat.dart';
 import 'profil_state.dart';
 
@@ -25,9 +26,37 @@ class CrmNotifier extends Notifier<CrmEtat> {
     ref.watch(equipeProvider.select((e) => (e.nb, e.majLe)));
     ref.watch(performanceProvider.select((e) => (e.nb, e.majLe)));
     ref.watch(planningSynchroProvider.select((e) => (e.nb, e.majLe)));
-    return CrmEtat.initial(
-      ref.watch(roleActifProvider),
-      nomUtilisateur: ref.watch(sessionProvider.select((u) => u?.nomAffiche)),
+    // Visites en cours : gardées dans la base locale, remises dans le store à chaque reconstruction.
+    ref.watch(brouillonsVisiteProvider);
+    final brouillons = ref.read(brouillonsVisiteProvider.notifier);
+    listenSelf((avant, apres) => brouillons.enregistrer(apres.visites));
+    return _avecBrouillons(
+      CrmEtat.initial(
+        ref.watch(roleActifProvider),
+        nomUtilisateur: ref.watch(sessionProvider.select((u) => u?.nomAffiche)),
+      ),
+      brouillons.aRestaurer,
+    );
+  }
+
+  /// Remet les visites en cours en tête de liste (sans doublon) et fait repartir la numérotation après la leur : un
+  /// nouveau brouillon ne doit pas reprendre l'identifiant d'une visite retrouvée.
+  static CrmEtat _avecBrouillons(CrmEtat etat, List<Visite> brouillons) {
+    if (brouillons.isEmpty) return etat;
+    final presents = {for (final v in etat.visites) v.id};
+    final aAjouter = [
+      for (final v in brouillons)
+        if (!presents.contains(v.id)) v,
+    ];
+    if (aAjouter.isEmpty) return etat;
+    var prochain = etat.prochainNumVisite;
+    for (final v in aAjouter) {
+      final n = int.tryParse(v.id.replaceFirst('v', ''));
+      if (n != null && n >= prochain) prochain = n + 1;
+    }
+    return etat.copyWith(
+      visites: [...aAjouter, ...etat.visites],
+      prochainNumVisite: prochain,
     );
   }
 

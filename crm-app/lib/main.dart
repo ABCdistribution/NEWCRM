@@ -16,8 +16,8 @@ Future<void> main() async {
   await initializeDateFormatting('fr_FR');
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   final base = await ouvrirBaseLocale();
-  // Les visites en cours ne survivent pas à un redémarrage : leurs photos restées sans visite sont effacées, sinon une
-  // nouvelle visite qui reprend le même numéro les récupérerait.
+  // Les photos restées sans visite (abandonnée ou expirée) sont effacées ; celles d'une visite en cours enregistrée sont
+  // gardées avec elle.
   await base.purgerPhotosOrphelines();
   // Session enregistrée : relue sans réseau, l'utilisateur retrouve directement son application.
   final utilisateur = await const StockageSession(
