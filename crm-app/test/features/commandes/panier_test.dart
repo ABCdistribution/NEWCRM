@@ -107,11 +107,12 @@ void main() {
       expect(find.text('156,48 €'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel('Plus').first);
       await tester.pump();
-      expect(find.text('2 références · 13 articles'), findsOneWidget);
-      expect(find.text('3,46 € × 7 = 24,22 €'), findsOneWidget);
-      expect(find.text('159,94 €'), findsOneWidget);
+      // « + » ajoute un colisage entier (6), « − » en retire un.
+      expect(find.text('2 références · 18 articles'), findsOneWidget);
+      expect(find.text('3,46 € × 12 = 41,52 €'), findsOneWidget);
+      expect(find.text('177,24 €'), findsOneWidget);
       // Un produit à zéro quitte le panier.
-      for (var i = 0; i < 7; i++) {
+      for (var i = 0; i < 2; i++) {
         await tester.tap(find.bySemanticsLabel('Moins').first);
         await tester.pump();
       }
@@ -585,11 +586,11 @@ void main() {
         await tester.pumpAndSettle();
         final attentes = _conteneur(tester).read(attenteProvider);
         expect(attentes, hasLength(1));
-        expect(attentes.single.lignes.first.qty, 13);
+        expect(attentes.single.lignes.first.qty, 18);
         expect(attentes.single.dateMin, '2026-11-16');
         expect(attentes.single.motifPas, 'Inventaire');
         expect(
-          find.text('2 références · 37 articles · 684,78 € HT'),
+          find.text('2 références · 42 articles · 797,88 € HT'),
           findsOneWidget,
         );
         await tester.pump(const Duration(seconds: 3));

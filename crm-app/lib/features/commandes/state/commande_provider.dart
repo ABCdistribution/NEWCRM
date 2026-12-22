@@ -101,14 +101,20 @@ class CommandeEnCoursNotifier extends Notifier<CommandeEnCours?> {
 
   // ---- Lignes ------------------------------------------------------------
 
-  /// `cmd-plus` : ajoute le produit au colisage, ou une unité de plus s'il est déjà dans le panier.
+  /// Pas de quantité d'un produit : son colisage (PCB), 1 s'il est inconnu. On commande par colis entiers.
+  int _pas(String produitId) {
+    final pcb = produitParId(produitId)?.pcb;
+    return pcb != null && pcb > 0 ? pcb : 1;
+  }
+
+  /// `cmd-plus` : ajoute le produit au colisage, ou un colisage de plus s'il est déjà dans le panier.
   void ajouter(String produitId) => _maj((c) {
     final l = c.ligne(produitId);
     if (l != null) {
       return c.copyWith(
         lignes: [
           for (final x in c.lignes)
-            identical(x, l) ? l.avecQuantite(l.qty + 1) : x,
+            identical(x, l) ? l.avecQuantite(l.qty + _pas(produitId)) : x,
         ],
       );
     }
@@ -118,11 +124,11 @@ class CommandeEnCoursNotifier extends Notifier<CommandeEnCours?> {
     );
   });
 
-  /// `cmd-moins` : une unité de moins ; la ligne disparaît à zéro.
+  /// `cmd-moins` : un colisage de moins ; la ligne disparaît à zéro (ou sous le colisage).
   void retirer(String produitId) => _maj((c) {
     final l = c.ligne(produitId);
     if (l == null) return c;
-    final q = l.qty - 1;
+    final q = l.qty - _pas(produitId);
     return c.copyWith(
       lignes: [
         for (final x in c.lignes)

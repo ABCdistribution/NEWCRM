@@ -120,16 +120,34 @@ void main() {
       n.ajouter('a5'); // colisage de 12
       n.ajouter('a5');
       cmd = c.read(commandeEnCoursProvider)!;
-      expect(cmd.ligne('a5')!.qty, 13);
-      expect(cmd.nbArticles, 13);
-      expect(cmd.total, closeTo(13 * 20.81, 1e-9));
+      expect(cmd.ligne('a5')!.qty, 24);
+      expect(cmd.nbArticles, 24);
+      expect(cmd.total, closeTo(24 * 20.81, 1e-9));
 
-      for (var i = 0; i < 13; i++) {
+      for (var i = 0; i < 2; i++) {
         n.retirer('a5');
       }
       expect(c.read(commandeEnCoursProvider)!.lignes, isEmpty);
       n.retirer('a5'); // déjà absent : sans effet
       expect(c.read(commandeEnCoursProvider)!.lignes, isEmpty);
+    });
+
+    test('« + » ajoute un colisage entier, « − » en retire un', () {
+      final c = conteneurPour(Role.promoteur);
+      final n = c.read(commandeEnCoursProvider.notifier)
+        ..demarrer(magasinId: 'm1');
+      int qty() => c.read(commandeEnCoursProvider)!.ligne('a1')!.qty;
+      n.ajouter('a1');
+      expect(qty(), 6); // première addition : le colisage (a1 = 6)
+      n.ajouter('a1');
+      expect(qty(), 12); // + 6, pas + 1
+      n.ajouter('a1');
+      expect(qty(), 18);
+      n.retirer('a1');
+      expect(qty(), 12); // − 6, pas − 1
+      n.retirer('a1');
+      n.retirer('a1');
+      expect(c.read(commandeEnCoursProvider)!.ligne('a1'), isNull);
     });
 
     test(
@@ -138,22 +156,22 @@ void main() {
         final c = conteneurPour(Role.promoteur);
         final n = c.read(commandeEnCoursProvider.notifier)
           ..demarrer(magasinId: 'm1');
-        for (var i = 0; i < 9; i++) {
-          n.ajouter('a4'); // 6 puis 7, 8, 9...
+        for (var i = 0; i < 2; i++) {
+          n.ajouter('a4'); // 6 puis 12 (colisage de 6)
         }
-        expect(c.read(commandeEnCoursProvider)!.ligne('a4')!.qty, 14);
+        expect(c.read(commandeEnCoursProvider)!.ligne('a4')!.qty, 12);
         n.choisirRemplacement('a4', 'a3');
         var cmd = c.read(commandeEnCoursProvider)!;
         expect(cmd.ligne('a4')!.qty, 8);
-        expect(cmd.ligne('a3')!.qty, 6); // 14 − 8
+        expect(cmd.ligne('a3')!.qty, 4); // 12 − 8
         expect(cmd.ligne('a3')!.remplace, 'a4');
 
         // Un produit déjà dans le panier reçoit la quantité en plus et garde son origine.
-        n.ajouter('a4'); // 9
+        n.ajouter('a4'); // 8 + 6 = 14
         n.choisirRemplacement('a4', 'a3');
         cmd = c.read(commandeEnCoursProvider)!;
         expect(cmd.ligne('a4')!.qty, 8);
-        expect(cmd.ligne('a3')!.qty, 7);
+        expect(cmd.ligne('a3')!.qty, 10); // 4 + (14 − 8)
         expect(cmd.ligne('a3')!.remplace, 'a4');
       },
     );

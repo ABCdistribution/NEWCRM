@@ -159,16 +159,14 @@ void main() {
 
         await tester.tap(find.bySemanticsLabel('Plus'));
         await tester.pump();
-        expect(_qty(tester, 'a1'), 7);
-        expect(find.text('7 articles'), findsOneWidget);
-        expect(find.text('24,22 € HT'), findsOneWidget);
+        expect(_qty(tester, 'a1'), 12); // un colisage entier de plus
+        expect(find.text('12 articles'), findsOneWidget);
+        expect(find.text('41,52 € HT'), findsOneWidget);
 
-        for (var i = 0; i < 6; i++) {
-          await tester.tap(find.bySemanticsLabel('Moins'));
-          await tester.pump();
-        }
-        expect(_qty(tester, 'a1'), 1);
-        expect(find.text('1 article'), findsOneWidget); // singulier
+        await tester.tap(find.bySemanticsLabel('Moins'));
+        await tester.pump();
+        expect(_qty(tester, 'a1'), 6); // un colisage entier de moins
+        expect(find.text('6 articles'), findsOneWidget);
         await tester.tap(find.bySemanticsLabel('Moins'));
         await tester.pump();
         expect(_qty(tester, 'a1'), 0);
@@ -192,16 +190,14 @@ void main() {
         find.textContaining('Stock insuffisant', findRichText: true),
         findsNothing,
       );
-      for (var i = 0; i < 3; i++) {
-        await tester.tap(
-          find.descendant(of: a4, matching: find.bySemanticsLabel('Plus')),
-        );
-        await tester.pump();
-      }
-      expect(_qty(tester, 'a4'), 9);
+      await tester.tap(
+        find.descendant(of: a4, matching: find.bySemanticsLabel('Plus')),
+      );
+      await tester.pump();
+      expect(_qty(tester, 'a4'), 12);
       expect(
         texteRiche(
-          'Stock insuffisant : 8 disponibles pour 9 demandés. Compléter avec un remplacement ›',
+          'Stock insuffisant : 8 disponibles pour 12 demandés. Compléter avec un remplacement ›',
         ),
         findsOneWidget,
       );
@@ -396,12 +392,10 @@ void main() {
           find.descendant(of: a4, matching: find.text('＋ Ajouter')),
         );
         await tester.pump();
-        for (var i = 0; i < 3; i++) {
-          await tester.tap(
-            find.descendant(of: a4, matching: find.bySemanticsLabel('Plus')),
-          );
-          await tester.pump();
-        }
+        await tester.tap(
+          find.descendant(of: a4, matching: find.bySemanticsLabel('Plus')),
+        );
+        await tester.pump();
         await tester.ensureVisible(find.byType(ErreurStock));
         await tester.pump();
         await tester.tapOnText(
@@ -409,10 +403,10 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          texteRiche('Stock insuffisant : 8 disponibles, 9 demandés'),
+          texteRiche('Stock insuffisant : 8 disponibles, 12 demandés'),
           findsOneWidget,
         );
-        expect(texteRiche('Quantité reprise : 1.'), findsOneWidget);
+        expect(texteRiche('Quantité reprise : 4.'), findsOneWidget);
         // Même famille (Colorations) d'abord : Coloration châtain 4.0, puis le prix le plus proche.
         expect(texteRiche('· même famille'), findsOneWidget);
         expect(find.text('Choisir'), findsNWidgets(3));
@@ -423,7 +417,7 @@ void main() {
         final remplacement = _conteneur(
           tester,
         ).read(commandeEnCoursProvider)!.ligne('a3')!;
-        expect(remplacement.qty, 1);
+        expect(remplacement.qty, 4);
         expect(remplacement.remplace, 'a4');
         await tester.pump(const Duration(seconds: 3));
       },
