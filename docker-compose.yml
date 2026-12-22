@@ -79,6 +79,14 @@ services:
       CDE_EXPORT_DEPUIS: ${CDE_EXPORT_DEPUIS:-}
       # Comptes dont les commandes ne descendent jamais à Minos (identifiants séparés par des virgules).
       CDE_EXPORT_EXCLUS: ${CDE_EXPORT_EXCLUS:-}
+      # Envoi de mails (commandes à valider par le client, mails des fiches). Vides = désactivé : les routes d'envoi répondent 503.
+      # Relais du réseau : smtp-mibc-fr-10.mailinblack.com:25 (sans authentification, adresse du serveur autorisée).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
       # Compte de test local hors AD (identifiant + empreinte scrypt). Vides = désactivé ; à vider avant la production.
       COMPTE_TEST_USERNAME: ${COMPTE_TEST_USERNAME:-}
       COMPTE_TEST_HASH: ${COMPTE_TEST_HASH:-}
