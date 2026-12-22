@@ -14,6 +14,10 @@ export interface MailASend {
   html: string;
   text: string;
   replyTo?: string;
+  cc?: string;
+  /** Nom affiché de l'expéditeur (l'adresse reste celle du relais SMTP). */
+  nomExpediteur?: string;
+  pieces?: { filename: string; content: Buffer; contentType: string }[];
 }
 
 @Injectable()
@@ -59,9 +63,11 @@ export class MailService {
     this.exigerConfiguration();
     try {
       await this.getTransport().sendMail({
-        from: this.expediteur(),
+        from: mail.nomExpediteur ? { name: mail.nomExpediteur.replace(/[\r\n"<>]+/g, ' '), address: this.expediteur()! } : this.expediteur(),
         to: mail.to,
+        cc: mail.cc,
         replyTo: mail.replyTo,
+        attachments: mail.pieces,
         subject: mail.subject.replace(/[\r\n]+/g, ' '),
         html: mail.html,
         text: mail.text,

@@ -1,4 +1,5 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role, User } from '@crm/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -66,6 +67,14 @@ export class CommandesController {
     return this.commandesApk.valider(me, id);
   }
 
+  @Get('apk/:id/pdf')
+  @ApiOperation({ summary: 'Bon de commande PDF d\'une commande mobile (même périmètre de lecture que le détail)' })
+  async pdfApk(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() me: User, @Res() res: Response) {
+    const { nom, contenu } = await this.commandesApk.bonCommandePdf(me, id);
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `inline; filename="${nom}"` });
+    res.end(contenu);
+  }
+
   @Post('apk/:id/envoyer-mail')
   @HttpCode(200)
   @ApiOperation({
@@ -78,6 +87,16 @@ export class CommandesController {
     @CurrentUser() me: User,
   ) {
     return this.commandesApk.envoyerMail(me, id, dto.email);
+  }
+
+  @Delete('apk/:id/admin')
+  @Roles(Role.ADMIN)
+  @ApiOperation({
+    summary:
+      "Supprimer une commande mobile, quel que soit son statut ou son propriétaire (ADMIN seul : commandes de test). Une commande déjà exportée vers Minos y reste : à annuler côté Minos",
+  })
+  supprimerApkParAdmin(@Param('id', ParseUUIDPipe) id: string) {
+    return this.commandesApk.supprimerParAdmin(id);
   }
 
   @Delete('apk/:id')

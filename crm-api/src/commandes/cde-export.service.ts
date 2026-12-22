@@ -145,6 +145,8 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
         where: {
           statut: StatutCommandeApk.VALIDEE,
           exporteeMinosLe: null,
+          // Une commande envoyée par mail au client suit son propre circuit (confirmation du client) : jamais exportée.
+          emailEnvoyeLe: null,
           // Comptes de test : leurs commandes ne descendent jamais à Minos (CDE_EXPORT_EXCLUS = identifiants séparés par des virgules).
           ...(this.exclus.length > 0 ? { promoteur: { username: { notIn: this.exclus } } } : {}),
           // Borne large (minuit en heure d'été) ; le jour de Paris exact est revérifié ci-dessous.

@@ -32,6 +32,7 @@
     "nodemailer": "^10.6.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
+    "pdfkit": "^0.21.0",
     "pg": "^8",
     "reflect-metadata": "^0.2",
     "rxjs": "^7",
@@ -44,6 +45,7 @@
     "@types/node": "^24",
     "@types/nodemailer": "^8.0.2",
     "@types/passport-jwt": "^4.0.1",
+    "@types/pdfkit": "^0.17.7",
     "@types/pg": "^8",
     "ts-node": "^10",
     "typescript": "^5"

@@ -16,7 +16,8 @@ import { LogistiqueService } from '../logistique/logistique.service';
 import { CdeExportService } from './cde-export.service';
 import { CreateCommandeApkDto } from './dto/create-commande-apk.dto';
 import { UpdateCommandeApkDto } from './dto/update-commande-apk.dto';
-import { construireMailCommande } from './commande-mail';
+import { echapperHtml } from './commande-mail';
+import { DonneesBonCommande, genererBonCommandePdf, formatJour, numeroSur15 } from './bon-commande-pdf';
 import {
   filtreModifieDepuis,
   lireModifieDepuis,
@@ -525,30 +526,23 @@ export class CommandesApkService {
     }
 
     try {
-      const detail = await this.prisma.commandeApk.findUniqueOrThrow({
-        where: { id },
-        select: {
-          idCommandeApk: true,
-          dateCommande: true,
-          commentaire: true,
-          nePasLivrerAvant: true,
-          motifNePasLivrerAvant: true,
-          promoteur: { select: { displayName: true, email: true } },
-          client: { select: { enseigne: true, ville: true, codeAs400: true, niveauClass: true } },
-          lignes: {
-            orderBy: { ordre: 'asc' },
-            select: {
-              quantite: true,
-              prixIndicatif: true,
-              article: { select: { codeAs400: true, libelle: true } },
-            },
-          },
-        },
-      });
+      const bon = await this.construireBon(id, true);
+      const nomFichier = `ABC_BDC_${formatJour(new Date()).replace(/\//g, '-')}_${bon.numeroBrut}.pdf`;
       await this.mail.envoyer({
         to: email.trim(),
-        replyTo: detail.promoteur.email ?? undefined,
-        ...construireMailCommande(detail),
+        // Copie au promoteur, qui reçoit aussi les réponses du client.
+        cc: bon.detail.promoteur.email ?? undefined,
+        replyTo: bon.detail.promoteur.email ?? undefined,
+        nomExpediteur: bon.detail.promoteur.displayName,
+        subject: `Bon de commande #${bon.donnees.numero}`,
+        html:
+          `Bonjour,<br/><br/>Veuillez trouver ci-joint le bon de commande <strong>#${bon.donnees.numero}</strong>` +
+          `<br/><br/>Cordialement,<br/>${echapperHtml(bon.detail.promoteur.displayName)}` +
+          (bon.detail.promoteur.email ? `<br/>${echapperHtml(bon.detail.promoteur.email)}` : ''),
+        text:
+          `Bonjour,\n\nVeuillez trouver ci-joint le bon de commande #${bon.donnees.numero}\n\nCordialement,\n` +
+          `${bon.detail.promoteur.displayName}${bon.detail.promoteur.email ? `\n${bon.detail.promoteur.email}` : ''}`,
+        pieces: [{ filename: nomFichier, content: await genererBonCommandePdf(bon.donnees), contentType: 'application/pdf' }],
       });
     } catch (e) {
       // Échec : on rend la main (état précédent) pour que le promoteur puisse réessayer tout de suite.
@@ -560,5 +554,106 @@ export class CommandesApkService {
     }
 
     return this.findOne(promoteur, id);
+  }
+
+  /**
+   * Données du bon de commande (mail et PDF). `attribuerNumero` : tire le numéro de commande ABC dans la séquence
+   * des commandes du nouveau CRM s'il n'existe pas encore (une seule fois, c'est aussi le numéro Minos).
+   */
+  private async construireBon(id: string, attribuerNumero: boolean) {
+    if (attribuerNumero) {
+      await this.prisma.$queryRaw(Prisma.sql`
+        UPDATE commandes_apk SET "numeroMinos" = nextval('commande_apk_numero_minos_seq')
+        WHERE id = ${id}::uuid AND "numeroMinos" IS NULL`);
+    }
+    const detail = await this.prisma.commandeApk.findUniqueOrThrow({
+      where: { id },
+      select: {
+        idCommandeApk: true,
+        numeroMinos: true,
+        dateCommande: true,
+        commentaire: true,
+        nePasLivrerAvant: true,
+        motifNePasLivrerAvant: true,
+        promoteur: { select: { displayName: true, email: true } },
+        client: {
+          select: {
+            enseigne: true,
+            ville: true,
+            codeAs400: true,
+            adresse1: true,
+            adresse2: true,
+            adresse3: true,
+            codePostal: true,
+          },
+        },
+        lignes: {
+          orderBy: { ordre: 'asc' },
+          select: {
+            quantite: true,
+            prixIndicatif: true,
+            article: { select: { codeAs400: true, libelle: true, pcb: true, gencode: true } },
+          },
+        },
+      },
+    });
+    const numeroBrut = detail.numeroMinos ?? 0;
+    const livraison = detail.nePasLivrerAvant ?? new Date(detail.dateCommande.getTime() + 7 * 86_400_000);
+    const donnees: DonneesBonCommande = {
+      numero: numeroSur15(numeroBrut),
+      date: detail.dateCommande,
+      dateLivraison: livraison,
+      promoteur: detail.promoteur.displayName,
+      referenceClient: detail.commentaire?.trim() ? detail.commentaire.trim().slice(0, 40) : null,
+      client: {
+        code: detail.client.codeAs400 ?? '',
+        enseigne: detail.client.enseigne ?? '',
+        adresse1: detail.client.adresse1,
+        adresse2: detail.client.adresse2,
+        adresse3: detail.client.adresse3,
+        codePostal: detail.client.codePostal,
+        ville: detail.client.ville,
+      },
+      lignes: detail.lignes.map((l) => ({
+        code: l.article.codeAs400 ?? '',
+        designation: l.article.libelle ?? '',
+        pcb: l.article.pcb,
+        quantite: l.quantite,
+        ean: l.article.gencode,
+      })),
+    };
+    return { detail, donnees, numeroBrut };
+  }
+
+  /** PDF du bon de commande d'une commande mobile (mêmes règles de lecture que le détail : 404 hors périmètre). */
+  async bonCommandePdf(
+    user: { id: string; role: string; idRepr?: string | null; regionId?: string | null },
+    id: string,
+  ): Promise<{ nom: string; contenu: Buffer }> {
+    await this.findOne(user, id);
+    const bon = await this.construireBon(id, false);
+    return {
+      nom: `ABC_BDC_${formatJour(bon.donnees.date).replace(/\//g, '-')}_${bon.numeroBrut || bon.detail.idCommandeApk}.pdf`,
+      contenu: await genererBonCommandePdf(bon.donnees),
+    };
+  }
+
+  /** Suppression par un ADMIN, sans condition de statut ni de propriétaire. Retourne si la commande était déjà partie chez Minos. */
+  async supprimerParAdmin(id: string) {
+    const commande = await this.prisma.commandeApk.findUnique({
+      where: { id },
+      select: { exporteeMinosLe: true, numeroMinos: true },
+    });
+    if (!commande) throw new NotFoundException('Commande introuvable');
+    await this.prisma.$transaction([
+      this.prisma.commandeApkLigne.deleteMany({ where: { commandeApkId: id } }),
+      this.prisma.commandeApk.delete({ where: { id } }),
+    ]);
+    return {
+      id,
+      supprimee: true,
+      exporteeMinos: commande.exporteeMinosLe !== null,
+      numeroMinos: commande.numeroMinos,
+    };
   }
 }
