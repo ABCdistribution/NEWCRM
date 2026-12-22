@@ -72,6 +72,9 @@ class _ScanProduitSheetState extends ConsumerState<ScanProduitSheet>
   String? _dernier;
   DateTime _vuLe = DateTime.fromMillisecondsSinceEpoch(0);
 
+  /// Produits ajoutés à la commande depuis l'ouverture de la feuille (le scan continue jusqu'à « Terminer »).
+  int _ajoutes = 0;
+
   /// Produit en rupture lu : le message s'affiche et le scan est suspendu jusqu'à « Fermer ».
   Produit? _rupture;
   int _rangRupture = 0;
@@ -119,7 +122,8 @@ class _ScanProduitSheetState extends ConsumerState<ScanProduitSheet>
           context,
           _reel ? '✓ ${p.nom} ajouté' : '✓ ${p.nom} ajouté · EAN ${p.ean}',
         );
-        navigateur.pop();
+        // La feuille reste ouverte : on enchaîne les articles, « Terminer » ferme.
+        setState(() => _ajoutes++);
     }
   }
 
@@ -226,7 +230,9 @@ class _ScanProduitSheetState extends ConsumerState<ScanProduitSheet>
               child: Text(
                 widget.pourCatalogue
                     ? 'Pointez la caméra vers le code-barres (EAN) du produit.'
-                    : 'Pointez la caméra vers le code-barres (EAN) du produit : il est ajouté à la commande.',
+                    : _ajoutes > 0
+                    ? '$_ajoutes produit${_ajoutes > 1 ? 's' : ''} ajouté${_ajoutes > 1 ? 's' : ''}. Pointez le suivant, ou touchez « Terminer ».'
+                    : 'Pointez la caméra vers le code-barres (EAN) du produit : il est ajouté à la commande, puis vous pouvez enchaîner.',
                 textAlign: TextAlign.center,
                 style: AppText.t(13, c: AppColors.muted),
               ),
@@ -235,8 +241,11 @@ class _ScanProduitSheetState extends ConsumerState<ScanProduitSheet>
           Rangee(
             children: [
               AppBouton(
-                'Annuler',
+                _ajoutes > 0 ? 'Terminer' : 'Annuler',
                 petit: true,
+                variante: _ajoutes > 0
+                    ? VarianteBouton.plein
+                    : VarianteBouton.clair,
                 onPressed: () => Navigator.of(context).pop(),
               ),
               if (!_reel)

@@ -439,27 +439,36 @@ void main() {
       expect(find.text('Scanner un produit'), findsOneWidget);
       expect(
         find.text(
-          'Pointez la caméra vers le code-barres (EAN) du produit : il est ajouté à la commande.',
+          'Pointez la caméra vers le code-barres (EAN) du produit : il est ajouté à la commande, puis vous pouvez enchaîner.',
         ),
         findsOneWidget,
       );
       await tester.tap(find.text('Simuler un scan'));
-      await laisserFermer(tester);
-      expect(find.text('Scanner un produit'), findsNothing);
+      await tester.pump();
+      // La feuille reste ouverte : on enchaîne les articles, « Terminer » la ferme.
+      expect(find.text('Scanner un produit'), findsOneWidget);
+      expect(find.text('Terminer'), findsOneWidget);
       expect(
         find.text('✓ Shampooing doux usage fréquent ajouté · EAN 376123450016'),
         findsOneWidget,
       );
-      expect(_qty(tester, 'a1'), 6);
       await tester.pump(const Duration(seconds: 3));
 
-      // Deuxième scan : le produit suivant ; troisième : encore le suivant.
-      for (final suivant in ['a2', 'a3']) {
-        await ouvrirScan(tester);
+      // Deuxième et troisième scans dans la même feuille : le produit suivant à chaque fois.
+      for (final _ in [1, 2]) {
         await tester.tap(find.text('Simuler un scan'));
-        await laisserFermer(tester);
-        expect(_qty(tester, suivant), greaterThan(0), reason: suivant);
+        await tester.pump(const Duration(seconds: 3));
       }
+      expect(
+        find.text(
+          '3 produits ajoutés. Pointez le suivant, ou touchez « Terminer ».',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Terminer'));
+      await laisserFermer(tester);
+      expect(find.text('Scanner un produit'), findsNothing);
+      expect(_qty(tester, 'a1'), 6);
       expect(_qty(tester, 'a2'), 6);
       expect(_qty(tester, 'a3'), 6);
       await tester.pump(const Duration(seconds: 3));
