@@ -10,7 +10,7 @@ const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 const SELECT = `h-11 rounded-xl border border-neutral-200 bg-white px-3 text-sm ${FOCUS}`;
 
 /**
- * Barre de filtres de la liste des clients : recherche (enseigne, code AS400, ville, code postal), niveau, état,
+ * Barre de filtres de la liste des clients : recherche (enseigne, code AS400, ville, code postal, nom du promoteur), niveau, état,
  * « Mes clients » (rôles qui ont un périmètre) et « Réinitialiser ». Chaque changement réécrit l'adresse
  * (`?search=&niveau=&statut=&tous=`) et repart de la page 1 ; la recherche attend la fin de la frappe.
  * Les données sont rechargées par la page serveur : ce composant ne filtre rien.
@@ -80,7 +80,7 @@ export function ClientsFiltres({
           value={saisie}
           onChange={(e) => setSaisie(e.target.value)}
           maxLength={80}
-          placeholder="Rechercher par enseigne, code AS400, ville, CP…"
+          placeholder="Rechercher par enseigne, code AS400, ville, CP, promoteur…"
           className={`h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50 pl-10 pr-3 text-sm ${FOCUS}`}
         />
       </div>

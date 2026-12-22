@@ -93,8 +93,17 @@ export class ClientsService {
         conditions.push({ niveauClass: niveau });
       }
     }
-    // Chaque mot doit se retrouver dans l'un des champs (« auchan rouen », « 67000 »).
+    // Chaque mot doit se retrouver dans l'un des champs (« auchan rouen », « 67000 ») ou dans le nom du promoteur qui
+    // porte le client (relation `commerciaux`, sinon codes représentants Minos idCommercial1/2).
     for (const mot of (query.search ?? '').replace(/[%_\\]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 4)) {
+      const porteurs = await this.prisma.user.findMany({
+        where: { displayName: { contains: mot, mode: 'insensitive' } },
+        select: { id: true, idRepr: true },
+        take: 50,
+      });
+      const codesPorteurs = [
+        ...new Set(porteurs.flatMap((u) => (u.idRepr?.trim() ? idReprVariants(u.idRepr.trim()) : []))),
+      ];
       conditions.push({
         OR: [
           { enseigne: { contains: mot, mode: 'insensitive' } },
@@ -102,6 +111,10 @@ export class ClientsService {
           { codeAs400: { contains: mot, mode: 'insensitive' } },
           { ville: { contains: mot, mode: 'insensitive' } },
           { codePostal: { contains: mot, mode: 'insensitive' } },
+          ...(porteurs.length ? [{ commerciaux: { some: { id: { in: porteurs.map((u) => u.id) } } } }] : []),
+          ...(codesPorteurs.length
+            ? [{ idCommercial1: { in: codesPorteurs } }, { idCommercial2: { in: codesPorteurs } }]
+            : []),
         ],
       });
     }
