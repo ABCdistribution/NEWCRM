@@ -591,4 +591,11 @@ export class VisitesService {
     if (!p?.donnees) throw new NotFoundException(`Photo ${photoId} introuvable`);
     return { nom: p.fichier, mime: p.mime ?? 'image/jpeg', donnees: p.donnees };
   }
+
+  /** Suppression logique par un ADMIN (visites de test). 404 si absente ou déjà supprimée ; `idApk` conservé (pas de doublon au renvoi). */
+  async supprimerParAdmin(id: string) {
+    const r = await this.prisma.visite.updateMany({ where: { id, deletedAt: null }, data: { deletedAt: new Date() } });
+    if (r.count === 0) throw new NotFoundException('Visite introuvable');
+    return { id, supprimee: true };
+  }
 }

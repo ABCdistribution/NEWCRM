@@ -3,6 +3,8 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, Camera, Star, Store } from 'lucide-react';
 import { getVisite } from '@/lib/api';
 import { requireRole, ROLES_COMMANDES_VISITES } from '@/lib/roles';
+import { supprimerVisiteAdmin } from '@/lib/suppression-admin-actions';
+import { BoutonSupprimerAdmin } from '@/components/bouton-supprimer-admin';
 import { ClassBadge } from '@/components/class-badge';
 import { etapesRealisees, heure, photosParEtape, reponseLisible } from '@/lib/visite-detail';
 
@@ -51,6 +53,16 @@ export default async function VisiteDetail({ params }: { params: Promise<{ id: s
 
   return (
     <div className="flex flex-col gap-5">
+      {acces.me.role === 'ADMIN' ? (
+        <div className="flex justify-end">
+          <BoutonSupprimerAdmin
+            action={supprimerVisiteAdmin.bind(null, v.id)}
+            libelle="Supprimer la visite"
+            confirmation="Supprimer cette visite ? Elle disparaît des listes et des statistiques."
+            retour="/visites"
+          />
+        </div>
+      ) : null}
       <div className="flex items-start gap-3">
         <Link
           href="/visites"

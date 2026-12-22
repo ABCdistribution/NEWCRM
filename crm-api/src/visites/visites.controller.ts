@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -34,7 +35,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
-import { User } from '@crm/database';
+import { Role, User } from '@crm/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -308,6 +309,16 @@ export class VisitesController {
   @ApiOperation({ summary: "Détail d'une visite (compte rendu complet) — même périmètre que la liste, 404 hors périmètre" })
   findOne(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() me: User) {
     return this.visites.findOne(me, id);
+  }
+
+  @Delete(':id')
+  @Roles(Role.ADMIN)
+  @ApiOperation({
+    summary:
+      "Supprimer une visite (ADMIN seul : nettoyage des visites de test) — suppression logique, l'identifiant mobile reste réservé",
+  })
+  supprimer(@Param('id', ParseUUIDPipe) id: string) {
+    return this.visites.supprimerParAdmin(id);
   }
 
   @Post(':id/photos')

@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, MessageSquare, ShoppingCart, Smartphone, Store, User } from 'lucide-react';
+import { ArrowLeft, FileText, MessageSquare, ShoppingCart, Smartphone, Store, User } from 'lucide-react';
 import { getCommandeApk } from '@/lib/api';
 import { ROLES_COMMANDES_VISITES, requireRole } from '@/lib/roles';
+import { supprimerCommandeApkAdmin } from '@/lib/suppression-admin-actions';
+import { BoutonSupprimerAdmin } from '@/components/bouton-supprimer-admin';
 import { libelleStatutApk } from '@/lib/commandes-filtres';
 import { ClassBadge } from '@/components/class-badge';
 
@@ -67,9 +69,28 @@ export default async function CommandeApkDetailPage({ params }: { params: Promis
           </div>
         </div>
 
-        <div className="rounded-xl bg-white px-4 py-2 text-right shadow-card">
-          <p className="text-xs text-neutral-400">Total indicatif</p>
-          <p className="text-lg font-bold dark:text-accent">{EUR.format(commande.totalIndicatif)}</p>
+        <div className="flex items-center gap-3">
+          <a
+            href={`/commande-pdf/${encodeURIComponent(commande.id)}`}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-sm font-medium text-brand shadow-card transition hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-brand dark:text-accent"
+          >
+            <FileText size={16} aria-hidden="true" />
+            Bon de commande (PDF)
+          </a>
+          {acces.me.role === 'ADMIN' ? (
+            <BoutonSupprimerAdmin
+              action={supprimerCommandeApkAdmin.bind(null, commande.id)}
+              libelle="Supprimer"
+              confirmation="Supprimer définitivement cette commande ? Si elle est déjà partie chez Minos, il faudra l'annuler côté Minos."
+              retour="/commandes"
+            />
+          ) : null}
+          <div className="rounded-xl bg-white px-4 py-2 text-right shadow-card">
+            <p className="text-xs text-neutral-400">Total indicatif</p>
+            <p className="text-lg font-bold dark:text-accent">{EUR.format(commande.totalIndicatif)}</p>
+          </div>
         </div>
       </div>
 
