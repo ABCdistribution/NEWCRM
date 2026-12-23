@@ -8,6 +8,16 @@ export type VersionApk = { tag: string; date: string; nouveautes: string[] };
 
 export const VERSIONS_APK: VersionApk[] = [
   {
+    tag: 'apk-20261223-4',
+    date: '2026-12-23',
+    nouveautes: [
+      'Version 1.0.3',
+      'L’application s’appelle next-crm',
+      'Libellé des articles sur une seule ligne',
+      'Une commande quittée par retour reste visible et reprenable',
+    ],
+  },
+  {
     tag: 'apk-20261223-3',
     date: '2026-12-23',
     nouveautes: [
