@@ -74,10 +74,10 @@ function StatutBadge({ l }: { l: CommandeToutesRow }) {
   if (l.statut === 'EN_ATTENTE' && l.envoyeeParMail) {
     return (
       <span
-        title="Envoyée par mail au client : elle ne part pas à Minos"
+        title="Commande envoyée par mail au client : elle ne part pas à Minos"
         className="rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-400"
       >
-        Envoyée par mail
+        Commande externe
       </span>
     );
   }
