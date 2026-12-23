@@ -443,7 +443,9 @@ void main() {
       expect(find.text('Scanner un produit'), findsOneWidget);
       expect(find.text('Terminer'), findsOneWidget);
       expect(
-        find.text('✓ Shampooing doux usage fréquent ajouté · EAN 376123450016'),
+        find.text(
+          '✓ Shampooing doux usage fréquent ajouté · 6 au total · EAN 376123450016',
+        ),
         findsOneWidget,
       );
       await tester.pump(const Duration(seconds: 3));

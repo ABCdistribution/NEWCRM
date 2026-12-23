@@ -120,9 +120,14 @@ class _ScanProduitSheetState extends ConsumerState<ScanProduitSheet>
         }
         ref.read(commandeEnCoursProvider.notifier).ajouter(p!.id);
         SonScan.jouer();
+        // Cumul : quantité totale de ce produit dans la commande (colisages déjà scannés compris).
+        final total = ref.read(commandeEnCoursProvider)?.ligne(p.id)?.qty;
+        final cumul = total == null ? '' : ' · $total au total';
         AppToast.show(
           context,
-          _reel ? '✓ ${p.nom} ajouté' : '✓ ${p.nom} ajouté · EAN ${p.ean}',
+          _reel
+              ? '✓ ${p.nom} ajouté$cumul'
+              : '✓ ${p.nom} ajouté$cumul · EAN ${p.ean}',
         );
         // La feuille reste ouverte : on enchaîne les articles, « Terminer » ferme.
         setState(() => _ajoutes++);
