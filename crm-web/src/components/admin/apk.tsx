@@ -1,6 +1,7 @@
 import { Download, Smartphone } from 'lucide-react';
 import { getAdminApk, getAdminApkVersions } from '@/lib/api';
 import { formaterDateApk, formaterTailleMo, nomApkValide } from '@/lib/apk';
+import { VERSIONS_APK } from '@/lib/versions-apk';
 
 const LIEN_TELECHARGER =
   'inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
@@ -8,6 +9,8 @@ const LIEN_TELECHARGER =
 /** Onglet « Application mobile » : état de l'APK de crm-app déposé sur le serveur. */
 export async function AdminApkOnglet() {
   const [apk, versions] = await Promise.all([getAdminApk(), getAdminApkVersions()]);
+
+  const actuelle = VERSIONS_APK.find((v) => v.tag === apk?.version);
 
   return (
     <div className="flex flex-col gap-5">
@@ -47,6 +50,12 @@ export async function AdminApkOnglet() {
               )}
               <Ligne titre="Taille" valeur={formaterTailleMo(apk.tailleOctets)} />
             </dl>
+            {actuelle && (
+              <div className="mt-5 text-sm">
+                <h3 className="text-xs font-medium uppercase tracking-wide text-neutral-500">Nouveautés de cette version</h3>
+                <Nouveautes liste={actuelle.nouveautes} />
+              </div>
+            )}
             <div className="mt-5">
               {/* Lien ordinaire (pas next/link) : c'est un téléchargement, relayé par un Route Handler. */}
               <a href="/admin/apk" download={apk.nom} className={LIEN_TELECHARGER}>
@@ -102,6 +111,23 @@ export async function AdminApkOnglet() {
           </div>
         </section>
       )}
+
+      <section aria-labelledby="apk-historique-titre" className="rounded-2xl bg-white p-5 shadow-card">
+        <h2 id="apk-historique-titre" className="text-base font-semibold">
+          Historique des nouveautés
+        </h2>
+        <ul className="mt-4 flex flex-col gap-4 text-sm">
+          {VERSIONS_APK.map((v) => (
+            <li key={v.tag} className="border-b border-neutral-100 pb-4 last:border-0 last:pb-0">
+              <p className="font-medium">
+                {v.date.split('-').reverse().join('/')}
+                <span className="ml-2 text-xs font-normal text-neutral-500">{v.tag}</span>
+              </p>
+              <Nouveautes liste={v.nouveautes} />
+            </li>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
@@ -112,5 +138,15 @@ function Ligne({ titre, valeur }: { titre: string; valeur: string }) {
       <dt className="text-xs font-medium uppercase tracking-wide text-neutral-500">{titre}</dt>
       <dd className="mt-1">{valeur}</dd>
     </div>
+  );
+}
+
+function Nouveautes({ liste }: { liste: string[] }) {
+  return (
+    <ul className="mt-1.5 list-disc space-y-1 pl-5 text-neutral-700">
+      {liste.map((n) => (
+        <li key={n}>{n}</li>
+      ))}
+    </ul>
   );
 }
