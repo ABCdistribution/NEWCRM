@@ -8,6 +8,11 @@ export type VersionApk = { tag: string; date: string; nouveautes: string[] };
 
 export const VERSIONS_APK: VersionApk[] = [
   {
+    tag: 'apk-20261223-5',
+    date: '2026-12-23',
+    nouveautes: ['Version 1.0.4', 'Les photos des news s’affichent dans la liste et dans le détail'],
+  },
+  {
     tag: 'apk-20261223-4',
     date: '2026-12-23',
     nouveautes: [
