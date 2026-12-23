@@ -39,6 +39,8 @@ export type LigneCommandeUnifiee = {
   detailType: 'apk' | 'erp';
   /** CRM seulement : n° de la commande ERP quand elle est intégrée. */
   numeroErp: string | null;
+  /** CRM seulement : la commande a été envoyée par mail au client (elle ne part pas à Minos). */
+  envoyeeParMail: boolean;
 };
 
 /**
@@ -181,6 +183,7 @@ export class CommandesToutesService {
           numeroMinos: true,
           dateCommande: true,
           statut: true,
+          emailEnvoyeLe: true,
           client: { select: { id: true, codeAs400: true, enseigne: true, niveauClass: true } },
           promoteur: { select: { displayName: true } },
         },
@@ -206,6 +209,7 @@ export class CommandesToutesService {
           detailId: r.id,
           detailType: 'apk',
           numeroErp: null,
+          envoyeeParMail: r.emailEnvoyeLe !== null,
         }),
       ),
     };
@@ -325,6 +329,7 @@ export class CommandesToutesService {
           detailId: r.id,
           detailType: 'erp',
           numeroErp: r.numero,
+          envoyeeParMail: false,
           idRepr: r.idRepr,
         }),
       ),

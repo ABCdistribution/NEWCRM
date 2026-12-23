@@ -326,6 +326,7 @@ export type CommandeToutesRow = {
   detailId: string;
   detailType: 'apk' | 'erp';
   numeroErp: string | null;
+  envoyeeParMail: boolean;
 };
 
 export type CommandesToutesResult = Paginated<CommandeToutesRow> & { totalCrm: number; totalEdi: number };

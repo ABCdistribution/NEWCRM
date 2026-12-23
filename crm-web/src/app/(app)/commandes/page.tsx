@@ -71,6 +71,16 @@ function StatutBadge({ l }: { l: CommandeToutesRow }) {
       <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-600">Confirmée</span>
     );
   }
+  if (l.statut === 'EN_ATTENTE' && l.envoyeeParMail) {
+    return (
+      <span
+        title="Envoyée par mail au client : elle ne part pas à Minos"
+        className="rounded-full bg-sky-500/10 px-2 py-0.5 text-xs font-medium text-sky-700 dark:text-sky-400"
+      >
+        Envoyée par mail
+      </span>
+    );
+  }
   return l.statut === 'EN_ATTENTE' ? (
     <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
       {libelleStatutApk('EN_ATTENTE')}
