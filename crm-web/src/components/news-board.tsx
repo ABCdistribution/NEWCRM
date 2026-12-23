@@ -18,6 +18,8 @@ const field =
 const btnPrimary = `inline-flex items-center gap-1.5 rounded-xl bg-brand px-3 py-2 text-sm font-medium text-white transition hover:bg-brand/90 disabled:opacity-60 dark:bg-accent dark:text-brand dark:hover:bg-accent/80 ${focus}`;
 const btnGhost = `inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-sm transition hover:bg-neutral-100 disabled:opacity-60 dark:border-navy-700 dark:hover:bg-navy-800 ${focus}`;
 
+const btnIcone = `inline-flex items-center rounded-lg border border-neutral-200 p-2 transition hover:bg-neutral-100 disabled:opacity-60 dark:border-navy-700 dark:hover:bg-navy-800 ${focus}`;
+
 function dateNews(n: News): string {
   return DATE_FMT.format(new Date(n.publieeAt ?? n.createdAt));
 }
@@ -119,30 +121,57 @@ export function NewsBoard({ data, canManage }: { data: NewsPage; canManage: bool
       {data.items.length === 0 ? (
         <p className="rounded-2xl bg-white p-6 text-sm text-neutral-500 shadow-card">Aucune news pour le moment.</p>
       ) : (
-        <ul className="divide-y divide-neutral-100 overflow-hidden rounded-2xl bg-white shadow-card dark:divide-navy-700">
-          {data.items.map((n) => (
-            <li key={n.id}>
-              <button
-                type="button"
-                onClick={() => setDetailId(n.id)}
-                className={`flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-neutral-50 dark:hover:bg-navy-800 ${focus}`}
-              >
-                <Thumb news={n} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold">{n.titre}</span>
-                    {canManage ? <Pastille publiee={n.publiee} /> : null}
-                  </span>
-                  <span className="mt-0.5 line-clamp-2 block text-sm text-neutral-500">{n.extrait}</span>
-                  <span className="mt-1 flex flex-wrap items-center gap-3 text-xs text-neutral-400">
-                    <span className="inline-flex items-center gap-1"><User size={12} aria-hidden />{n.auteur.displayName}</span>
-                    <span className="inline-flex items-center gap-1"><CalendarDays size={12} aria-hidden />{dateNews(n)}</span>
-                  </span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="overflow-x-auto rounded-2xl bg-white shadow-card dark:bg-navy-900">
+          <table className="w-full min-w-[640px] text-sm">
+            <thead>
+              <tr className="border-b border-neutral-100 text-left text-xs font-medium text-neutral-500 dark:border-navy-700">
+                <th scope="col" className="px-4 py-3">Photo</th>
+                <th scope="col" className="px-4 py-3">Titre</th>
+                <th scope="col" className="px-4 py-3">Créé par</th>
+                <th scope="col" className="px-4 py-3">Date de création</th>
+                {canManage ? <th scope="col" className="px-4 py-3">Publié</th> : null}
+                {canManage ? <th scope="col" className="px-4 py-3 text-right">Actions</th> : null}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100 dark:divide-navy-700">
+              {data.items.map((n) => (
+                <tr key={n.id} className="transition hover:bg-neutral-50 dark:hover:bg-navy-800">
+                  <td className="px-4 py-2.5"><Thumb news={n} /></td>
+                  <td className="px-4 py-2.5">
+                    <button type="button" onClick={() => setDetailId(n.id)} className={`text-left font-semibold hover:underline ${focus}`}>
+                      {n.titre}
+                    </button>
+                  </td>
+                  <td className="px-4 py-2.5 text-neutral-500">{n.auteur.displayName}</td>
+                  <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">{DATE_FMT.format(new Date(n.createdAt))}</td>
+                  {canManage ? <td className="px-4 py-2.5"><Pastille publiee={n.publiee} /></td> : null}
+                  {canManage ? (
+                    <td className="px-4 py-2.5">
+                      <span className="flex justify-end gap-1.5">
+                        <button type="button" onClick={() => setEdition(n)} className={btnIcone} title="Modifier" aria-label={`Modifier « ${n.titre} »`}>
+                          <Pencil size={14} aria-hidden />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={() => basculer(n)}
+                          className={btnIcone}
+                          title={n.publiee ? 'Dépublier' : 'Publier'}
+                          aria-label={`${n.publiee ? 'Dépublier' : 'Publier'} « ${n.titre} »`}
+                        >
+                          {n.publiee ? <EyeOff size={14} aria-hidden /> : <Eye size={14} aria-hidden />}
+                        </button>
+                        <button type="button" disabled={pending} onClick={() => supprimer(n)} className={`${btnIcone} text-red-600`} title="Supprimer" aria-label={`Supprimer « ${n.titre} »`}>
+                          <Trash2 size={14} aria-hidden />
+                        </button>
+                      </span>
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {pages > 1 ? (
