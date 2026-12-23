@@ -31,7 +31,7 @@ export interface ApkVersion {
 }
 
 /** Nom proposé au téléchargement quand le dépôt n'en donne pas (ou un nom invalide). */
-const NOM_TELECHARGEMENT = 'abc-crm.apk';
+const NOM_TELECHARGEMENT = 'next-crm.apk';
 const NOM_VALIDE = /^[A-Za-z0-9._-]{1,80}\.apk$/;
 
 /** APK de crm-app déposé par le workflow build-apk (lecture seule, chemin fixe côté serveur). */

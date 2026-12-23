@@ -64,7 +64,7 @@ class ChoixProfilScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Nouveau CRM ABC',
+                      'next-crm',
                       style: AppText.t(28, w: FontWeight.w800, c: Colors.white),
                     ),
                     const SizedBox(height: 6),

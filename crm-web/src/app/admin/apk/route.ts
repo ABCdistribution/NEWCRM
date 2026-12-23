@@ -7,7 +7,7 @@ const reponseVide = (status: number) =>
 /**
  * Relais authentifié du téléchargement de l'APK de crm-app (le JWT est en cookie httpOnly, jamais côté
  * navigateur). ADMIN seul, comme l'API (GET /admin/apk/telecharger). Rôle refusé ou session absente : 404.
- * Le flux est relayé tel quel (sans le charger en mémoire) avec le nom de fichier donné par l'API (`abc-crm-<version>.apk`).
+ * Le flux est relayé tel quel (sans le charger en mémoire) avec le nom de fichier donné par l'API (`next-crm-<version>.apk`).
  */
 export async function GET() {
   try {
@@ -38,5 +38,5 @@ export async function GET() {
 
 /** Nom de fichier de l'API s'il est de la forme attendue (lettres, chiffres, `.`, `_`, `-`) ; sinon nom par défaut. */
 function dispositionSure(valeur: string | null): string {
-  return valeur && /^attachment; filename="[A-Za-z0-9._-]{1,80}\.apk"$/.test(valeur) ? valeur : 'attachment; filename="abc-crm.apk"';
+  return valeur && /^attachment; filename="[A-Za-z0-9._-]{1,80}\.apk"$/.test(valeur) ? valeur : 'attachment; filename="next-crm.apk"';
 }

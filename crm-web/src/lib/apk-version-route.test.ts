@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe('GET /admin/apk/[nom]', () => {
   it('exige ADMIN seul', async () => {
-    await appel('abc-crm-1.0.apk');
+    await appel('next-crm-1.0.apk');
     expect(mocks.exigerRole.mock.calls[0][0] as readonly Role[]).toEqual(['ADMIN']);
   });
   it('nom invalide : 404 sans appel API', async () => {
@@ -29,9 +29,9 @@ describe('GET /admin/apk/[nom]', () => {
     expect(mocks.serverFetch).not.toHaveBeenCalled();
   });
   it('relaie vers la route API de la version', async () => {
-    const res = await appel('abc-crm-1.0.apk');
-    expect(mocks.serverFetch.mock.calls[0][0]).toBe('/admin/apk/telecharger/abc-crm-1.0.apk');
+    const res = await appel('next-crm-1.0.apk');
+    expect(mocks.serverFetch.mock.calls[0][0]).toBe('/admin/apk/telecharger/next-crm-1.0.apk');
     expect(res.status).toBe(200);
-    expect(res.headers.get('content-disposition')).toBe('attachment; filename="abc-crm.apk"');
+    expect(res.headers.get('content-disposition')).toBe('attachment; filename="next-crm.apk"');
   });
 });

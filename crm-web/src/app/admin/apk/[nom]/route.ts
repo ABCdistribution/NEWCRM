@@ -42,5 +42,5 @@ export async function GET(_req: Request, { params }: { params: Promise<{ nom: st
 
 /** Nom de fichier de l'API s'il est de la forme attendue ; sinon nom par défaut. */
 function dispositionSure(valeur: string | null): string {
-  return valeur && /^attachment; filename="[A-Za-z0-9._-]{1,80}\.apk"$/.test(valeur) ? valeur : 'attachment; filename="abc-crm.apk"';
+  return valeur && /^attachment; filename="[A-Za-z0-9._-]{1,80}\.apk"$/.test(valeur) ? valeur : 'attachment; filename="next-crm.apk"';
 }

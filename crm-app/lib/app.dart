@@ -17,7 +17,7 @@ import 'features/auth/login_screen.dart';
 import 'features/shell/choix_profil_screen.dart';
 import 'features/shell/shell_screen.dart';
 
-/// Application « CRM ABC » : écran de choix du profil de démonstration, puis coquille du rôle choisi.
+/// Application « next-crm » : écran de choix du profil de démonstration, puis coquille du rôle choisi.
 ///
 /// Le thème (palette bleue ou violette) suit le rôle au niveau de `MaterialApp` : feuilles et dialogues
 /// héritent ainsi de la bonne palette.
@@ -51,7 +51,7 @@ class CrmApp extends ConsumerWidget {
     }
     final retenu = jeux.any((e) => e.bloquant) || (apresConnexion && enCours);
     return MaterialApp(
-      title: 'CRM ABC',
+      title: 'next-crm',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.pour(role?.univers ?? Univers.pilot),
       themeAnimationDuration: Duration.zero,

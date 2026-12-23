@@ -31,15 +31,15 @@ describe('onglet apk', () => {
 
 describe('nom de version APK', () => {
   it('accepte les noms sûrs', () => {
-    expect(nomApkValide('abc-crm-1.2.3.apk')).toBe(true);
-    expect(nomApkValide('abc-crm-manuel-12.apk')).toBe(true);
+    expect(nomApkValide('next-crm-1.2.3.apk')).toBe(true);
+    expect(nomApkValide('next-crm-manuel-12.apk')).toBe(true);
   });
   it('refuse chemins, extensions et types invalides', () => {
     for (const n of ['../x.apk', 'a/b.apk', 'a\\b.apk', 'a..b.apk', 'abc.zip', '.apk x', '', 'a b.apk', 'x'.repeat(90) + '.apk', null, 42, undefined])
       expect(nomApkValide(n)).toBe(false);
   });
   it('chemin de téléchargement encodé, null si invalide', () => {
-    expect(cheminTelechargementVersion('abc-crm-1.0.apk')).toBe('/admin/apk/telecharger/abc-crm-1.0.apk');
+    expect(cheminTelechargementVersion('next-crm-1.0.apk')).toBe('/admin/apk/telecharger/next-crm-1.0.apk');
     expect(cheminTelechargementVersion('../etc/passwd')).toBeNull();
   });
 });

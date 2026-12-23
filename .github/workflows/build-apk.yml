@@ -80,11 +80,11 @@ jobs:
             flutter build apk --release --build-number="$NUMERO_BUILD"
           fi
 
-      - name: Nommer l'APK (abc-crm-<version>.apk)
+      - name: Nommer l'APK (next-crm-<version>.apk)
         id: nom
         run: |
           VERSION=$(sed -n 's/^version: *\([0-9][0-9A-Za-z.-]*\).*/\1/p' pubspec.yaml | head -1)
-          NOM="abc-crm-${VERSION:-0}.apk"
+          NOM="next-crm-${VERSION:-0}.apk"
           cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/$NOM"
           echo "nom=$NOM" >> "$GITHUB_OUTPUT"
 
@@ -127,7 +127,7 @@ jobs:
           mkdir -p "$DEST"
           NOM_SUR=$(printf '%s' "$NOM_APK" | tr -cd 'A-Za-z0-9._-')
           VERSION_SURE=$(printf '%s' "$VERSION" | tr -cd 'A-Za-z0-9._-')
-          # Nom exploitable seulement : forme abc-crm-*.apk, et jamais le nom réservé à la dernière version.
+          # Nom exploitable seulement : forme next-crm-*.apk, et jamais le nom réservé à la dernière version.
           if [[ ! "$NOM_SUR" =~ ^[A-Za-z0-9._-]{1,80}\.apk$ || "$NOM_SUR" == "crm-app.apk" ]]; then
             echo "Nom d'APK invalide : $NOM_SUR" >&2
             exit 1
