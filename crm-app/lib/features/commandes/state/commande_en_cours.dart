@@ -52,6 +52,7 @@ class CommandeEnCours {
     this.note = '',
     this.pas = false,
     this.dateMin = '',
+    this.dateSouhaitee = '',
     this.motifPas = '',
     this.motifAutre = '',
     this.deAttente,
@@ -78,6 +79,9 @@ class CommandeEnCours {
   /// Consigne « Ne pas livrer avant » activée, sa date (`aaaa-mm-jj`) et son motif.
   final bool pas;
   final String dateMin;
+
+  /// Date de livraison souhaitée (facultative, `aaaa-mm-jj`), vide si aucune.
+  final String dateSouhaitee;
   final String motifPas;
   final String motifAutre;
 
@@ -128,6 +132,7 @@ class CommandeEnCours {
     String? note,
     bool? pas,
     String? dateMin,
+    String? dateSouhaitee,
     String? motifPas,
     String? motifAutre,
     bool? masquer,
@@ -144,6 +149,7 @@ class CommandeEnCours {
       note: note ?? this.note,
       pas: pas ?? this.pas,
       dateMin: dateMin ?? this.dateMin,
+      dateSouhaitee: dateSouhaitee ?? this.dateSouhaitee,
       motifPas: motifPas ?? this.motifPas,
       motifAutre: motifAutre ?? this.motifAutre,
       deAttente: deAttente,

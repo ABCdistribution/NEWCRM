@@ -15,6 +15,7 @@ import 'logic/regles_commande.dart';
 import 'state/commande_en_cours.dart';
 import 'state/commande_provider.dart';
 import 'state/sous_onglet_commandes.dart';
+import 'widgets/champ_date.dart';
 import 'widgets/stock_widgets.dart';
 
 /// Panier de la commande en cours (écran empilé `cmd-panier`). Maquette : cmdPanier l.1624-1642.
@@ -47,7 +48,9 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
     final notifier = ref.read(commandeEnCoursProvider.notifier);
     final n = cmd.lignes.length;
     final crmActif = ref.watch(attenteCrmActiveProvider);
-    final livraison = cmd.pas && cmd.dateMin.isNotEmpty
+    final livraison = cmd.dateSouhaitee.isNotEmpty
+        ? 'souhaitée le ${dateFr(cmd.dateSouhaitee)}'
+        : cmd.pas && cmd.dateMin.isNotEmpty
         ? 'à partir du ${dateFr(cmd.dateMin)}'
         : DemoTemps.livraisonPrevue;
     return PageUnivers(
@@ -105,6 +108,22 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              ChampDate(
+                key: const ValueKey('date-souhaitee'),
+                label: 'Date de livraison souhaitée (facultatif)',
+                valeur: cmd.dateSouhaitee,
+                onChanged: notifier.majDateSouhaitee,
+              ),
+              if (cmd.dateSouhaitee.isNotEmpty)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: AppBouton(
+                    'Effacer la date',
+                    petit: true,
+                    pleineLargeur: false,
+                    onPressed: () => notifier.majDateSouhaitee(''),
+                  ),
+                ),
               _CaseConsigne(
                 cochee: cmd.pas,
                 onTap: () {

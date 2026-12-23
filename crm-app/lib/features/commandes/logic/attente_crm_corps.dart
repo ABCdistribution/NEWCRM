@@ -64,6 +64,8 @@ Map<String, Object?> corpsCreation(
     if (commentaire.isNotEmpty) 'commentaire': commentaire,
     if (consigne != null) 'nePasLivrerAvant': consigne.date,
     if (consigne != null) 'motifNePasLivrerAvant': consigne.motif,
+    if (cmd.dateSouhaitee.isNotEmpty)
+      'dateLivraisonSouhaitee': cmd.dateSouhaitee,
     'lignes': lignesPourApi(cmd.lignes, prixDe),
   };
 }
@@ -93,7 +95,10 @@ Map<String, Object?> corpsModification(
       heritee ||
       consigne?.date != crm.nePasLivrerAvant ||
       (consigne != null && consigne.motif != crm.motifNePasLivrerAvant);
+  final souhaitee = cmd.dateSouhaitee.isEmpty ? null : cmd.dateSouhaitee;
   return {
+    if (souhaitee != crm.dateLivraisonSouhaitee)
+      'dateLivraisonSouhaitee': souhaitee,
     if (!memes) 'lignes': lignesPourApi(lignes, prixDe, crm: crm),
     if (commentaire != crm.commentaire || heritee)
       'commentaire': commentaire.isEmpty ? null : commentaire,

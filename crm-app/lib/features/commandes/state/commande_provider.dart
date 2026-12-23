@@ -61,6 +61,7 @@ class CommandeEnCoursNotifier extends Notifier<CommandeEnCours?> {
       note: a.commentaire,
       pas: a.nePasLivrerAvant != null,
       dateMin: a.nePasLivrerAvant ?? '',
+      dateSouhaitee: a.dateLivraisonSouhaitee ?? '',
       motifPas: motif.isEmpty ? '' : (connu ? motif : 'Autre'),
       motifAutre: motif.isNotEmpty && !connu ? motif : '',
       crm: a,
@@ -193,6 +194,10 @@ class CommandeEnCoursNotifier extends Notifier<CommandeEnCours?> {
   void choisirMotif(String motif) => _maj((c) => c.copyWith(motifPas: motif));
 
   void majDateMin(String iso) => _maj((c) => c.copyWith(dateMin: iso));
+
+  /// Date de livraison souhaitée (vide pour l'effacer).
+  void majDateSouhaitee(String iso) =>
+      _maj((c) => c.copyWith(dateSouhaitee: iso));
 
   /// `pas-annuler` : une consigne incomplète est abandonnée, une consigne complète est conservée telle que modifiée.
   void annulerConsigne() => _maj(

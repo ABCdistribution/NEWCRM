@@ -649,6 +649,7 @@ VALIDEE VALIDEE
     String exportMinosErreur "❓"
     DateTime nePasLivrerAvant "❓"
     String motifNePasLivrerAvant "❓"
+    DateTime dateLivraisonSouhaitee "❓"
     DateTime createdAt 
     DateTime updatedAt 
     }

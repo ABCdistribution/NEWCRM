@@ -1290,6 +1290,8 @@ model CommandeApk {
   /// « Ne pas livrer avant » (jour) et son motif (liste de l'app, « Autre » déjà résolu en texte) : le motif est obligatoire dès que la date est posée.
   nePasLivrerAvant      DateTime? @db.Date
   motifNePasLivrerAvant String?
+  /// Date de livraison souhaitée (jour, facultative) : simple souhait, distinct du « ne pas livrer avant » (consigne impérative).
+  dateLivraisonSouhaitee DateTime? @db.Date
 
   lignes CommandeApkLigne[]
 

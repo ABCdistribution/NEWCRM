@@ -45,6 +45,11 @@ export class UpdateCommandeApkDto {
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'nePasLivrerAvant : date au format aaaa-mm-jj' })
   nePasLivrerAvant?: string | null;
 
+  @ApiPropertyOptional({ nullable: true, description: 'Date de livraison souhaitée (yyyy-mm-dd, pas dans le passé) ; null efface', example: '2026-12-01' })
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'dateLivraisonSouhaitee : date au format aaaa-mm-jj' })
+  dateLivraisonSouhaitee?: string | null;
+
   @ApiPropertyOptional({ nullable: true, maxLength: 200 })
   @IsOptional()
   @IsString()

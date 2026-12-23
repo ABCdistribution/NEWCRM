@@ -39,6 +39,7 @@ class CommandeAttenteCrm {
     this.commentaire = '',
     this.nePasLivrerAvant,
     this.motifNePasLivrerAvant,
+    this.dateLivraisonSouhaitee,
     this.consigneHeritee = false,
     this.emailValidation,
     this.emailEnvoyeLe,
@@ -65,6 +66,9 @@ class CommandeAttenteCrm {
   /// Consigne « Ne pas livrer avant » : date `aaaa-mm-jj` et motif (texte, « Autre » déjà résolu) ; nuls sans consigne.
   final String? nePasLivrerAvant;
   final String? motifNePasLivrerAvant;
+
+  /// Date de livraison souhaitée (`aaaa-mm-jj`), nulle si aucune.
+  final String? dateLivraisonSouhaitee;
 
   /// Vrai si la consigne vient de l'ancien format (première ligne du commentaire) et pas des champs de l'API : le
   /// prochain enregistrement la migre.
@@ -143,6 +147,7 @@ CommandeAttenteCrm? commandeAttenteDepuisJson(Map<String, dynamic> j) {
     motifNePasLivrerAvant: heritee
         ? (ancien.motif.isEmpty ? null : ancien.motif)
         : (date == null ? null : _texte(j['motifNePasLivrerAvant'])),
+    dateLivraisonSouhaitee: _jour(j['dateLivraisonSouhaitee']),
     consigneHeritee: heritee,
     emailValidation: _texte(j['emailValidation']),
     emailEnvoyeLe: _date(j['emailEnvoyeLe']),

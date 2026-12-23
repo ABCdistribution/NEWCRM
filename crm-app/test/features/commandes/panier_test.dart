@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:crm_app/core/models/models.dart';
 import 'package:crm_app/core/nav/nav.dart';
 import 'package:crm_app/core/state/state.dart';
+import 'package:crm_app/features/commandes/ne_pas_livrer_avant_sheet.dart';
 import 'package:crm_app/features/commandes/prise_commande_screen.dart';
 import 'package:crm_app/features/commandes/state/attente_provider.dart';
 import 'package:crm_app/features/commandes/state/commande_provider.dart';
@@ -62,13 +63,19 @@ Future<void> _versPanier(WidgetTester tester) async {
 
 /// Choisit une date dans le sélecteur de date de la feuille « Ne pas livrer avant… ».
 Future<void> _choisirDate(WidgetTester tester, String jour) async {
-  await tester.tap(find.text('jj/mm/aaaa'));
+  await tester.tap(champDateConsigne);
   await tester.pumpAndSettle();
   await tester.tap(find.text(jour));
   await tester.pump();
   await tester.tap(find.text('OK'));
   await tester.pumpAndSettle();
 }
+
+/// Champ date de la feuille « Ne pas livrer avant » (le panier a aussi son champ de date souhaitée).
+final champDateConsigne = find.descendant(
+  of: find.byType(NePasLivrerAvantSheet),
+  matching: find.text('jj/mm/aaaa'),
+);
 
 void main() {
   setUpAll(chargerInter);
@@ -200,7 +207,7 @@ void main() {
       expect(find.text('Impératif'), findsOneWidget);
       expect(find.text('Inventaire'), findsOneWidget);
       expect(find.text('Ne pas livrer avant le *'), findsOneWidget);
-      expect(find.text('jj/mm/aaaa'), findsOneWidget);
+      expect(champDateConsigne, findsOneWidget);
       expect(_conteneur(tester).read(commandeEnCoursProvider)!.pas, isTrue);
 
       await tester.tap(find.text('Annuler'));
@@ -307,7 +314,7 @@ void main() {
       await _versPanier(tester);
       await tester.tap(find.text('Ne pas livrer avant une date précise'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('jj/mm/aaaa'));
+      await tester.tap(champDateConsigne);
       await tester.pumpAndSettle();
       // Le 4 novembre 2026 est le premier jour proposé : le 3 est inactif.
       final picker = tester.widget<CalendarDatePicker>(

@@ -5,6 +5,7 @@ export interface CommandePourMail {
   dateCommande: Date;
   commentaire: string | null;
   nePasLivrerAvant?: Date | null;
+  dateLivraisonSouhaitee?: Date | null;
   motifNePasLivrerAvant?: string | null;
   promoteur: { displayName: string };
   client: { enseigne: string | null; ville: string | null; codeAs400: string | null };
@@ -45,6 +46,10 @@ export function construireMailCommande(c: CommandePourMail): { subject: string; 
   const jourLivraison = c.nePasLivrerAvant
     ? c.nePasLivrerAvant.toISOString().slice(0, 10).split('-').reverse().join('/')
     : null;
+  const jourSouhaite = c.dateLivraisonSouhaitee
+    ? c.dateLivraisonSouhaitee.toISOString().slice(0, 10).split('-').reverse().join('/')
+    : null;
+  const souhaitee = jourSouhaite ? `Livraison souhaitée le ${jourSouhaite}` : null;
   const nePasLivrer = jourLivraison
     ? `Ne pas livrer avant le ${jourLivraison}${c.motifNePasLivrerAvant ? ` — ${c.motifNePasLivrerAvant}` : ''}`
     : null;
@@ -58,6 +63,7 @@ export function construireMailCommande(c: CommandePourMail): { subject: string; 
     ...lignes.map((l) => `- ${l.code} ${l.libelle} : ${l.quantite}${l.prix !== null ? ` x ${euro.format(l.prix)}` : ''}`),
     '',
     `Total indicatif : ${euro.format(total)} (hors taxes éventuelles, la facturation reste établie par l'ERP)`,
+    ...(souhaitee ? ['', souhaitee] : []),
     ...(nePasLivrer ? ['', nePasLivrer] : []),
     ...(commentaire ? ['', `Commentaire : ${commentaire}`] : []),
     '',
@@ -81,6 +87,7 @@ export function construireMailCommande(c: CommandePourMail): { subject: string; 
     `<tbody>${lignesHtml}</tbody></table>` +
     `<p>Total indicatif : <strong>${e(euro.format(total))}</strong> ` +
     `<em>(la facturation reste établie par l'ERP)</em></p>` +
+    (souhaitee ? `<p><strong>${e(souhaitee)}</strong></p>` : '') +
     (nePasLivrer ? `<p><strong>${e(nePasLivrer)}</strong></p>` : '') +
     (commentaire ? `<p>Commentaire : ${e(commentaire).replace(/\r?\n/g, '<br>')}</p>` : '') +
     `<p>Merci de répondre à ce mail pour confirmer la commande ou demander une modification.</p>`;

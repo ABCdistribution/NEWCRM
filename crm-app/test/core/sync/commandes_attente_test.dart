@@ -311,6 +311,31 @@ void main() {
       },
     );
 
+    test(
+      'date de livraison souhaitée : envoyée en création, absente sinon',
+      () {
+        const avec = CommandeEnCours(
+          magasinId: 'm8',
+          lignes: [LigneCommande('a2', 1)],
+          dateSouhaitee: '2026-12-30',
+        );
+        final corps = corpsCreation(
+          avec,
+          idApk: 'ABCD123456',
+          maintenant: DateTime.utc(2026, 12, 23),
+          prixDe: prix,
+        );
+        expect(corps['dateLivraisonSouhaitee'], '2026-12-30');
+        final sans = corpsCreation(
+          avec.copyWith(dateSouhaitee: ''),
+          idApk: 'ABCD123456',
+          maintenant: DateTime.utc(2026, 12, 23),
+          prixDe: prix,
+        );
+        expect(sans.containsKey('dateLivraisonSouhaitee'), isFalse);
+      },
+    );
+
     test('consigne incomplète (sans motif) : non envoyée', () {
       final corps = corpsCreation(
         const CommandeEnCours(

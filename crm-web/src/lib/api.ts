@@ -280,6 +280,7 @@ export type CommandeApkRow = {
   valideeLe: string | null;
   nePasLivrerAvant: string | null;
   motifNePasLivrerAvant: string | null;
+  dateLivraisonSouhaitee: string | null;
   client: { id: string; codeAs400: string; enseigne: string; ville: string | null; niveauClass: string | null };
   promoteur: { id: string; displayName: string };
   integree: boolean;
@@ -390,6 +391,7 @@ export type CommandeApkDetail = {
   exporteeMinosLe: string | null;
   nePasLivrerAvant: string | null;
   motifNePasLivrerAvant: string | null;
+  dateLivraisonSouhaitee: string | null;
   client: { id: string; codeAs400: string; enseigne: string; ville: string | null; niveauClass: string | null; email: string | null };
   promoteur: { id: string; displayName: string };
   lignes: {

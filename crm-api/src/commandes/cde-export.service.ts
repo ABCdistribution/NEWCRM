@@ -43,6 +43,12 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
     return (process.env.CDE_EXPORT_EXCLUS ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
   }
 
+  /** Délai (ms) entre la validation d'une commande et son dépôt pour Minos : CDE_EXPORT_DELAI_MIN, 60 min par défaut. */
+  private get delaiMs(): number {
+    const v = Number(process.env.CDE_EXPORT_DELAI_MIN?.trim());
+    return (Number.isFinite(v) && v >= 0 && process.env.CDE_EXPORT_DELAI_MIN?.trim() ? v : 60) * 60_000;
+  }
+
   /** Jour AAAA-MM-JJ (Paris) avant lequel aucune commande n'est exportée : CDE_EXPORT_DEPUIS si valide, sinon le défaut. */
   private readonly depuisJour = (() => {
     const v = process.env.CDE_EXPORT_DEPUIS?.trim();
@@ -150,7 +156,11 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
           // Comptes de test : leurs commandes ne descendent jamais à Minos (CDE_EXPORT_EXCLUS = identifiants séparés par des virgules).
           ...(this.exclus.length > 0 ? { promoteur: { username: { notIn: this.exclus } } } : {}),
           // Borne large (minuit en heure d'été) ; le jour de Paris exact est revérifié ci-dessous.
-          valideeLe: { gte: new Date(`${this.depuisJour}T00:00:00+02:00`) },
+          // Délai temporaire (phase de test) : une commande n'est déposée qu'après CDE_EXPORT_DELAI_MIN minutes (60 par défaut ; 0 = aucun délai).
+          valideeLe: {
+            gte: new Date(`${this.depuisJour}T00:00:00+02:00`),
+            lte: new Date(Date.now() - this.delaiMs),
+          },
           // Les commandes déjà signalées (EAN manquant…) ne doivent pas occuper le lot : elles sont ignorées jusqu'au redémarrage.
           ...(this.dejaSignalees.size > 0 ? { id: { notIn: [...this.dejaSignalees] } } : {}),
         },
@@ -164,6 +174,7 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
           commentaire: true,
           dateCommande: true,
           nePasLivrerAvant: true,
+          dateLivraisonSouhaitee: true,
           client: { select: { eanClient: true, codeAs400: true } },
           lignes: {
             orderBy: { ordre: 'asc' },
@@ -182,8 +193,8 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
           codeClientAs400: c.client.codeAs400,
           dateCommande,
           reference: c.commentaire,
-          // Pas de date de livraison souhaitée saisie : « ne pas livrer avant » si posée, sinon le jour de commande.
-          dateLivraison: c.nePasLivrerAvant ? c.nePasLivrerAvant.toISOString().slice(0, 10).replace(/-/g, '') : dateCommande,
+          // La plus tardive de la date souhaitée et de « ne pas livrer avant » ; aucune des deux : le jour de commande.
+          dateLivraison: dateLivraisonMinos(c.dateLivraisonSouhaitee, c.nePasLivrerAvant, dateCommande),
         };
         const lignes = c.lignes.map((l) => ({ eanProduit: l.article.gencode ?? '', quantite: l.quantite }));
         const erreurs = verifierCde(entete, lignes);
@@ -245,4 +256,12 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
       this.enCours = false;
     }
   }
+}
+
+/** Date de livraison du fichier Minos (AAAAMMJJ) : la plus tardive des deux dates saisies, sinon `parDefaut`. */
+function dateLivraisonMinos(souhaitee: Date | null, pasAvant: Date | null, parDefaut: string): string {
+  const dates = [souhaitee, pasAvant].filter((d): d is Date => d !== null);
+  if (dates.length === 0) return parDefaut;
+  const retenue = dates.reduce((a, b) => (b > a ? b : a));
+  return retenue.toISOString().slice(0, 10).replace(/-/g, '');
 }

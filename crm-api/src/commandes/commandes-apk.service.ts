@@ -34,12 +34,19 @@ function aujourdhuiParis(): string {
 }
 
 /** yyyy-mm-dd valide (ex. 2026-02-30 refusé) -> Date UTC minuit pour une colonne DATE. */
-function lireJour(valeur: string): Date {
+function lireJour(valeur: string, champ = 'nePasLivrerAvant'): Date {
   const d = new Date(`${valeur}T00:00:00.000Z`);
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== valeur) {
-    throw new BadRequestException('nePasLivrerAvant : date invalide');
+    throw new BadRequestException(`${champ} : date invalide`);
   }
   return d;
+}
+
+/** Date de livraison souhaitée : facultative, `null` efface. Un simple souhait : une date déjà passée (commande saisie hors ligne) n'est pas refusée. */
+function resoudreSouhaitee(valeur: string | null | undefined): Date | null | undefined {
+  if (valeur === undefined || valeur === null) return valeur;
+  const date = lireJour(valeur, 'dateLivraisonSouhaitee');
+  return date;
 }
 
 const jourTexte = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
@@ -167,6 +174,7 @@ export class CommandesApkService {
         emailValidation: true,
         nePasLivrerAvant: true,
         motifNePasLivrerAvant: true,
+        dateLivraisonSouhaitee: true,
       },
     });
     if (!commande) throw new NotFoundException(`Commande mobile ${id} introuvable`);
@@ -196,6 +204,7 @@ export class CommandesApkService {
         statut: existante.statut,
         nePasLivrerAvant: jourTexte(existante.nePasLivrerAvant),
         motifNePasLivrerAvant: existante.motifNePasLivrerAvant,
+        dateLivraisonSouhaitee: jourTexte(existante.dateLivraisonSouhaitee),
         dejaSynchronisee: true,
       };
     }
@@ -221,6 +230,7 @@ export class CommandesApkService {
         valideeLe: statut === StatutCommandeApk.VALIDEE ? new Date() : null,
         nePasLivrerAvant: livraison.nePasLivrerAvant ?? null,
         motifNePasLivrerAvant: livraison.motifNePasLivrerAvant ?? null,
+        dateLivraisonSouhaitee: resoudreSouhaitee(dto.dateLivraisonSouhaitee) ?? null,
         lignes: {
           create: dto.lignes.map((l, i) => ({
             ordre: i + 1,
@@ -240,6 +250,7 @@ export class CommandesApkService {
       statut: commande.statut,
       nePasLivrerAvant: jourTexte(commande.nePasLivrerAvant),
       motifNePasLivrerAvant: commande.motifNePasLivrerAvant,
+      dateLivraisonSouhaitee: jourTexte(commande.dateLivraisonSouhaitee),
       dejaSynchronisee: false,
     };
   }
@@ -288,6 +299,7 @@ export class CommandesApkService {
         exporteeMinosLe: true,
         nePasLivrerAvant: true,
         motifNePasLivrerAvant: true,
+        dateLivraisonSouhaitee: true,
         client: { select: { id: true, codeAs400: true, enseigne: true, ville: true, niveauClass: true, email: true } },
         promoteur: { select: { id: true, displayName: true } },
         lignes: {
@@ -315,6 +327,7 @@ export class CommandesApkService {
     return {
       ...commande,
       nePasLivrerAvant: jourTexte(commande.nePasLivrerAvant),
+      dateLivraisonSouhaitee: jourTexte(commande.dateLivraisonSouhaitee),
       integree: erp !== null,
       numeroErp: erp?.numero ?? null,
       totalIndicatif: commande.lignes.reduce(
@@ -376,6 +389,7 @@ export class CommandesApkService {
           valideeLe: true,
           nePasLivrerAvant: true,
           motifNePasLivrerAvant: true,
+          dateLivraisonSouhaitee: true,
           ...selectHorodatageSansSuppression(depuis),
           client: { select: { id: true, codeAs400: true, enseigne: true, ville: true, niveauClass: true } },
           promoteur: { select: { id: true, displayName: true } },
@@ -414,6 +428,7 @@ export class CommandesApkService {
         ...r,
         livraison: livraisonDe(r),
         nePasLivrerAvant: jourTexte(r.nePasLivrerAvant),
+        dateLivraisonSouhaitee: jourTexte(r.dateLivraisonSouhaitee),
         integree: r.statut === StatutCommandeApk.VALIDEE && erpParIdApk.has(r.idCommandeApk),
         // Commande ERP portant le même idCommandeApk (lien vers /commandes/[id] côté web), null tant que non intégrée.
         commandeErp: r.statut === StatutCommandeApk.VALIDEE ? (erpParIdApk.get(r.idCommandeApk) ?? null) : null,
@@ -443,6 +458,7 @@ export class CommandesApkService {
           ...(dto.commentaire !== undefined ? { commentaire: dto.commentaire?.trim() || null } : {}),
           ...(dto.emailValidation !== undefined ? { emailValidation: dto.emailValidation?.trim() || null } : {}),
           ...livraison,
+          ...(dto.dateLivraisonSouhaitee !== undefined ? { dateLivraisonSouhaitee: resoudreSouhaitee(dto.dateLivraisonSouhaitee) } : {}),
         },
       });
       if (maj.count === 0) throw this.conflitValidee();
@@ -568,6 +584,7 @@ export class CommandesApkService {
         commentaire: true,
         nePasLivrerAvant: true,
         motifNePasLivrerAvant: true,
+        dateLivraisonSouhaitee: true,
         promoteur: { select: { displayName: true, email: true } },
         client: {
           select: {
@@ -591,7 +608,7 @@ export class CommandesApkService {
       },
     });
     const numeroBrut = detail.numeroMinos ?? 0;
-    const livraison = detail.nePasLivrerAvant ?? new Date(detail.dateCommande.getTime() + 7 * 86_400_000);
+    const livraison = [detail.dateLivraisonSouhaitee, detail.nePasLivrerAvant].filter((d): d is Date => d !== null).sort((a, b) => b.getTime() - a.getTime())[0] ?? new Date(detail.dateCommande.getTime() + 7 * 86_400_000);
     const donnees: DonneesBonCommande = {
       numero: numeroSur15(numeroBrut),
       date: detail.dateCommande,

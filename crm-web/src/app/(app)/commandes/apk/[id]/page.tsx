@@ -156,6 +156,12 @@ export default async function CommandeApkDetailPage({ params }: { params: Promis
               </dd>
             </div>
           ) : null}
+          {commande.dateLivraisonSouhaitee ? (
+            <div>
+              <dt className="text-xs text-neutral-400">Livraison souhaitée</dt>
+              <dd className="mt-0.5">{commande.dateLivraisonSouhaitee.split('-').reverse().join('/')}</dd>
+            </div>
+          ) : null}
           {commande.nePasLivrerAvant ? (
             <div>
               <dt className="text-xs text-neutral-400">Ne pas livrer avant</dt>
