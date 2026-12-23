@@ -2,6 +2,7 @@
  * Nouveautés de chaque version de l'application mobile, de la plus récente à la plus ancienne. L'onglet « Application
  * mobile » de `/admin` affiche celles de l'APK déposé et tout l'historique.
  * À chaque construction d'APK (tag `apk-*`), ajouter une entrée en tête, avec le nom du tag, AVANT de poser le tag.
+ * Une reconstruction sans nouveauté (simple changement de numéro) ne crée pas d'entrée : remplacer le tag de la précédente.
  */
 export type VersionApk = { tag: string; date: string; nouveautes: string[] };
 
@@ -11,16 +12,6 @@ export const VERSIONS_APK: VersionApk[] = [
     date: '2026-12-23',
     nouveautes: [
       'Version 1.0.2',
-      'Date de livraison souhaitée obligatoire pour envoyer une commande (à ABC ou par mail)',
-      'Panier : « Mettre en attente » sur sa ligne, les deux envois en dessous',
-      'Icône d’agenda pour l’onglet Planning',
-      'Cadre vide supprimé sous la remarque pour l’ADV',
-    ],
-  },
-  {
-    tag: 'apk-20261223-2',
-    date: '2026-12-23',
-    nouveautes: [
       'Date de livraison souhaitée obligatoire pour envoyer une commande (à ABC ou par mail)',
       'Panier : « Mettre en attente » sur sa ligne, les deux envois en dessous',
       'Icône d’agenda pour l’onglet Planning',
