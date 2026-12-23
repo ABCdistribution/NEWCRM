@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'app.dart';
 import 'core/auth/session.dart';
@@ -18,6 +19,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr_FR');
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // L'écran ne se met pas en veille tant que l'appli est au premier plan (relâché de lui-même en arrière-plan).
+  try {
+    await WakelockPlus.enable();
+  } catch (_) {
+    // Confort : jamais bloquant.
+  }
   final base = await ouvrirBaseLocale();
   // Les photos restées sans visite (abandonnée ou expirée) sont effacées ; celles d'une visite en cours enregistrée sont
   // gardées avec elle.
