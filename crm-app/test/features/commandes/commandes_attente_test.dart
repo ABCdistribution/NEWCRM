@@ -303,7 +303,6 @@ void main() {
     testWidgets('valider sans modification : seulement POST valider', (
       tester,
     ) async {
-      _serveur.commandes['c1']!['dateLivraisonSouhaitee'] = dateLivraisonTest();
       await ouvrirPanier(tester);
       await toucher(tester, find.text('Envoyer à ABC'));
       expect(_serveur.ecritures.map((e) => '${e.$1} ${e.$2}'), [
@@ -338,8 +337,11 @@ void main() {
       bool dernier = false,
     }) async {
       // Les commandes du CRM portent déjà leur date souhaitée : l'envoi n'a rien à modifier avant le mail.
+      // Celles qui ont une consigne « ne pas livrer avant » n'en ont pas : la consigne la remplace.
       for (final commande in _serveur.commandes.values) {
-        commande['dateLivraisonSouhaitee'] = dateLivraisonTest();
+        if (commande['nePasLivrerAvant'] == null) {
+          commande['dateLivraisonSouhaitee'] = dateLivraisonTest();
+        }
       }
       final c = await _ouvrir(tester, fiches: fiches);
       await toucher(tester, find.text('En attente (2)'));

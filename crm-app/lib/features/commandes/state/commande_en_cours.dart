@@ -82,6 +82,9 @@ class CommandeEnCours {
 
   /// Date de livraison souhaitée (facultative, `aaaa-mm-jj`), vide si aucune.
   final String dateSouhaitee;
+
+  /// Date souhaitée à envoyer : aucune quand « ne pas livrer avant » est posé, qui la remplace.
+  String get dateSouhaiteeRetenue => pas ? '' : dateSouhaitee;
   final String motifPas;
   final String motifAutre;
 

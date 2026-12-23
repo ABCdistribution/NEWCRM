@@ -149,7 +149,13 @@ Future<void> mettreEnAttente(BuildContext context, WidgetRef ref) async {
 /// La date de livraison souhaitée est obligatoire pour envoyer la commande (à ABC ou par mail), pas pour la mettre
 /// en attente. Renvoie vrai, avec un message, si elle manque ou est passée.
 bool refuserSansDateSouhaitee(BuildContext context, CommandeEnCours cmd) {
-  final date = DateTime.tryParse(cmd.dateSouhaitee);
+  // « Ne pas livrer avant » remplace la date souhaitée.
+  if (cmd.pas) {
+    if (cmd.consigneComplete) return false;
+    AppToast.show(context, 'Complétez la consigne « Ne pas livrer avant ».');
+    return true;
+  }
+  final date = DateTime.tryParse(cmd.dateSouhaiteeRetenue);
   if (date != null && !date.isBefore(DemoTemps.aujourdhui)) return false;
   AppToast.show(
     context,

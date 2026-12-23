@@ -48,8 +48,8 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
     final notifier = ref.read(commandeEnCoursProvider.notifier);
     final n = cmd.lignes.length;
     final crmActif = ref.watch(attenteCrmActiveProvider);
-    final livraison = cmd.dateSouhaitee.isNotEmpty
-        ? 'souhaitée le ${dateFr(cmd.dateSouhaitee)}'
+    final livraison = cmd.dateSouhaiteeRetenue.isNotEmpty
+        ? 'souhaitée le ${dateFr(cmd.dateSouhaiteeRetenue)}'
         : cmd.pas && cmd.dateMin.isNotEmpty
         ? 'à partir du ${dateFr(cmd.dateMin)}'
         : DemoTemps.livraisonPrevue;
@@ -108,22 +108,24 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ChampDate(
-                key: const ValueKey('date-souhaitee'),
-                label: 'Date de livraison souhaitée (obligatoire)',
-                valeur: cmd.dateSouhaitee,
-                onChanged: notifier.majDateSouhaitee,
-              ),
-              if (cmd.dateSouhaitee.isNotEmpty)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: AppBouton(
-                    'Effacer la date',
-                    petit: true,
-                    pleineLargeur: false,
-                    onPressed: () => notifier.majDateSouhaitee(''),
-                  ),
+              if (!cmd.pas) ...[
+                ChampDate(
+                  key: const ValueKey('date-souhaitee'),
+                  label: 'Date de livraison souhaitée (obligatoire)',
+                  valeur: cmd.dateSouhaitee,
+                  onChanged: notifier.majDateSouhaitee,
                 ),
+                if (cmd.dateSouhaitee.isNotEmpty)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: AppBouton(
+                      'Effacer la date',
+                      petit: true,
+                      pleineLargeur: false,
+                      onPressed: () => notifier.majDateSouhaitee(''),
+                    ),
+                  ),
+              ],
               _CaseConsigne(
                 cochee: cmd.pas,
                 onTap: () {

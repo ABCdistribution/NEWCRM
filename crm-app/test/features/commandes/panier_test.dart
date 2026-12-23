@@ -282,6 +282,27 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
     });
 
+    testWidgets(
+      'la consigne remplace la date souhaitée : champ masqué, envoi sans elle',
+      (tester) async {
+        await _preparer(tester);
+        await _versPanier(tester);
+        expect(find.byKey(const ValueKey('date-souhaitee')), findsOneWidget);
+        await tester.tap(find.text('Ne pas livrer avant une date précise'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Impératif'));
+        await tester.pump();
+        await _choisirDate(tester, '16');
+        await tester.tap(find.text('Valider'));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('date-souhaitee')), findsNothing);
+        await tester.tap(find.text('Envoyer à ABC'));
+        await tester.pumpAndSettle();
+        expect(_conteneur(tester).read(commandeEnCoursProvider), isNull);
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
     testWidgets('une consigne complète s’affiche dans le panier et se modifie', (
       tester,
     ) async {
