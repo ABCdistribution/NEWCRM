@@ -319,6 +319,9 @@ void main() {
         );
         c.read(commandeEnCoursProvider.notifier).demarrer(magasinId: _client);
         c.read(commandeEnCoursProvider.notifier).ajouter(_art);
+        c
+            .read(commandeEnCoursProvider.notifier)
+            .majDateSouhaitee(dateLivraisonTest());
         await tester.tap(find.text('go'));
         await tester.pump();
         await attendreReel(tester, () => serveur.commandes.isNotEmpty);
@@ -353,6 +356,9 @@ void main() {
         );
         c.read(commandeEnCoursProvider.notifier).demarrer(magasinId: 'm1');
         c.read(commandeEnCoursProvider.notifier).ajouter('a1');
+        c
+            .read(commandeEnCoursProvider.notifier)
+            .majDateSouhaitee(dateLivraisonTest());
         await tester.tap(find.text('go'));
         await tester.pumpAndSettle();
         expect(c.read(commandeEnCoursProvider), isNull);

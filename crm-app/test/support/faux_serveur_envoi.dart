@@ -63,6 +63,7 @@ const _clesCommande = {
   'emailValidation',
   'nePasLivrerAvant',
   'motifNePasLivrerAvant',
+  'dateLivraisonSouhaitee',
   'lignes',
 };
 

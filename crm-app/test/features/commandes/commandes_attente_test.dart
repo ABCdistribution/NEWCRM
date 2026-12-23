@@ -279,6 +279,7 @@ void main() {
           find.byKey(const ValueKey('note-adv')).first,
           'Dernière précision',
         );
+        await daterLivraison(tester);
         await toucher(tester, find.text('Envoyer à ABC'));
         expect(_serveur.ecritures.map((e) => '${e.$1} ${e.$2}'), [
           'PATCH /commandes/apk/c1',
@@ -302,6 +303,7 @@ void main() {
     testWidgets('valider sans modification : seulement POST valider', (
       tester,
     ) async {
+      _serveur.commandes['c1']!['dateLivraisonSouhaitee'] = dateLivraisonTest();
       await ouvrirPanier(tester);
       await toucher(tester, find.text('Envoyer à ABC'));
       expect(_serveur.ecritures.map((e) => '${e.$1} ${e.$2}'), [
@@ -335,6 +337,10 @@ void main() {
       Map<String, FicheClient?> fiches = const {},
       bool dernier = false,
     }) async {
+      // Les commandes du CRM portent déjà leur date souhaitée : l'envoi n'a rien à modifier avant le mail.
+      for (final commande in _serveur.commandes.values) {
+        commande['dateLivraisonSouhaitee'] = dateLivraisonTest();
+      }
       final c = await _ouvrir(tester, fiches: fiches);
       await toucher(tester, find.text('En attente (2)'));
       await toucher(
@@ -527,6 +533,7 @@ void main() {
       'envoi par mail d’une commande pas encore au CRM : elle y est d’abord créée',
       (tester) async {
         final c = await panierNeuf(tester);
+        await daterLivraison(tester);
         await toucher(tester, find.text('✉ Envoyer par mail'));
         final champ = find.descendant(
           of: find.byType(FeuilleBase),

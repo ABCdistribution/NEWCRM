@@ -146,6 +146,20 @@ Future<void> mettreEnAttente(BuildContext context, WidgetRef ref) async {
   _retourListe(context, role);
 }
 
+/// La date de livraison souhaitée est obligatoire pour envoyer la commande (à ABC ou par mail), pas pour la mettre
+/// en attente. Renvoie vrai, avec un message, si elle manque ou est passée.
+bool refuserSansDateSouhaitee(BuildContext context, CommandeEnCours cmd) {
+  final date = DateTime.tryParse(cmd.dateSouhaitee);
+  if (date != null && !date.isBefore(DemoTemps.aujourdhui)) return false;
+  AppToast.show(
+    context,
+    date == null
+        ? 'Indiquez la date de livraison souhaitée avant d’envoyer la commande.'
+        : 'La date de livraison souhaitée est passée : choisissez-en une autre.',
+  );
+  return true;
+}
+
 /// « ✓ Valider » (`cmd-valider`) : contrôles, puis la commande est ajoutée au suivi de livraison.
 ///
 /// Une commande reprise du CRM y est d'abord enregistrée si elle a été modifiée, puis validée : elle quitte la liste
@@ -180,6 +194,8 @@ Future<void> validerCommande(BuildContext context, WidgetRef ref) async {
     AppRoutes.nePasLivrerAvant(context);
     return;
   }
+
+  if (refuserSansDateSouhaitee(context, cmd)) return;
 
   final c = ProviderScope.containerOf(context);
   final auCrm = cmd.crm != null && c.read(attenteCrmActiveProvider);

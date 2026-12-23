@@ -1,3 +1,4 @@
+import 'package:crm_app/features/commandes/state/commande_provider.dart';
 import 'package:crm_app/app.dart';
 import 'package:crm_app/core/auth/session.dart';
 import 'package:crm_app/core/models/models.dart';
@@ -120,3 +121,15 @@ Future<void> lancerApp(
   await tester.tap(find.text(role.profil.libelle));
   await tester.pumpAndSettle();
 }
+
+/// Renseigne la date de livraison souhaitée de la commande en cours (obligatoire pour l'envoyer).
+Future<void> daterLivraison(WidgetTester tester) async {
+  final c = ProviderScope.containerOf(tester.element(find.byType(MaterialApp)));
+  c
+      .read(commandeEnCoursProvider.notifier)
+      .majDateSouhaitee(dateLivraisonTest());
+  await tester.pump();
+}
+
+/// Une date de livraison acceptée, en démonstration comme en session réelle (horloges différentes) : fixe et lointaine.
+String dateLivraisonTest() => '2027-06-15';

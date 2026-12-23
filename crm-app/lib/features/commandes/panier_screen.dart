@@ -110,7 +110,7 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
             children: [
               ChampDate(
                 key: const ValueKey('date-souhaitee'),
-                label: 'Date de livraison souhaitée (facultatif)',
+                label: 'Date de livraison souhaitée (obligatoire)',
                 valeur: cmd.dateSouhaitee,
                 onChanged: notifier.majDateSouhaitee,
               ),
@@ -150,42 +150,63 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
           hint: 'Ex. prévenir le chef de rayon',
           lignes: 3,
         ),
-        if (crmActif) _BlocCrm(cmd: cmd),
+        if (crmActif && cmd.crm != null) _BlocCrm(cmd: cmd),
       ],
-      bas: BarreBasse(
+      // « Mettre en attente » seul sur sa ligne, les deux envois dessous.
+      bas: BarreBasse.libre(
         blanc: true,
-        enfants: [
-          AppBouton(
-            cmd.crm == null
-                ? '⏸ Mettre en attente'
-                : '⏸ Enregistrer en attente',
-            variante: VarianteBouton.tonal,
-            onPressed: () => mettreEnAttente(context, ref),
-          ),
-          if (crmActif)
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             AppBouton(
-              '✉ Envoyer par mail',
+              cmd.crm == null
+                  ? '⏸ Mettre en attente'
+                  : '⏸ Enregistrer en attente',
               variante: VarianteBouton.tonal,
-              onPressed: cmd.lignes.isEmpty
-                  ? null
-                  : () => ouvrirEnvoiMail(context),
+              onPressed: () => mettreEnAttente(context, ref),
             ),
-          AppBouton(
-            'Envoyer à ABC',
-            variante: VarianteBouton.plein,
-            onPressed: () {
-              // Envoyée par mail au client : elle attend sa confirmation, elle ne part pas à Minos d'ici.
-              if (cmd.crm?.emailEnvoyeLe != null) {
-                AppToast.show(
-                  context,
-                  'Cette commande a été envoyée par mail au client : elle attend sa confirmation.',
-                );
-                return;
-              }
-              validerCommande(context, ref);
-            },
-          ),
-        ],
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (crmActif) ...[
+                  Expanded(
+                    child: AppBouton(
+                      '✉ Envoyer par mail',
+                      variante: VarianteBouton.tonal,
+                      onPressed: cmd.lignes.isEmpty
+                          ? null
+                          : () {
+                              if (refuserSansDateSouhaitee(context, cmd)) {
+                                return;
+                              }
+                              ouvrirEnvoiMail(context);
+                            },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: AppBouton(
+                    'Envoyer à ABC',
+                    variante: VarianteBouton.plein,
+                    onPressed: () {
+                      // Envoyée par mail au client : elle attend sa confirmation, elle ne part pas à Minos d'ici.
+                      if (cmd.crm?.emailEnvoyeLe != null) {
+                        AppToast.show(
+                          context,
+                          'Cette commande a été envoyée par mail au client : elle attend sa confirmation.',
+                        );
+                        return;
+                      }
+                      validerCommande(context, ref);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

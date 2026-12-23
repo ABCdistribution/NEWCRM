@@ -193,6 +193,7 @@ void main() {
       await tester.pump();
       await tester.tap(find.text('Voir le panier ›'));
       await tester.pumpAndSettle();
+      await daterLivraison(tester);
       await tester.tap(find.text('Envoyer à ABC'));
       await tester.pumpAndSettle();
       final commande = store(tester).commandes.first;
