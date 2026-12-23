@@ -7,6 +7,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../core/data/data.dart';
 import '../../core/logic/logic.dart';
 import '../../core/models/models.dart';
+import '../../core/son_scan.dart';
 import '../../core/theme/theme.dart';
 import '../../core/ui/ui.dart';
 import '../catalogue/fiche_produit_sheet.dart';
@@ -118,6 +119,7 @@ class _ScanProduitSheetState extends ConsumerState<ScanProduitSheet>
           return;
         }
         ref.read(commandeEnCoursProvider.notifier).ajouter(p!.id);
+        SonScan.jouer();
         AppToast.show(
           context,
           _reel ? '✓ ${p.nom} ajouté' : '✓ ${p.nom} ajouté · EAN ${p.ean}',

@@ -7,6 +7,7 @@ environment:
   sdk: ^3.12.1
 
 dependencies:
+  audioplayers: ^6.8.1
   device_info_plus: ^13.3.0
   drift: ^2.35.4
   flutter:
@@ -36,6 +37,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/
+    - assets/sons/
 
   fonts:
     - family: Inter
