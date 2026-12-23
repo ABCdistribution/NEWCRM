@@ -112,7 +112,7 @@ void main() {
       expect(find.text('2 références · 12 articles'), findsOneWidget);
       // 20,76 + 22,62 × 6 = 156,48 €
       expect(find.text('156,48 €'), findsOneWidget);
-      await tester.tap(find.bySemanticsLabel('Plus').first);
+      await tester.tap(find.bySemanticsLabel('Plus').last);
       await tester.pump();
       // « + » ajoute un colisage entier (6), « − » en retire un.
       expect(find.text('2 références · 18 articles'), findsOneWidget);
@@ -120,7 +120,7 @@ void main() {
       expect(find.text('177,24 €'), findsOneWidget);
       // Un produit à zéro quitte le panier.
       for (var i = 0; i < 2; i++) {
-        await tester.tap(find.bySemanticsLabel('Moins').first);
+        await tester.tap(find.bySemanticsLabel('Moins').last);
         await tester.pump();
       }
       expect(find.text('1 référence · 6 articles'), findsOneWidget);
@@ -595,7 +595,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Reprendre'));
         await tester.pumpAndSettle();
-        await tester.tap(find.bySemanticsLabel('Plus').first);
+        await tester.tap(find.bySemanticsLabel('Plus').last);
         await tester.pump();
         await tester.tap(find.text('⏸ Mettre en attente'));
         await tester.pumpAndSettle();

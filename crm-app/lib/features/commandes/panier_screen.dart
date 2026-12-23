@@ -70,7 +70,7 @@ class _PanierScreenState extends ConsumerState<PanierScreen> {
         if (cmd.lignes.isEmpty)
           const Vide('Le panier est vide.')
         else
-          for (final l in cmd.lignes) _LignePanier(ligne: l),
+          for (final l in cmd.lignes.reversed) _LignePanier(ligne: l),
         AppCarte(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
