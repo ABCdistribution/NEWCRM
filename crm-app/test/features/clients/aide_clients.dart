@@ -55,7 +55,7 @@ ProviderContainer conteneurDe(WidgetTester tester) =>
 
 /// Noms des clients affichés dans la liste, dans l'ordre.
 List<String> nomsClients(WidgetTester tester) => [
-  for (final c in tester.widgetList<CarteClient>(find.byType(CarteClient)))
+  for (final c in tester.widgetList<LigneClient>(find.byType(LigneClient)))
     c.magasin.nom,
 ];
 

@@ -66,7 +66,9 @@ class _CatalogueScreenState extends ConsumerState<CatalogueScreen> {
         else
           ListePaginee<Produit>(
             elements: liste,
+            enCarte: true,
             constructeur: (p) => CarteProduit(
+              dansCarte: true,
               produit: p,
               onTap: () => AppRoutes.ficheProduit(context, p.id),
             ),

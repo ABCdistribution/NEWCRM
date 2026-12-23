@@ -252,8 +252,12 @@ class _Catalogue extends ConsumerWidget {
         else
           ListePaginee<Produit>(
             elements: produits,
-            constructeur: (p) =>
-                LigneProduit(produit: p, ligne: cmd.ligne(p.id)),
+            enCarte: true,
+            constructeur: (p) => LigneProduit(
+              produit: p,
+              ligne: cmd.ligne(p.id),
+              dansCarte: true,
+            ),
           ),
       ],
       bas: BarreBasse.libre(
@@ -290,12 +294,20 @@ class _Catalogue extends ConsumerWidget {
 /// Une ligne du catalogue de prise de commande : produit, stock, et selon le cas « ＋ Ajouter », compteur de
 /// quantité ou « Remplacer › » (produit en rupture). `row` de cmdEcran.
 class LigneProduit extends ConsumerWidget {
-  const LigneProduit({super.key, required this.produit, required this.ligne});
+  const LigneProduit({
+    super.key,
+    required this.produit,
+    required this.ligne,
+    this.dansCarte = false,
+  });
 
   final Produit produit;
 
   /// Ligne du panier correspondante, nulle si le produit n'y est pas.
   final LigneCommande? ligne;
+
+  /// Ligne d'une carte unique (liste) : pas de carte propre.
+  final bool dansCarte;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -325,44 +337,49 @@ class LigneProduit extends ConsumerWidget {
         onPressed: () => notifier.ajouter(p.id),
       );
     }
-    return AppCarte(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppLigne(
-            alignement: CrossAxisAlignment.center,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(p.nom, style: AppText.titreCarte),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${p.marque} · Réf. ${p.code} · ${euros(p.prix ?? 0)} HT',
-                      style: AppText.sousCarte,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: LigneStock(info),
-                    ),
-                  ],
-                ),
+    final contenu = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AppLigne(
+          alignement: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.nom, style: AppText.titreCarte),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${p.marque} · Réf. ${p.code} · ${euros(p.prix ?? 0)} HT',
+                    style: AppText.sousCarte,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: LigneStock(info),
+                  ),
+                ],
               ),
-              action,
-            ],
-          ),
-          if (rupture && (p.reappro ?? '').isNotEmpty)
-            Astuce('Le produit sera disponible à partir du ${p.reappro}'),
-          if (trop)
-            ErreurStock(
-              texte:
-                  'Stock insuffisant : ${p.qte} disponibles pour ${ligne!.qty} demandés.',
-              lien: 'Compléter avec un remplacement ›',
-              onLien: () => AppRoutes.produitsRemplacement(context, p.id),
             ),
-        ],
-      ),
+            action,
+          ],
+        ),
+        if (rupture && (p.reappro ?? '').isNotEmpty)
+          Astuce('Le produit sera disponible à partir du ${p.reappro}'),
+        if (trop)
+          ErreurStock(
+            texte:
+                'Stock insuffisant : ${p.qte} disponibles pour ${ligne!.qty} demandés.',
+            lien: 'Compléter avec un remplacement ›',
+            onLien: () => AppRoutes.produitsRemplacement(context, p.id),
+          ),
+      ],
     );
+    if (dansCarte) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: contenu,
+      );
+    }
+    return AppCarte(child: contenu);
   }
 }

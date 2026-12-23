@@ -90,7 +90,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
           // Pagination : des milliers de clients construits d'un coup bloqueraient l'application.
           ListePaginee<Magasin>(
             elements: liste,
-            constructeur: (m) => CarteClient(
+            enCarte: true,
+            constructeur: (m) => LigneClient(
               magasin: m,
               onTap: () => AppRoutes.ficheMagasin(context, m.id),
             ),
