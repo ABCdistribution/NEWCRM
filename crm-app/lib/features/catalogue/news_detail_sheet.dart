@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/theme.dart';
 import '../../core/ui/ui.dart';
 import 'data/news_serveur.dart';
+import 'widgets/photo_news.dart';
 
 /// Ouvre la feuille « News ». Maquette : modale `news` l.1854-1857 et `NEWS` l.1042-1047.
 /// Appelée par `AppRoutes.detailNews(context, newsId)`.
@@ -30,6 +31,11 @@ class NewsDetailSheet extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 10),
           child: Text(x.date, style: AppText.t(12.5, c: AppColors.muted)),
         ),
+        if (x.taillePhoto != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: PhotoNews(id: x.id, taille: x.taillePhoto!),
+          ),
         for (final t in x.texte)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),

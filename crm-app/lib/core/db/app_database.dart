@@ -305,7 +305,12 @@ class AppDatabase extends _$AppDatabase {
   });
 
   /// Photos enregistrées : identifiant d'utilisateur, octets (vides : pas de photo) et date du téléchargement.
-  Future<List<PhotoLocale>> toutesLesPhotos() => select(photosLocales).get();
+  /// Photos de profil (les photos de news, clés « news-… », se lisent une à une).
+  Future<List<PhotoLocale>> toutesLesPhotos() =>
+      (select(photosLocales)..where((t) => t.id.like('news-%').not())).get();
+
+  Future<PhotoLocale?> lirePhoto(String id) =>
+      (select(photosLocales)..where((t) => t.id.equals(id))).getSingleOrNull();
 
   Future<void> ecrirePhoto(String id, List<int> octets) =>
       into(photosLocales).insertOnConflictUpdate(

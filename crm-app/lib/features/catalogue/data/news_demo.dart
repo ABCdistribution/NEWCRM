@@ -8,6 +8,7 @@ class News {
     required this.titre,
     required this.date,
     required this.texte,
+    this.taillePhoto,
   });
 
   /// Identifiant (« n1 » à « n4 »).
@@ -19,6 +20,9 @@ class News {
 
   /// Paragraphes du texte (le dernier est tronqué par « … », comme dans la liste fournie).
   final List<String> texte;
+
+  /// Taille (octets) de la photo jointe dans le CRM ; null sans photo.
+  final int? taillePhoto;
 }
 
 /// Les quatre news de la démo (`NEWS`).

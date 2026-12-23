@@ -1,5 +1,6 @@
 import 'package:crm_app/core/data/prospects_serveur.dart';
 import 'package:crm_app/core/models/models.dart';
+import 'package:crm_app/features/catalogue/data/news_demo.dart';
 import 'package:crm_app/features/catalogue/data/news_serveur.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -56,6 +57,16 @@ void main() {
   });
 
   group('newsDepuisJson', () {
+    test('photo jointe : une image est retenue, un PDF ignoré', () {
+      News? avec(String mime) => newsDepuisJson({
+        'id': 'n',
+        'titre': 'x',
+        'fichier': {'nom': 'f', 'mime': mime, 'taille': 42},
+      });
+      expect(avec('image/png')!.taillePhoto, 42);
+      expect(avec('application/pdf')!.taillePhoto, isNull);
+    });
+
     test('date jj/mm/aaaa, HTML retiré, un paragraphe par ligne', () {
       final n = newsDepuisJson({
         'id': 'n1',

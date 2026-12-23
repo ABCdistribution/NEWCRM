@@ -4,6 +4,7 @@ import '../../core/nav/nav.dart';
 import '../../core/theme/theme.dart';
 import '../../core/ui/ui.dart';
 import 'data/news_serveur.dart';
+import 'widgets/photo_news.dart';
 
 /// Onglet « News » (tous les rôles, menu « + »). Maquette : `salesNews` l.1048-1050.
 ///
@@ -30,6 +31,8 @@ class NewsScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(x.titre, style: AppText.titreCarte),
+                if (x.taillePhoto != null)
+                  PhotoNews(id: x.id, taille: x.taillePhoto!, hauteur: 140),
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
                   child: Text(

@@ -54,7 +54,7 @@ class ApiClient implements ApiLecture, ApiOctets, ApiEcriture, ApiFichiers {
 
   static const delaiReponse = Duration(seconds: 30);
 
-  static const _tailleMax = 2 * 1024 * 1024;
+  static const _tailleMax = 10 * 1024 * 1024;
 
   @override
   Future<List<int>?> octets(String chemin) =>

@@ -47,6 +47,14 @@ News? newsDepuisJson(Map<String, dynamic> j) {
     '${j['publieeAt'] ?? j['createdAt'] ?? ''}',
   )?.toLocal();
   final contenu = j['contenu'];
+  final fichier = j['fichier'];
+  // Seules les images s'affichent (un PDF joint est ignoré).
+  final taille =
+      fichier is Map &&
+          '${fichier['mime']}'.startsWith('image/') &&
+          fichier['taille'] is int
+      ? fichier['taille'] as int
+      : null;
   return News(
     id: id,
     titre: titre.trim(),
@@ -54,5 +62,6 @@ News? newsDepuisJson(Map<String, dynamic> j) {
         ? ''
         : '${_deuxChiffres(quand.day)}/${_deuxChiffres(quand.month)}/${quand.year}',
     texte: contenu is String ? paragraphes(contenu) : const [],
+    taillePhoto: taille,
   );
 }
