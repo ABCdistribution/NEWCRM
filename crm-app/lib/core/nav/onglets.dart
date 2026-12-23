@@ -11,7 +11,7 @@ enum OngletApp {
   commandes('Commandes', AppIcons.doc),
   clients('Clients', AppIcons.magasin),
   prospects('Prospects', AppIcons.cible),
-  planning('Planning', AppIcons.pin),
+  planning('Planning', AppIcons.planning),
   catalogue('Les produits', AppIcons.cible),
   news('News', AppIcons.doc),
   rapports('Mes rapports', AppIcons.doc),
