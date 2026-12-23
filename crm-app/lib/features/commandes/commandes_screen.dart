@@ -85,7 +85,10 @@ class _CommandesScreenState extends ConsumerState<CommandesScreen> {
 
   /// Remet dans la saisie la commande retrouvée : la prise de commande s'ouvre sur son catalogue, panier gardé.
   void _reprendreBrouillon() {
-    final b = ref.read(brouillonCommandeProvider).value;
+    final enCours = ref.read(commandeEnCoursProvider);
+    final b = brouillonCommandeAGarder(enCours)
+        ? enCours
+        : ref.read(brouillonCommandeProvider).value;
     if (b == null) return;
     ref.read(commandeEnCoursProvider.notifier).restaurer(b);
     Navigator.of(context).push<void>(
@@ -126,10 +129,11 @@ class _CommandesScreenState extends ConsumerState<CommandesScreen> {
     final crmActif = ref.watch(attenteCrmActiveProvider);
     final attentesCrm = ref.watch(attentesCrmProvider);
     final onglet = ref.watch(sousOngletCommandesProvider);
-    // Commande en cours de saisie retrouvée après une fermeture de l'application (jamais si une autre est en cours).
-    final brouillon = ref.watch(commandeEnCoursProvider) == null
-        ? ref.watch(brouillonCommandeProvider).value
-        : null;
+    // Commande saisie mais ni envoyée ni mise en attente : après un retour en arrière (encore en mémoire) comme après
+    // une fermeture de l'application (relue de la base).
+    final enCours = ref.watch(commandeEnCoursProvider);
+    final gardee = ref.watch(brouillonCommandeProvider).value;
+    final brouillon = brouillonCommandeAGarder(enCours) ? enCours : gardee;
     final surAttente = crmActif && onglet == SousOngletCommandes.attente;
     // Promoteur connecté : l'attente locale de démonstration n'a pas cours, celle du CRM la remplace.
     final attentes = crmActif

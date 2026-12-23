@@ -28,9 +28,25 @@ class CommandeEnCoursNotifier extends Notifier<CommandeEnCours?> {
 
   /// Démarre une commande vide (`startCommande`). `jeton` désigne l'écran qui la démarre.
   void demarrer({String? magasinId, String? visiteId, Object? jeton}) {
+    // Même client qu'une commande saisie mais jamais envoyée ni mise en attente (retour en arrière, appli fermée) :
+    // on la reprend au lieu de l'écraser par une commande vide.
+    final precedente = brouillonCommandeAGarder(state)
+        ? state
+        : ref.read(brouillonCommandeProvider).value;
+    final b = magasinId != null && precedente?.magasinId == magasinId
+        ? precedente
+        : null;
     state = CommandeEnCours(
       magasinId: magasinId,
-      depuisVisite: visiteId,
+      lignes: b?.lignes ?? const [],
+      note: b?.note ?? '',
+      pas: b?.pas ?? false,
+      dateMin: b?.dateMin ?? '',
+      dateSouhaitee: b?.dateSouhaitee ?? '',
+      motifPas: b?.motifPas ?? '',
+      motifAutre: b?.motifAutre ?? '',
+      idApk: b?.idApk,
+      depuisVisite: visiteId ?? b?.depuisVisite,
       jeton: jeton,
     );
   }
