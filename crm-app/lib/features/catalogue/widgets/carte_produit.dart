@@ -37,13 +37,13 @@ class CarteProduit extends StatelessWidget {
     final contenu = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        LibelleUneLigne(p.nom, style: AppText.titreCarte),
         AppLigne(
           children: [
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.nom, style: AppText.titreCarte),
                   Padding(
                     padding: const EdgeInsets.only(top: 3),
                     child: Text(

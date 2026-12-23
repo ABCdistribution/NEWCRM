@@ -345,6 +345,8 @@ class _LignePanier extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          LibelleUneLigne(p.nom, style: AppText.titreCarte),
+          const SizedBox(height: 3),
           AppLigne(
             alignement: CrossAxisAlignment.center,
             children: [
@@ -352,8 +354,6 @@ class _LignePanier extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.nom, style: AppText.titreCarte),
-                    const SizedBox(height: 3),
                     Text.rich(
                       TextSpan(
                         text: '${euros(p.prix ?? 0)} × ${ligne.qty} = ',

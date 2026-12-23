@@ -340,6 +340,8 @@ class LigneProduit extends ConsumerWidget {
     final contenu = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        LibelleUneLigne(p.nom, style: AppText.titreCarte),
+        const SizedBox(height: 3),
         AppLigne(
           alignement: CrossAxisAlignment.center,
           children: [
@@ -347,8 +349,6 @@ class LigneProduit extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.nom, style: AppText.titreCarte),
-                  const SizedBox(height: 3),
                   Text(
                     '${p.marque} · Réf. ${p.code} · ${euros(p.prix ?? 0)} HT',
                     style: AppText.sousCarte,
