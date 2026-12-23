@@ -49,6 +49,17 @@ function resoudreSouhaitee(valeur: string | null | undefined): Date | null | und
   return date;
 }
 
+/**
+ * Adresse du promoteur pour la copie du mail : celle de l'annuaire, à défaut `identifiant@domaine` (domaine de
+ * l'expéditeur SMTP_FROM) quand l'identifiant a la forme « prénom.nom » ; sinon aucune (compte de test, par exemple).
+ */
+function adresseMailPromoteur(p: { email: string | null; username: string }): string | null {
+  const propre = p.email?.trim();
+  if (propre) return propre;
+  const domaine = process.env.SMTP_FROM?.match(/@([A-Za-z0-9.-]+)>?\s*$/)?.[1];
+  return domaine && /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*$/.test(p.username) ? `${p.username}@${domaine}` : null;
+}
+
 const jourTexte = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : null);
 
 /**
@@ -543,12 +554,13 @@ export class CommandesApkService {
 
     try {
       const bon = await this.construireBon(id, true);
+      const adressePromoteur = adresseMailPromoteur(bon.detail.promoteur);
       const nomFichier = `ABC_BDC_${formatJour(new Date()).replace(/\//g, '-')}_${bon.numeroBrut}.pdf`;
       await this.mail.envoyer({
         to: email.trim(),
-        // Copie au promoteur, qui reçoit aussi les réponses du client.
-        cc: bon.detail.promoteur.email ?? undefined,
-        replyTo: bon.detail.promoteur.email ?? undefined,
+        // Copie au promoteur, qui reçoit aussi les réponses du client (adresse de l'annuaire, sinon prénom.nom@domaine).
+        cc: adressePromoteur ?? undefined,
+        replyTo: adressePromoteur ?? undefined,
         nomExpediteur: bon.detail.promoteur.displayName,
         ...construireMailCommande(bon.detail),
         pieces: [{ filename: nomFichier, content: await genererBonCommandePdf(bon.donnees), contentType: 'application/pdf' }],
@@ -585,7 +597,7 @@ export class CommandesApkService {
         nePasLivrerAvant: true,
         motifNePasLivrerAvant: true,
         dateLivraisonSouhaitee: true,
-        promoteur: { select: { displayName: true, email: true } },
+        promoteur: { select: { displayName: true, email: true, username: true } },
         client: {
           select: {
             enseigne: true,
