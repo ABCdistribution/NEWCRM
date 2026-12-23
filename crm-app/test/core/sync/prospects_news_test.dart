@@ -57,6 +57,20 @@ void main() {
   });
 
   group('newsDepuisJson', () {
+    test('la plus récente en premier, quel que soit l’ordre lu en base', () {
+      Map<String, dynamic> ligne(String id, String date) => {
+        'id': id,
+        'titre': id,
+        'publieeAt': date,
+      };
+      final news = newsDepuisLignes([
+        ligne('a', '2026-03-11T08:00:00.000Z'),
+        ligne('b', '2026-05-26T08:00:00.000Z'),
+        ligne('c', '2026-05-06T08:00:00.000Z'),
+      ]);
+      expect([for (final n in news) n.id], ['b', 'c', 'a']);
+    });
+
     test('photo jointe : une image est retenue, un PDF ignoré', () {
       News? avec(String mime) => newsDepuisJson({
         'id': 'n',

@@ -37,6 +37,14 @@ List<String> paragraphes(String contenu) {
   ];
 }
 
+/// News de l'app à partir des lignes de l'API, la plus récente en premier : la base locale ne garde pas leur ordre.
+List<News> newsDepuisLignes(List<Map<String, dynamic>> lignes) {
+  String date(Map<String, dynamic> j) =>
+      '${j['publieeAt'] ?? j['createdAt'] ?? ''}';
+  final triees = [...lignes]..sort((a, b) => date(b).compareTo(date(a)));
+  return [for (final j in triees) ?newsDepuisJson(j)];
+}
+
 /// News de l'app à partir d'une news de l'API (`GET /news`) ; null si elle n'est pas publiée ou sans titre.
 News? newsDepuisJson(Map<String, dynamic> j) {
   final id = j['id'];

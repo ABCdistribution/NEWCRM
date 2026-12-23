@@ -351,7 +351,7 @@ class NewsNotifier extends SynchroDomaineNotifier {
 
   @override
   void appliquer(List<Map<String, dynamic>>? lignes) => definirNewsServeur(
-    lignes == null ? null : [for (final j in lignes) ?newsDepuisJson(j)],
+    lignes == null ? null : newsDepuisLignes(lignes),
   );
 
   @override
