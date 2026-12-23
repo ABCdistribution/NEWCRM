@@ -20,8 +20,21 @@ function jourParis(d: Date): string {
 }
 
 /**
+ * Dernière date « ne pas livrer avant » exportable à l'instant `d` : le prochain jour ouvré (Paris, samedi et dimanche
+ * sautés ; les jours fériés ne sont pas connus). Une commande consignée part ainsi la veille ouvrée de sa date.
+ */
+export function limiteConsigne(d: Date): Date {
+  const s = jourParis(d);
+  const jour = new Date(Date.UTC(Number(s.slice(0, 4)), Number(s.slice(4, 6)) - 1, Number(s.slice(6))));
+  do jour.setUTCDate(jour.getUTCDate() + 1);
+  while (jour.getUTCDay() === 0 || jour.getUTCDay() === 6);
+  return jour;
+}
+
+/**
  * Export des commandes mobiles VALIDEES vers Minos : un fichier CDE<n°>.txt par commande (format : `cde-format.ts`)
  * déposé dans CDE_EXPORT_DIR (vu depuis le conteneur, ex. /imports/CRMAMINTEST).
+ *  - « ne pas livrer avant » : la commande attend dans le CRM et n'est déposée que la veille ouvrée de cette date ;
  *  - désactivé par défaut : il faut CDE_EXPORT_DIR (absent = aucune écriture). Les commandes validées avant le
  *    2026-12-07 ne sont jamais exportées (CDE_EXPORT_DEPUIS, facultative, peut repousser cette date) ;
  *  - un fichier n'apparaît qu'entièrement écrit (nom temporaire puis renommage) ;
@@ -153,6 +166,8 @@ export class CdeExportService implements OnModuleInit, OnModuleDestroy {
           exporteeMinosLe: null,
           // Une commande envoyée par mail au client suit son propre circuit (confirmation du client) : jamais exportée.
           emailEnvoyeLe: null,
+          // « Ne pas livrer avant » : la commande attend la veille ouvrée de sa date.
+          OR: [{ nePasLivrerAvant: null }, { nePasLivrerAvant: { lte: limiteConsigne(new Date()) } }],
           // Comptes de test : leurs commandes ne descendent jamais à Minos (CDE_EXPORT_EXCLUS = identifiants séparés par des virgules).
           ...(this.exclus.length > 0 ? { promoteur: { username: { notIn: this.exclus } } } : {}),
           // Borne large (minuit en heure d'été) ; le jour de Paris exact est revérifié ci-dessous.
