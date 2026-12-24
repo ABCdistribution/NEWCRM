@@ -49,7 +49,14 @@ export class RappelsService {
       select: this.selection,
       orderBy: { dateRetour: 'desc' },
     });
-    return rows.map((b) => this.entete(b));
+    // « À retourner » (colonne de l'ancien CRM) : somme des quantités saisies sur les lignes.
+    const sommes = await this.prisma.bordereauRappelLigne.groupBy({
+      by: ['bordereauId'],
+      where: { bordereau: this.perimetre(me) },
+      _sum: { quantite: true },
+    });
+    const aRetourner = new Map(sommes.map((s) => [s.bordereauId, s._sum.quantite ?? 0]));
+    return rows.map((b) => ({ ...this.entete(b), aRetourner: aRetourner.get(b.id) ?? 0 }));
   }
 
   private async trouver<S extends Prisma.BordereauRappelSelect>(me: User, id: string, select: S) {

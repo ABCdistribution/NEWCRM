@@ -1924,6 +1924,8 @@ export type Bordereau = {
   codeMagasin: string;
   magasin: string;
   photo: boolean;
+  /** Somme des quantités du bordereau (liste seulement). */
+  aRetourner?: number;
 };
 
 export type BordereauDetail = Bordereau & {

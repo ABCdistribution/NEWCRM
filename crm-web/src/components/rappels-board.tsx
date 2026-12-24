@@ -11,7 +11,7 @@ const DATE_FMT = new Intl.DateTimeFormat('fr-FR', {
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
 });
 
-type SortKey = 'numero' | 'lignes' | 'dateRetour' | 'promoteur' | 'codeMagasin' | 'magasin';
+type SortKey = 'numero' | 'lignes' | 'dateRetour' | 'promoteur' | 'codeMagasin' | 'magasin' | 'aRetourner';
 
 const COLONNES: { key: SortKey; label: string; align?: 'right' }[] = [
   { key: 'numero', label: 'N° bordereau' },
@@ -20,6 +20,7 @@ const COLONNES: { key: SortKey; label: string; align?: 'right' }[] = [
   { key: 'promoteur', label: 'Promoteur' },
   { key: 'codeMagasin', label: 'Code client' },
   { key: 'magasin', label: 'Libellé client' },
+  { key: 'aRetourner', label: 'À retourner', align: 'right' },
 ];
 
 /** Tableau des bordereaux de retour (rappels produits) avec filtres, tri et export. */
@@ -57,8 +58,8 @@ export function RappelsBoard({ bordereaux }: { bordereaux: Bordereau[] }) {
     setSort((s) => (s.key === key ? { key, dir: s.dir === 1 ? -1 : 1 } : { key, dir: key === 'dateRetour' ? -1 : 1 }));
 
   const exportCsv = () => {
-    const header = ['N° bordereau', 'Lignes', 'Date retour', 'Promoteur', 'Code client', 'Libellé client'];
-    const lines = filtres.map((b) => [b.numero, String(b.lignes), DATE_FMT.format(new Date(b.dateRetour)), b.promoteur, b.codeMagasin, b.magasin]);
+    const header = ['N° bordereau', 'Lignes', 'Date retour', 'Promoteur', 'Code client', 'Libellé client', 'À retourner'];
+    const lines = filtres.map((b) => [b.numero, String(b.lignes), DATE_FMT.format(new Date(b.dateRetour)), b.promoteur, b.codeMagasin, b.magasin, String(b.aRetourner ?? 0)]);
     const csv = [header, ...lines].map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\n');
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -171,11 +172,20 @@ export function RappelsBoard({ bordereaux }: { bordereaux: Bordereau[] }) {
                 <td className="px-4 py-3">{b.promoteur}</td>
                 <td className="px-4 py-3 font-mono text-xs text-neutral-500">{b.codeMagasin}</td>
                 <td className="px-4 py-3 text-neutral-600 dark:text-neutral-300">{b.magasin}</td>
+                <td className="px-4 py-3 text-right tabular-nums">
+                  {b.aRetourner ? (
+                    <span className="inline-flex items-center gap-1 font-semibold text-brand dark:text-accent">
+                      <RotateCcw size={13} aria-hidden /> {b.aRetourner}
+                    </span>
+                  ) : (
+                    <span className="text-neutral-400">—</span>
+                  )}
+                </td>
               </tr>
             ))}
             {visibles.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-neutral-400">
+                <td colSpan={7} className="px-4 py-10 text-center text-neutral-400">
                   Aucun bordereau pour ces filtres.
                 </td>
               </tr>
