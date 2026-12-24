@@ -386,6 +386,7 @@ model Client {
   deletedAt DateTime? // soft-delete
 
   bordereauxRappel BordereauRappel[] @relation("BordereauxRappel")
+  imperatif        ClientImperatif?
 
   @@index([secteurId])
   @@index([creeParId])
@@ -1865,4 +1866,23 @@ model BordereauRappelLigne {
 
   @@index([bordereauId])
   @@map("bordereaux_rappel_lignes")
+}
+
+/// Impératifs du magasin (saisie CRM, hors import Minos). Table à part pour ne pas toucher `clients.updatedAt`.
+/// Valeur nulle = non renseigné.
+model ClientImperatif {
+  clientId           String   @id @db.Uuid
+  client             Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  joursAutorises     Int[]    @default([]) // 1 = lundi … 6 = samedi ; vide = non renseigné
+  avantOuverture     Boolean?
+  chaussuresSecurite Boolean?
+  carteIdentite      Boolean?
+  attestation        Boolean?
+  livraison          String? // direct | base
+  flasher            Boolean?
+  edi                Boolean?
+  majPar             String? // nom de l'auteur de la dernière saisie ; nul = repris de l'ancien CRM
+  updatedAt          DateTime @default(now()) @updatedAt
+
+  @@map("client_imperatifs")
 }

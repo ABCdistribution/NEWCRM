@@ -24,7 +24,7 @@ async function messageErreur(res: Response): Promise<string> {
 }
 
 /** Appel d'API d'une mutation : renvoie null si succès, sinon un message d'erreur français. */
-async function muter(path: string, method: 'POST' | 'PATCH' | 'DELETE', payload?: unknown): Promise<string | null> {
+async function muter(path: string, method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', payload?: unknown): Promise<string | null> {
   try {
     const res = await serverFetch(path, {
       method,
@@ -107,6 +107,32 @@ export async function deleteContact(_prev: ActionState, formData: FormData): Pro
 
   revalidatePath(`/clients/${clientId}`);
   return { error: null };
+}
+
+/** Enregistre les impératifs du magasin (tout le bloc d'un coup). */
+export async function saveImperatifs(_prev: NoteFormState, formData: FormData): Promise<NoteFormState> {
+  const refus = await controleRole();
+  if (refus) return { error: refus, ok: false };
+
+  const clientId = String(formData.get('clientId') ?? '');
+  if (!estUuid(clientId)) return { error: 'Client invalide.', ok: false };
+
+  const ouiNon = (cle: string) => (formData.get(cle) === 'oui' ? true : formData.get(cle) === 'non' ? false : null);
+  const livraison = String(formData.get('livraison') ?? '');
+  const error = await muter(`/clients/${encodeURIComponent(clientId)}/imperatifs`, 'PUT', {
+    joursAutorises: formData.getAll('jours').map(Number).filter((j) => Number.isInteger(j) && j >= 1 && j <= 6),
+    avantOuverture: ouiNon('avantOuverture'),
+    chaussuresSecurite: ouiNon('chaussuresSecurite'),
+    carteIdentite: ouiNon('carteIdentite'),
+    attestation: ouiNon('attestation'),
+    livraison: livraison === 'direct' || livraison === 'base' ? livraison : null,
+    flasher: ouiNon('flasher'),
+    edi: ouiNon('edi'),
+  });
+  if (error) return { error, ok: false };
+
+  revalidatePath(`/clients/${clientId}`);
+  return { error: null, ok: true };
 }
 
 /** Ajoute une note terrain au magasin. */

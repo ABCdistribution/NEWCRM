@@ -7,11 +7,12 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, Min, ValidateIf } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsDateString, IsIn, IsInt, IsNotEmpty, IsOptional, IsString, IsUUID, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Role } from '@crm/database';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
@@ -178,6 +179,25 @@ class SetPeriodiciteDto {
   @ValidateIf((o: SetPeriodiciteDto) => o.periodiciteId !== null)
   @IsUUID()
   periodiciteId?: string | null;
+}
+
+export class ImperatifsDto {
+  @ApiProperty({ description: 'Jours autorisés : 1 (lundi) à 6 (samedi)', type: [Number] })
+  @IsArray()
+  @ArrayMaxSize(6)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(1, { each: true })
+  @Max(6, { each: true })
+  joursAutorises!: number[];
+
+  @IsOptional() @IsBoolean() avantOuverture?: boolean | null;
+  @IsOptional() @IsBoolean() chaussuresSecurite?: boolean | null;
+  @IsOptional() @IsBoolean() carteIdentite?: boolean | null;
+  @IsOptional() @IsBoolean() attestation?: boolean | null;
+  @IsOptional() @IsIn(['direct', 'base']) livraison?: 'direct' | 'base' | null;
+  @IsOptional() @IsBoolean() flasher?: boolean | null;
+  @IsOptional() @IsBoolean() edi?: boolean | null;
 }
 
 @ApiTags('clients')
@@ -351,6 +371,18 @@ export class ClientsController {
   })
   journalContacts(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: UtilisateurPerimetre) {
     return this.clients.journalContacts(id, user);
+  }
+
+  @Put(':id/imperatifs')
+  @UseGuards(RolesGuard)
+  @Roles(...ROLES_COMMANDES_VISITES)
+  @ApiOperation({ summary: "Enregistrer les impératifs du magasin (limité au périmètre de l'appelant : hors périmètre = 404)" })
+  setImperatifs(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ImperatifsDto,
+    @CurrentUser() user: UtilisateurPerimetre & { displayName: string },
+  ) {
+    return this.clients.setImperatifs(id, dto, user);
   }
 
   @Post(':id/notes')

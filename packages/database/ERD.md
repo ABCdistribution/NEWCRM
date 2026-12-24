@@ -951,6 +951,20 @@ VALIDEE VALIDEE
     String action "❓"
     }
   
+
+  "client_imperatifs" {
+    Int joursAutorises 
+    Boolean avantOuverture "❓"
+    Boolean chaussuresSecurite "❓"
+    Boolean carteIdentite "❓"
+    Boolean attestation "❓"
+    String livraison "❓"
+    Boolean flasher "❓"
+    Boolean edi "❓"
+    String majPar "❓"
+    DateTime updatedAt 
+    }
+  
     "users" |o--|| "Role" : "enum:role"
     "users" }o--|o secteurs : "secteur"
     "users" }o--|o regions : "region"
@@ -1084,4 +1098,5 @@ VALIDEE VALIDEE
     "bordereaux_rappel" }o--|o clients : "client"
     "bordereaux_rappel_lignes" }o--|| bordereaux_rappel : "bordereau"
     "bordereaux_rappel_lignes" }o--|o articles : "article"
+    "client_imperatifs" |o--|| clients : "client"
 ```

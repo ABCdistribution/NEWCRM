@@ -89,7 +89,24 @@ export type ClientRow = {
   niveauClass: string | null;
 };
 
+/** Impératifs du magasin ; `null` = non renseigné. */
+export type Imperatifs = {
+  joursAutorises: number[];
+  avantOuverture: boolean | null;
+  chaussuresSecurite: boolean | null;
+  carteIdentite: boolean | null;
+  attestation: boolean | null;
+  livraison: 'direct' | 'base' | null;
+  flasher: boolean | null;
+  edi: boolean | null;
+  majPar: string | null;
+  updatedAt: string;
+};
+
 export type ClientDetail = {
+  imperatif?: Imperatifs | null;
+  /** Promoteur hors de son portefeuille : fiche en lecture seule, amputée. */
+  horsPerimetre?: boolean;
   id: string;
   codeAs400: string;
   enseigne: string;

@@ -36,6 +36,8 @@ type EnrichInput = {
   deletedAt?: Date | null;
 };
 
+import type { ImperatifsDto } from './clients.controller';
+
 @Injectable()
 export class ClientsService {
   constructor(
@@ -366,7 +368,7 @@ export class ClientsService {
    * règle que « Mes clients ») : un magasin hors périmètre répond 404, comme un magasin inexistant.
    *
    * Exception : un promoteur (COMMERCIAL) peut CONSULTER la fiche de tout client ACTIF de la société (liste « Tous les
-   * clients » de l'app). Hors de son portefeuille, la fiche est amputée : ni notes, ni objectif de CA, ni compteurs de
+   * clients » de l'app). Hors de son portefeuille, la fiche est amputée : ni notes, ni objectif de CA (les impératifs du magasin restent lisibles), ni compteurs de
    * visites et de commandes, ni coordonnées directes des contacts (`horsPerimetre: true`). L'historique, le journal et les écritures restent bornés au périmètre.
    */
   async findOneDetail(id: string, user: { id: string; role: string; idRepr: string | null; regionId?: string | null }) {
@@ -406,6 +408,7 @@ export class ClientsService {
             auteur: { select: { displayName: true } },
           },
         },
+        imperatif: true,
         periodicites: {
           where: { deletedAt: null },
           orderBy: { createdAt: 'desc' },
@@ -718,6 +721,23 @@ export class ClientsService {
       ...emails.map((e) => ({ type: 'EMAIL' as const, id: e.id, date: e.dateEmail, sujet: e.sujet, commentaire: e.commentaire, auteur: e.auteur?.displayName ?? null })),
     ].sort((a, b) => b.date.getTime() - a.date.getTime());
     return { data: items.slice(0, limit) };
+  }
+
+  /** Impératifs du magasin : remplace l'ensemble (un champ absent redevient « non renseigné »). */
+  async setImperatifs(clientId: string, dto: ImperatifsDto, user: UtilisateurPerimetre & { displayName: string }) {
+    await this.assurerAcces(clientId, user);
+    const data = {
+      joursAutorises: [...dto.joursAutorises].sort((a, b) => a - b),
+      avantOuverture: dto.avantOuverture ?? null,
+      chaussuresSecurite: dto.chaussuresSecurite ?? null,
+      carteIdentite: dto.carteIdentite ?? null,
+      attestation: dto.attestation ?? null,
+      livraison: dto.livraison ?? null,
+      flasher: dto.flasher ?? null,
+      edi: dto.edi ?? null,
+      majPar: user.displayName,
+    };
+    return this.prisma.clientImperatif.upsert({ where: { clientId }, create: { clientId, ...data }, update: data });
   }
 
   async addNote(clientId: string, remarque: string, user: UtilisateurPerimetre, idApk?: string) {

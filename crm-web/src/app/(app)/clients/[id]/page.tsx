@@ -31,6 +31,7 @@ import { ActiveBadge } from '@/components/badges';
 import { CaChart } from '@/components/ca-chart';
 import { ClassBadge } from '@/components/class-badge';
 import { ContactsCard } from '@/components/contacts-card';
+import { ImperatifsCard } from '@/components/imperatifs-card';
 import { NotesCard } from '@/components/notes-card';
 import { PeriodiciteCard } from '@/components/periodicite-card';
 import { BarreObjectif, COULEUR_TEXTE } from '@/components/activite-equipe';
@@ -445,6 +446,8 @@ export default async function ClientFiche({
                 <FileText size={15} aria-hidden /> Toutes les informations administratives <ArrowRight size={14} aria-hidden />
               </Link>
             </section>
+
+            <ImperatifsCard clientId={client.id} imperatifs={client.imperatif ?? null} peutEditer={peutEditer && !client.horsPerimetre} />
 
             <ContactsCard clientId={client.id} contacts={client.contacts} peutEditer={peutEditer} />
           </div>
