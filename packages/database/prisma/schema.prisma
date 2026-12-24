@@ -235,6 +235,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  bordereauxRappel BordereauRappel[] @relation("BordereauxRappel")
+
   @@index([secteurId])
   @@index([directeurId])
   @@map("users")
@@ -382,6 +384,8 @@ model Client {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime? // soft-delete
+
+  bordereauxRappel BordereauRappel[] @relation("BordereauxRappel")
 
   @@index([secteurId])
   @@index([creeParId])
@@ -606,6 +610,8 @@ model Article {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
+
+  bordereauxRappel BordereauRappelLigne[] @relation("BordereauxRappel")
 
   @@index([marqueId])
   @@index([gammeId])
@@ -1821,4 +1827,42 @@ model SyncAncienCrmCurseur {
   misAJourLe          DateTime @default(dbgenerated("(now() AT TIME ZONE 'UTC')")) @map("mis_a_jour_le") @db.Timestamp(3)
 
   @@map("sync_ancien_crm_curseurs")
+}
+
+/// Bordereau de retour d'un rappel produit (repris de l'ancien CRM : `retours_produits_apk`).
+model BordereauRappel {
+  id          String   @id @db.Uuid // UUID v5 dérivé du numéro (import relançable)
+  numero      String   @unique // ex. RAPPEL_203_01215
+  promoteurId String?  @db.Uuid
+  promoteur   User?    @relation("BordereauxRappel", fields: [promoteurId], references: [id])
+  clientId    String?  @db.Uuid
+  client      Client?  @relation("BordereauxRappel", fields: [clientId], references: [id])
+  codeMagasin String // conservé même si le magasin est inconnu
+  dateRetour  DateTime
+  photoNom    String? // nom du fichier dans <IMPORT_DIR>/rappels
+  createdAt   DateTime @default(now())
+
+  lignes BordereauRappelLigne[]
+
+  @@index([promoteurId])
+  @@index([clientId])
+  @@index([dateRetour])
+  @@map("bordereaux_rappel")
+}
+
+model BordereauRappelLigne {
+  id          String          @id @db.Uuid // UUID v5 dérivé de l'id de la ligne d'origine
+  bordereauId String          @db.Uuid
+  bordereau   BordereauRappel @relation(fields: [bordereauId], references: [id], onDelete: Cascade)
+  ordre       Int // ordre de saisie d'origine
+  articleId   String?         @db.Uuid
+  article     Article?        @relation("BordereauxRappel", fields: [articleId], references: [id])
+  codeProduit String
+  ean         String?
+  numLot      String?
+  quantite    Int             @default(0)
+  action      String? // detruit | recupere | absent
+
+  @@index([bordereauId])
+  @@map("bordereaux_rappel_lignes")
 }

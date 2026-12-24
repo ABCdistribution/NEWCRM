@@ -17,6 +17,7 @@ import { PlanningsModule } from './plannings/plannings.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SecteursModule } from './secteurs/secteurs.module';
 import { VisitesModule } from './visites/visites.module';
+import { RappelsModule } from './rappels/rappels.module';
 import { QuestionnaireModule } from './questionnaire/questionnaire.module';
 import { RaisonsAbsenceModule } from './raisons-absence/raisons-absence.module';
 import { ProduitsIndispensablesModule } from './produits-indispensables/produits-indispensables.module';
@@ -58,6 +59,7 @@ import { MobileModule } from './mobile/mobile.module';
     NotificationsModule,
     SecteursModule,
     VisitesModule,
+    RappelsModule,
     QuestionnaireModule,
     RaisonsAbsenceModule,
     ProduitsIndispensablesModule,

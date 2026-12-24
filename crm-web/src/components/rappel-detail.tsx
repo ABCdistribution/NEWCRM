@@ -13,64 +13,19 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { Bordereau } from './rappels-board';
+import { useRouter } from 'next/navigation';
+import type { BordereauDetail } from '@/lib/api';
 
-/** Ligne produit d'un bordereau de retour. */
-type LigneRappel = {
-  libelle: string;
-  lot: string;
-  ean: string;
-  codeMinos: string;
-  refArticle: string;
-  qte: number;
-  action: 'absent' | 'repris' | 'détruit';
+/** Libellés des actions saisies par le promoteur (valeurs reprises de l'ancien CRM). */
+const ACTIONS: Record<string, { libelle: string; badge: string }> = {
+  absent: { libelle: 'absent', badge: 'bg-amber-400/20 text-amber-800' },
+  recupere: { libelle: 'récupéré', badge: 'bg-emerald-500/15 text-emerald-800' },
+  detruit: { libelle: 'détruit', badge: 'bg-red-500/12 text-red-800' },
 };
-
-const PRODUITS_RAPPEL = [
-  { libelle: 'DIS - FLEUR DE DOUCHE ARIEL', ean: '3666085407454', codeMinos: '963691', ref: '40745' },
-  { libelle: 'DIS - FLEUR DE DOUCHE STITCH', ean: '3666085407522', codeMinos: '963692', ref: '40752' },
-  { libelle: 'DIS - FLEUR DE DOUCHE CARS', ean: '3666085407843', codeMinos: '963693', ref: '40784' },
-  { libelle: 'DIS - FLEUR DE DOUCHE BARBIE', ean: '3666085850325', codeMinos: '963694', ref: '85032' },
-  { libelle: 'DIS - COFFRET DE BAIN CARS', ean: '3666085950479', codeMinos: '963701', ref: '95047' },
-  { libelle: 'DIS - COFFRET DE BAIN WISH', ean: '3666085950547', codeMinos: '963702', ref: '95054' },
-  { libelle: 'DIS - COFFRET DE BAIN STITCH', ean: '3666085950103', codeMinos: '963703', ref: '95010' },
-  { libelle: 'DIS - COFFRET DE BAIN ARIEL', ean: '3666085958116', codeMinos: '963704', ref: '95811' },
-  { libelle: 'DIS - COFFRET DE BAIN SHEA', ean: '3666085951165', codeMinos: '963705', ref: '95116' },
-  { libelle: 'DIS - COFFRET DE BAIN BARBIE', ean: '3666085910666', codeMinos: '963706', ref: '91066' },
-  { libelle: 'DIS - FDD SIMBA', ean: '3666085360755', codeMinos: '963707', ref: '36075' },
-];
-
-/** RNG déterministe par bordereau : mêmes lignes à chaque affichage. */
-function lignesDuBordereau(b: Bordereau): LigneRappel[] {
-  let seed = [...b.numero].reduce((a, c) => (a * 31 + c.charCodeAt(0)) | 0, 7);
-  const rand = () => {
-    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  return Array.from({ length: b.lignes }, (_, i) => {
-    const p = PRODUITS_RAPPEL[i % PRODUITS_RAPPEL.length];
-    const qte = rand() < 0.55 ? 0 : Math.floor(rand() * 5) + 1;
-    return {
-      libelle: p.libelle,
-      lot: String(21000 + Math.floor(rand() * 900)),
-      ean: p.ean,
-      codeMinos: p.codeMinos,
-      refArticle: p.ref,
-      qte,
-      action: qte === 0 ? 'absent' : rand() < 0.5 ? 'repris' : 'détruit',
-    };
-  });
-}
-
-const ACTION_BADGE: Record<LigneRappel['action'], string> = {
-  absent: 'bg-amber-400/20 text-amber-800',
-  repris: 'bg-emerald-500/15 text-emerald-800',
-  détruit: 'bg-red-500/12 text-red-800',
-};
+const libelleAction = (a: string) => ACTIONS[a]?.libelle ?? a;
 
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'Europe/Paris',
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
 });
 
@@ -153,13 +108,15 @@ function PhotoViewer({ src, alt, onClose }: { src: string; alt: string; onClose:
 }
 
 /** Fiche détaillée d'un bordereau de retour : infos, photo (visionneuse) et lignes produits. */
-export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; onRetour: () => void }) {
+export function RappelDetail({ bordereau }: { bordereau: BordereauDetail }) {
+  const router = useRouter();
   const [viewer, setViewer] = useState(false);
-  const lignes = lignesDuBordereau(bordereau);
+  const lignes = bordereau.produits;
+  const photoUrl = bordereau.photo ? `/bordereau-photo/${bordereau.id}` : null;
 
   const exportCsv = () => {
-    const header = ['Libellé produit', 'N° lot', 'Code EAN', 'Code produit Minos', 'Ref article', 'Qté', 'Action'];
-    const rows = lignes.map((l) => [l.libelle, l.lot, l.ean, l.codeMinos, l.refArticle, String(l.qte), l.action]);
+    const header = ['Libellé produit', 'N° lot', 'Code EAN', 'Ref article', 'Qté', 'Action'];
+    const rows = lignes.map((l) => [l.libelle, l.lot, l.ean, l.codeProduit, String(l.quantite), libelleAction(l.action)]);
     const csv = [header, ...rows].map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(';')).join('\n');
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -177,7 +134,7 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
     if (!w) return;
     w.opener = null;
     const rows = lignes
-      .map((l) => `<tr><td>${esc(l.libelle)}</td><td>${esc(l.lot)}</td><td>${esc(l.ean)}</td><td>${esc(l.codeMinos)}</td><td>${esc(l.refArticle)}</td><td style="text-align:right">${esc(l.qte)}</td><td>${esc(l.action)}</td></tr>`)
+      .map((l) => `<tr><td>${esc(l.libelle)}</td><td>${esc(l.lot)}</td><td>${esc(l.ean)}</td><td>${esc(l.codeProduit)}</td><td style="text-align:right">${esc(l.quantite)}</td><td>${esc(libelleAction(l.action))}</td></tr>`)
       .join('');
     w.document.write(`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(bordereau.numero)}</title>
       <style>body{font-family:system-ui,sans-serif;margin:32px;color:#222}h1{font-size:20px}dl{display:grid;grid-template-columns:140px 1fr;gap:4px 12px;font-size:13px}dt{font-weight:600}
@@ -186,7 +143,7 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
       <dl><dt>Date retour</dt><dd>${esc(DATE_FMT.format(new Date(bordereau.dateRetour)))}</dd>
       <dt>Promoteur</dt><dd>${esc(bordereau.promoteur)}</dd>
       <dt>Client</dt><dd>${esc(bordereau.codeMagasin)} — ${esc(bordereau.magasin)}</dd></dl>
-      <table><thead><tr><th>Libellé produit</th><th>N° lot</th><th>Code EAN</th><th>Code produit Minos</th><th>Ref article</th><th>Qté</th><th>Action</th></tr></thead>
+      <table><thead><tr><th>Libellé produit</th><th>N° lot</th><th>Code EAN</th><th>Ref article</th><th>Qté</th><th>Action</th></tr></thead>
       <tbody>${rows}</tbody></table></body></html>`);
     w.document.close();
     w.focus();
@@ -221,7 +178,7 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
           </button>
           <button
             type="button"
-            onClick={onRetour}
+            onClick={() => router.push('/qualite')}
             className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 dark:border-navy-700 dark:text-neutral-300 dark:hover:bg-navy-800"
           >
             <ArrowLeft size={13} /> Retour à la liste
@@ -243,7 +200,7 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
         </dl>
 
         {/* Photo : affichée seulement si le bordereau en fournit une (aucun visuel de démonstration livré). */}
-        {bordereau.photoUrl ? (
+        {photoUrl ? (
           <>
             <p className="mt-5 text-sm text-neutral-500">Photo du bordereau</p>
             <button
@@ -254,7 +211,7 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={bordereau.photoUrl}
+                src={photoUrl}
                 alt={`Photo du bordereau ${bordereau.numero}`}
                 className="h-64 w-auto transition group-hover:scale-[1.03]"
               />
@@ -265,7 +222,7 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
 
       {/* Lignes produits */}
       <div>
-        <p className="mb-2 text-sm text-neutral-500">Produits (exemple)</p>
+        <p className="mb-2 text-sm text-neutral-500">Produits</p>
         <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
           <table className="w-full min-w-[820px] text-sm">
             <thead className="border-b border-neutral-100 text-left text-[11px] uppercase tracking-wider text-neutral-400 dark:border-navy-700">
@@ -273,7 +230,6 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
                 <th className="px-4 py-2.5 font-medium">Libellé produit</th>
                 <th className="px-4 py-2.5 font-medium">N° lot</th>
                 <th className="px-4 py-2.5 font-medium">Code EAN</th>
-                <th className="px-4 py-2.5 font-medium">Code produit Minos</th>
                 <th className="px-4 py-2.5 font-medium">Ref article</th>
                 <th className="px-4 py-2.5 text-right font-medium">Qté</th>
                 <th className="px-4 py-2.5 font-medium">Action</th>
@@ -285,11 +241,10 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
                   <td className="px-4 py-2.5">{l.libelle}</td>
                   <td className="px-4 py-2.5 font-mono text-xs">{l.lot}</td>
                   <td className="px-4 py-2.5 font-mono text-xs">{l.ean}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs">{l.codeMinos}</td>
-                  <td className="px-4 py-2.5 font-mono text-xs">{l.refArticle}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums">{l.qte}</td>
+                  <td className="px-4 py-2.5 font-mono text-xs">{l.codeProduit}</td>
+                  <td className="px-4 py-2.5 text-right tabular-nums">{l.quantite}</td>
                   <td className="px-4 py-2.5">
-                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${ACTION_BADGE[l.action]}`}>{l.action}</span>
+                    <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${ACTIONS[l.action]?.badge ?? ''}`}>{libelleAction(l.action)}</span>
                   </td>
                 </tr>
               ))}
@@ -298,9 +253,9 @@ export function RappelDetail({ bordereau, onRetour }: { bordereau: Bordereau; on
         </div>
       </div>
 
-      {viewer && bordereau.photoUrl ? (
+      {viewer && photoUrl ? (
         <PhotoViewer
-          src={bordereau.photoUrl}
+          src={photoUrl}
           alt={`Bordereau ${bordereau.numero}`}
           onClose={() => setViewer(false)}
         />

@@ -1913,3 +1913,35 @@ export async function getAdminJournalMobileResume(): Promise<JournalResume | nul
     return null;
   }
 }
+
+/** Bordereau de retour d'un rappel produit (liste). */
+export type Bordereau = {
+  id: string;
+  numero: string;
+  lignes: number;
+  dateRetour: string; // ISO
+  promoteur: string;
+  codeMagasin: string;
+  magasin: string;
+  photo: boolean;
+};
+
+export type BordereauDetail = Bordereau & {
+  produits: {
+    libelle: string;
+    lot: string;
+    ean: string;
+    codeProduit: string;
+    quantite: number;
+    action: string;
+  }[];
+};
+
+/** Bordereaux du périmètre de l'appelant, les plus récents d'abord ; null si hors accès. */
+export async function getBordereaux(): Promise<Bordereau[] | null> {
+  return lireDetail<Bordereau[]>('/rappels/bordereaux');
+}
+
+export async function getBordereau(id: string): Promise<BordereauDetail | null> {
+  return lireDetail<BordereauDetail>(`/rappels/bordereaux/${idSur(id)}`);
+}

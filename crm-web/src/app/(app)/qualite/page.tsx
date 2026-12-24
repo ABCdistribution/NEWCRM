@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, PackageX, ShieldAlert } from 'lucide-react';
 import { BannierePage } from '@/components/banniere-page';
 import { RappelsBoard } from '@/components/rappels-board';
-import { countArticles } from '@/lib/api';
+import { countArticles, getBordereaux } from '@/lib/api';
 import { requireRole, TOUS_ROLES } from '@/lib/roles';
 
 export const metadata = { title: 'Qualité & rappels produits' };
@@ -13,7 +13,7 @@ export default async function QualitePage() {
   if (acces.refuse) return acces.refuse;
 
   // Seul le nombre de produits en rappel est lu ici ; la liste complète vit dans /produits?rappel=1.
-  const nbRappels = await countArticles({ rappel: true });
+  const [nbRappels, bordereaux] = await Promise.all([countArticles({ rappel: true }), getBordereaux()]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,7 +44,7 @@ export default async function QualitePage() {
         </span>
       </Link>
 
-      <RappelsBoard />
+      <RappelsBoard bordereaux={bordereaux ?? []} />
     </div>
   );
 }

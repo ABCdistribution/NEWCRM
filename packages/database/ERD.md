@@ -930,6 +930,27 @@ VALIDEE VALIDEE
     DateTime mis_a_jour_le 
     }
   
+
+  "bordereaux_rappel" {
+    String id "🗝️"
+    String numero 
+    String codeMagasin 
+    DateTime dateRetour 
+    String photoNom "❓"
+    DateTime createdAt 
+    }
+  
+
+  "bordereaux_rappel_lignes" {
+    String id "🗝️"
+    Int ordre 
+    String codeProduit 
+    String ean "❓"
+    String numLot "❓"
+    Int quantite 
+    String action "❓"
+    }
+  
     "users" |o--|| "Role" : "enum:role"
     "users" }o--|o secteurs : "secteur"
     "users" }o--|o regions : "region"
@@ -1059,4 +1080,8 @@ VALIDEE VALIDEE
     "suivi_logistique" }o--|o clients : "client"
     "appareils_mobiles" }o--|| users : "user"
     "journal_mobile" }o--|| users : "user"
+    "bordereaux_rappel" }o--|o users : "promoteur"
+    "bordereaux_rappel" }o--|o clients : "client"
+    "bordereaux_rappel_lignes" }o--|| bordereaux_rappel : "bordereau"
+    "bordereaux_rappel_lignes" }o--|o articles : "article"
 ```

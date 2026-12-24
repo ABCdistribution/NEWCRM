@@ -1,42 +1,13 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, Filter, RotateCcw, Search } from 'lucide-react';
-import { RappelDetail } from './rappel-detail';
-
-/** Bordereau de retour de produits rappelés, saisi en magasin par le promoteur. */
-export type Bordereau = {
-  numero: string;
-  lignes: number;
-  dateRetour: string; // ISO
-  promoteur: string;
-  codeMagasin: string;
-  magasin: string;
-  /** Photo du bordereau (URL servie par l'API) : le bloc photo n'est affiché que si elle est fournie. */
-  photoUrl?: string;
-};
-
-// Jeu de données de prototype (à brancher sur le flux de rappels Minos, filtré par rôle et périmètre côté API).
-// Les noms de promoteurs sont volontairement fictifs : ce tableau est compilé dans le code servi au navigateur.
-const BORDEREAUX: Bordereau[] = [
-  { numero: 'RAPPEL_71_01179', lignes: 110, dateRetour: '2026-09-14T15:51:50', promoteur: '[DÉMO] Promoteur 1', codeMagasin: '007642', magasin: 'AUCHAN SM 76 CANTELEU' },
-  { numero: 'RAPPEL_21_01178', lignes: 110, dateRetour: '2026-09-14T13:48:37', promoteur: '[DÉMO] Promoteur 2', codeMagasin: '003025', magasin: 'LECLERC 10 ST PARRES AUX TERT.' },
-  { numero: 'RAPPEL_27_01177', lignes: 110, dateRetour: '2026-09-11T13:18:10', promoteur: '[DÉMO] Promoteur 3', codeMagasin: '003477', magasin: 'LECLERC 25 HOUTAUD' },
-  { numero: 'RAPPEL_135_01176', lignes: 108, dateRetour: '2026-09-10T18:43:18', promoteur: '[DÉMO] Promoteur 4', codeMagasin: '098121', magasin: 'SHOPPING CENTER MASSEN' },
-  { numero: 'RAPPEL_23_01175', lignes: 110, dateRetour: '2026-09-09T15:45:40', promoteur: '[DÉMO] Promoteur 5', codeMagasin: '003096', magasin: 'LECLERC 51 PIERRY' },
-  { numero: 'RAPPEL_135_01174', lignes: 108, dateRetour: '2026-09-04T08:57:36', promoteur: '[DÉMO] Promoteur 4', codeMagasin: '091350', magasin: 'ITM GOSSELIES' },
-  { numero: 'RAPPEL_198_01173', lignes: 107, dateRetour: '2026-09-03T18:14:34', promoteur: '[DÉMO] Promoteur 6', codeMagasin: '004084', magasin: 'SUPER U 39 TAVAUX' },
-  { numero: 'RAPPEL_98_01172', lignes: 108, dateRetour: '2026-08-26T07:31:21', promoteur: '[DÉMO] Promoteur 7', codeMagasin: '003656', magasin: 'LECLERC 59 DOUAI' },
-  { numero: 'RAPPEL_140_01171', lignes: 107, dateRetour: '2026-08-24T19:09:14', promoteur: '[DÉMO] Promoteur 8', codeMagasin: '003393', magasin: 'LECLERC 62 LUMBRES' },
-  { numero: 'RAPPEL_23_01170', lignes: 107, dateRetour: '2026-08-21T14:49:33', promoteur: '[DÉMO] Promoteur 5', codeMagasin: '003024', magasin: 'LECLERC 51 VITRY EN PERTHOIS' },
-  { numero: 'RAPPEL_203_01169', lignes: 110, dateRetour: '2026-08-18T17:45:37', promoteur: '[DÉMO] Promoteur 9', codeMagasin: '004240', magasin: 'SUPER U 13 ST MARTIN DE CRAU' },
-  { numero: 'RAPPEL_71_01168', lignes: 106, dateRetour: '2026-08-17T09:22:05', promoteur: '[DÉMO] Promoteur 1', codeMagasin: '007731', magasin: 'CARREFOUR MARKET 76 YVETOT' },
-  { numero: 'RAPPEL_98_01167', lignes: 105, dateRetour: '2026-08-12T16:03:48', promoteur: '[DÉMO] Promoteur 7', codeMagasin: '003702', magasin: 'AUCHAN 59 ENGLOS' },
-  { numero: 'RAPPEL_140_01166', lignes: 107, dateRetour: '2026-08-07T11:37:29', promoteur: '[DÉMO] Promoteur 8', codeMagasin: '003410', magasin: 'INTERMARCHE 62 BETHUNE' },
-  { numero: 'RAPPEL_198_01165', lignes: 104, dateRetour: '2026-08-03T10:12:11', promoteur: '[DÉMO] Promoteur 6', codeMagasin: '004120', magasin: 'LECLERC 39 LONS LE SAUNIER' },
-];
+import type { Bordereau } from '@/lib/api';
 
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'Europe/Paris',
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
 });
 
@@ -52,20 +23,20 @@ const COLONNES: { key: SortKey; label: string; align?: 'right' }[] = [
 ];
 
 /** Tableau des bordereaux de retour (rappels produits) avec filtres, tri et export. */
-export function RappelsBoard() {
+export function RappelsBoard({ bordereaux }: { bordereaux: Bordereau[] }) {
+  const router = useRouter();
   const [magasin, setMagasin] = useState('');
   const [promoteur, setPromoteur] = useState('');
   const [q, setQ] = useState('');
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'dateRetour', dir: -1 });
   const [taille, setTaille] = useState(25);
-  const [detail, setDetail] = useState<Bordereau | null>(null);
 
-  const magasins = useMemo(() => [...new Set(BORDEREAUX.map((b) => b.magasin))].sort(), []);
-  const promoteurs = useMemo(() => [...new Set(BORDEREAUX.map((b) => b.promoteur))].sort(), []);
+  const magasins = useMemo(() => [...new Set(bordereaux.map((b) => b.magasin))].sort(), [bordereaux]);
+  const promoteurs = useMemo(() => [...new Set(bordereaux.map((b) => b.promoteur))].sort(), [bordereaux]);
 
   const filtres = useMemo(() => {
     const query = q.trim().toLowerCase();
-    const rows = BORDEREAUX.filter(
+    const rows = bordereaux.filter(
       (b) =>
         (magasin === '' || b.magasin === magasin) &&
         (promoteur === '' || b.promoteur === promoteur) &&
@@ -78,7 +49,7 @@ export function RappelsBoard() {
       const cmp = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
       return cmp * sort.dir;
     });
-  }, [magasin, promoteur, q, sort]);
+  }, [bordereaux, magasin, promoteur, q, sort]);
 
   const visibles = filtres.slice(0, taille);
 
@@ -100,14 +71,6 @@ export function RappelsBoard() {
 
   const selectCls =
     'rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs outline-none transition focus:border-brand dark:border-navy-700 dark:bg-navy-950 dark:focus:border-accent';
-
-  if (detail) {
-    return (
-      <div className="flex min-w-0 flex-col gap-3">
-        <RappelDetail bordereau={detail} onRetour={() => setDetail(null)} />
-      </div>
-    );
-  }
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -189,19 +152,19 @@ export function RappelsBoard() {
             {visibles.map((b) => (
               <tr
                 key={b.numero}
-                onClick={() => setDetail(b)}
+                onClick={() => router.push(`/qualite/${b.id}`)}
                 className="cursor-pointer hover:bg-neutral-50 dark:hover:bg-navy-800/50"
                 title={`Ouvrir le bordereau ${b.numero}`}
               >
                 <td className="px-4 py-3 font-mono text-xs font-medium text-brand dark:text-accent">
                   {/* Accès au clavier : le clic sur la ligne n'est pas atteignable à la tabulation, ce bouton l'est. */}
-                  <button
-                    type="button"
-                    onClick={() => setDetail(b)}
+                  <Link
+                    href={`/qualite/${b.id}`}
+                    onClick={(e) => e.stopPropagation()}
                     className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
                   >
                     {b.numero}
-                  </button>
+                  </Link>
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums">{b.lignes}</td>
                 <td className="px-4 py-3 text-neutral-600 dark:text-neutral-300">{DATE_FMT.format(new Date(b.dateRetour))}</td>

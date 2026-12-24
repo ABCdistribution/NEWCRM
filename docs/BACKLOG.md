@@ -20,7 +20,7 @@ Les lots 0 à 4 ci-dessous datent de l'audit du 21/10 ; vérifiés dans le code 
 - Sécurité : lot 1 (périmètre, limitation des tentatives, Swagger/helmet, ports Redis/Postgres, HTTPS) ; `@Roles` sur `/articles*`.
 - Qualité : lot 0 (tests `crm-api`, ESLint, `.env.example`, CI de tests).
 - Admin : configuration, journal d'audit, dernière connexion.
-- Web : écrans Alertes et Qualité (bordereaux) encore en maquette.
+- Web : écran Alertes encore en maquette. Bordereaux de rappel : repris de l'ancien CRM en lecture seule (`packages/database/scripts/import-bordereaux` + `scripts/copy-photos-rappels.sh`, à relancer tant que la saisie se fait dans l'ancien CRM) ; pas de saisie dans le nouveau CRM.
 - Hors dépôt : problème d'affichage du filtre de « Suivi des avoirs » (AB GoBack) ; guide mobile PDF (`docs/GUIDE-APP-MOBILE.pdf`) à compléter avec des captures de la vraie appli.
 - Nettoyage en attente de décision : commande de test `7770001`, dossier vide `CRMAMINTEST`.
 
@@ -96,7 +96,7 @@ Rien n'est compensé côté front : les données sont filtrées par rôle ET pé
 - Clients : `POST` / `PATCH` / `DELETE /clients` sans `@Roles` (ADMIN seul ou ADMIN + DIRECTION : décision métier) ; contacts, notes, périodicité, visites commerciales, appels et emails sans contrôle de périmètre ; `findAll` accepte n'importe quel `?repr=` pour tout rôle non COMMERCIAL.
 - Prospects : `scope()` renvoie « global » pour tout rôle autre que CS / DR (un COMMERCIAL lit et écrit tout prospect : pièces jointes, notes, appels, emails) ; `secteurId` et `assignedToId` sont écrits sans vérifier le périmètre de l'appelant ; `FileInterceptor('fichier')` sans `limits` (voir 1.7).
 - Un endpoint qui renvoie, par promoteur du périmètre, le nombre de clients et les visites prévues / faites de la semaine remplacerait les 2 appels par promoteur de `lignesPromoteurs` (crm-web).
-- Pas de moteur d'alertes ni de flux de bordereaux de rappel côté API : les écrans Alertes et Qualité (bordereaux) de crm-web sont des maquettes, signalées par un bandeau « Données d'exemple ».
+- Pas de moteur d'alertes côté API : l'écran Alertes de crm-web est une maquette signalée par un bandeau « Données d'exemple ».
 
 **Déploiement de crm-web**
 - Définir `TZ=Europe/Paris` dans l'environnement du processus Next. Le code de planning ne dépend plus du fuseau du serveur (`aujourdhuiParis`, `FUSEAU`), mais des formats de date sans fuseau explicite en dépendent encore.
