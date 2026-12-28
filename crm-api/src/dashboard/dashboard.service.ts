@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { NiveauClass, Prisma, Role, User } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlanningsService } from '../plannings/plannings.service';
+import { SQL_SANS_WEB_NI_SAV } from '../common/commandes-appli.util';
 import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { REGIONS_FR, regionFromDept } from '../common/regions-fr.util';
@@ -883,13 +884,15 @@ export class DashboardService {
         FROM commandes co
         WHERE co."dateAnnulation" IS NULL
           AND co."dateCommande" >= ${debut} AND co."dateCommande" < ${fin}
-          ${filtreRepr}`,
+          ${filtreRepr}
+          ${SQL_SANS_WEB_NI_SAV}`,
       this.prisma.$queryRaw<{ ca: number }[]>`
         SELECT COALESCE(SUM(co."montantTotal"), 0)::float8 AS ca
         FROM commandes co
         WHERE co."dateAnnulation" IS NULL
           AND co."dateCommande" >= ${debutN1} AND co."dateCommande" < ${finN1}
-          ${filtreRepr}`,
+          ${filtreRepr}
+          ${SQL_SANS_WEB_NI_SAV}`,
       this.prisma.client.count({
         where: {
           deletedAt: null,

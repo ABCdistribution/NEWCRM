@@ -14,3 +14,6 @@ export const estAppliMobile = (agent?: string): boolean => !!agent && agent.star
 export const SANS_WEB_NI_SAV: Prisma.CommandeWhereInput = {
   OR: [{ typeCmd: null }, { typeCmd: { notIn: TYPES_MASQUES } }],
 };
+
+/** Même condition en SQL, pour une requête brute où la table `commandes` porte l'alias `co`. */
+export const SQL_SANS_WEB_NI_SAV = Prisma.sql`AND (co."typeCmd" IS NULL OR co."typeCmd" NOT IN (${Prisma.join(TYPES_MASQUES)}))`;
