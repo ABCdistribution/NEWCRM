@@ -128,6 +128,9 @@ export async function PlanningLecture({ userId, semaine }: { userId: string; sem
                                   ) : null}
                                   <ClassBadge value={v.client.niveauClass} size="xs" />
                                 </span>
+                                {statut === 'autre' && v.faitPar ? (
+                                  <span className="mt-0.5 block truncate text-[11px] font-medium text-cyan-700">Fait par {v.faitPar}</span>
+                                ) : null}
                                 {v.client.ville ? (
                                   <span className="mt-0.5 block truncate pl-0 text-[11px] text-neutral-400">
                                     {v.client.ville.trim()}

@@ -77,6 +77,7 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
             classe: v.client.niveauClass,
             fait: v.fait || !!v.faiteParVisite,
             faitParAutre: v.faitParAutre,
+            faitPar: v.faitPar,
             recurrente: !!v.plannificationId,
           })),
       };

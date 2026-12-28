@@ -999,6 +999,8 @@ export type PlanningItem = {
   faiteParVisite?: boolean;
   /** Pas faite par ce promoteur, mais le magasin a été visité la même semaine par un autre. */
   faitParAutre?: boolean;
+  /** Nom(s) de ces autres promoteurs. */
+  faitPar?: string | null;
   raison: string | null;
   plannificationId: string | null; // non nul = visite issue d'une récurrence
   client: { id: string; codeAs400: string; enseigne: string; ville: string | null; niveauClass: string | null };

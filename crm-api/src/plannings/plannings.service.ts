@@ -185,8 +185,8 @@ export class PlanningsService {
     lignes: { id: string; clientId: string; fait: boolean; datePassage: Date }[],
     debut: Date,
     fin: Date,
-  ): Promise<Map<string, { faiteParVisite: boolean; faitParAutre: boolean }>> {
-    const resultat = new Map<string, { faiteParVisite: boolean; faitParAutre: boolean }>();
+  ): Promise<Map<string, { faiteParVisite: boolean; faitParAutre: boolean; faitPar: string | null }>> {
+    const resultat = new Map<string, { faiteParVisite: boolean; faitParAutre: boolean; faitPar: string | null }>();
     if (!lignes.length) return resultat;
     const apres = mondayOf(fin);
     apres.setDate(apres.getDate() + 7);
@@ -197,15 +197,15 @@ export class PlanningsService {
         pem: false,
         createdAt: { gte: mondayOf(debut), lt: apres },
       },
-      select: { clientId: true, promoteurId: true, createdAt: true },
+      select: { clientId: true, promoteurId: true, createdAt: true, promoteur: { select: { displayName: true } } },
     });
     const cle = (clientId: string | null, d: Date) => `${clientId}|${isoDay(mondayOf(d))}`;
     const miennes = new Map<string, number>();
-    const autres = new Set<string>();
+    const autres = new Map<string, Set<string>>();
     for (const v of visites) {
       const k = cle(v.clientId, v.createdAt);
       if (v.promoteurId === promoteurId) miennes.set(k, (miennes.get(k) ?? 0) + 1);
-      else autres.add(k);
+      else autres.set(k, (autres.get(k) ?? new Set()).add(v.promoteur.displayName));
     }
     // Les lignes déjà pointées consomment d'abord leur visite.
     for (const l of lignes) {
@@ -217,7 +217,8 @@ export class PlanningsService {
       const k = cle(l.clientId, l.datePassage);
       const reste = miennes.get(k) ?? 0;
       if (reste > 0) miennes.set(k, reste - 1);
-      resultat.set(l.id, { faiteParVisite: reste > 0, faitParAutre: reste <= 0 && autres.has(k) });
+      const noms = reste > 0 ? undefined : autres.get(k);
+      resultat.set(l.id, { faiteParVisite: reste > 0, faitParAutre: !!noms, faitPar: noms ? [...noms].join(', ') : null });
     }
     return resultat;
   }

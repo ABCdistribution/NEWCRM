@@ -31,7 +31,7 @@ function PastilleLivraison({ l }: { l: EtatLivraisonMagasin | undefined }) {
   );
 }
 
-export type VisiteJour = { id: string; clientId: string; clientNom: string; ville: string | null; classe: string | null; fait: boolean; faitParAutre?: boolean; recurrente: boolean };
+export type VisiteJour = { id: string; clientId: string; clientNom: string; ville: string | null; classe: string | null; fait: boolean; faitParAutre?: boolean; faitPar?: string | null; recurrente: boolean };
 export type JourPlanning = { nom: string; libelle: string; date: string; visites: VisiteJour[] };
 export type ClientChoix = { id: string; enseigne: string; ville: string | null; codeAs400: string; niveauClass?: string | null };
 
@@ -198,7 +198,7 @@ function DetailVisite({ v, jours, dateCourante, aujourdhui, onErreur, onInfo, on
           <span className="inline-flex items-center gap-1 text-red-600"><AlertCircle size={14} aria-hidden /> {LIBELLE_VISITE.manquee}</span>
         ) : null}
         {statut === 'autre' ? (
-          <span className="inline-flex items-center gap-1 text-cyan-700"><CheckCircle2 size={14} aria-hidden /> {LIBELLE_VISITE.autre}</span>
+          <span className="inline-flex items-center gap-1 text-cyan-700"><CheckCircle2 size={14} aria-hidden /> {v.faitPar ? `Effectuée par ${v.faitPar}` : LIBELLE_VISITE.autre}</span>
         ) : null}
         {v.recurrente ? (
           <span className="inline-flex items-center gap-1 text-neutral-500"><Repeat size={13} aria-hidden /> Récurrente</span>
@@ -402,7 +402,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
                             setSurvol(null);
                           }}
                           onClick={() => setPanneau({ type: 'visite', id: v.id })}
-                          aria-label={`${v.clientNom}, ${LIBELLE_VISITE[statut]}${v.ville ? `, ${v.ville}` : ''}${livraisons[v.clientId] ? `, ${texteLivraison(livraisons[v.clientId])}` : ''} : ouvrir la visite`}
+                          aria-label={`${v.clientNom}, ${LIBELLE_VISITE[statut]}${statut === 'autre' && v.faitPar ? ` : ${v.faitPar}` : ''}${v.ville ? `, ${v.ville}` : ''}${livraisons[v.clientId] ? `, ${texteLivraison(livraisons[v.clientId])}` : ''} : ouvrir la visite`}
                           className={`flex w-full flex-col gap-0.5 rounded-lg border-l-4 px-2 py-1.5 text-left transition hover:shadow-sm ${CARTE_VISITE[statut]} ${glisse === v.id ? 'opacity-40' : ''} ${FOCUS}`}
                         >
                           <span className="flex items-center gap-1.5">
@@ -411,6 +411,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
                             {v.recurrente ? <Repeat size={11} className="shrink-0 text-neutral-400" aria-label="Visite récurrente" /> : null}
                           </span>
                           {v.ville ? <span className="truncate text-[11px] text-neutral-500">{v.ville}</span> : null}
+                          {statut === 'autre' && v.faitPar ? <span className="truncate text-[11px] font-medium text-cyan-700 dark:text-cyan-300">Fait par {v.faitPar}</span> : null}
                           <PastilleLivraison l={livraisons[v.clientId]} />
                         </button>
                       </li>
