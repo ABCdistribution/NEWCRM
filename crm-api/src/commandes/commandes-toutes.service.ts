@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { LogistiqueService } from '../logistique/logistique.service';
+import { SANS_WEB_NI_SAV } from '../common/commandes-appli.util';
 import { CommandesService } from './commandes.service';
 import { construireWhereApk } from './commandes-apk.service';
 import { FiltreLivraison, QueryCommandesToutesDto } from './dto/query-commandes-toutes.dto';
@@ -248,9 +249,10 @@ export class CommandesToutesService {
       { search: query.search, mes: query.mes, tous: query.tous },
       user,
     );
-    const wherePerimetre: Prisma.CommandeWhereInput = numeros
-      ? { AND: [perimetre, { numero: { in: numeros }, dateAnnulation: null }] }
-      : perimetre;
+    // La page Commandes ne montre ni les sites web ni le SAV.
+    const wherePerimetre: Prisma.CommandeWhereInput = {
+      AND: [perimetre, SANS_WEB_NI_SAV, ...(numeros ? [{ numero: { in: numeros }, dateAnnulation: null }] : [])],
+    };
     const select = {
       id: true,
       numero: true,

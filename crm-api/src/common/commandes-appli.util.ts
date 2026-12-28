@@ -1,8 +1,9 @@
 import { Prisma } from '@crm/database';
 
 /**
- * L'application mobile ne reçoit pas les commandes des sites web (W : Cdiscount, Amazon, Fnac…) ni du SAV (D : SAV,
- * échantillons, influenceurs, marketplaces). Le filtre est côté API pour valoir aussi pour les APK déjà installés.
+ * L'application mobile et la page Commandes du web ne montrent pas les commandes des sites web (W : Cdiscount, Amazon,
+ * Fnac…) ni du SAV (D : SAV, échantillons, influenceurs, marketplaces). Le filtre est côté API, ce qui vaut aussi pour
+ * les APK déjà installés.
  */
 const TYPES_MASQUES = ['W', 'D'];
 
