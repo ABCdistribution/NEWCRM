@@ -337,9 +337,6 @@ export default async function CommandesPage({
           </Chiffre>
           <Chiffre libelle="Commandes" valeur={k ? NB.format(k.commandes) : '—'} />
           <Chiffre libelle="Panier moyen" valeur={k ? EUR0.format(k.panierMoyen) : '—'} />
-          <Chiffre libelle="Clients commandants" valeur={k ? NB.format(k.clientsCommandants) : '—'}>
-            {k ? <span className="text-xs text-neutral-400">sur {NB.format(k.clientsTotal)}</span> : null}
-          </Chiffre>
         </section>
       ) : null}
 
