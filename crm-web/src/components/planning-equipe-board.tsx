@@ -8,6 +8,21 @@ import { ClassBadge } from './class-badge';
 import { CARTE, FOCUS, initiales } from './equipe-ui';
 import { ajouterVisite, deplacerVisite, relancerVisite, supprimerVisite } from '@/lib/planning-equipe-actions';
 import { aujourdhuiParis } from '@/lib/planning-dates';
+import type { EtatLivraisonMagasin } from '@/lib/api';
+
+/** « Pas livré · 30/12 » : libellé court d'un état de livraison. */
+function texteLivraison(l: EtatLivraisonMagasin): string {
+  const libelle = { LIVRE: 'Livré', PAS_LIVRE: 'Pas livré', PROBLEME: 'Problème de livraison' }[l.etat];
+  return l.datePrevue ? `${libelle} · ${l.datePrevue.slice(8, 10)}/${l.datePrevue.slice(5, 7)}` : libelle;
+}
+
+const COULEUR_LIVRAISON = { LIVRE: 'bg-emerald-100 text-emerald-800', PAS_LIVRE: 'bg-amber-100 text-amber-800', PROBLEME: 'bg-red-100 text-red-700' } as const;
+const PUCE_LIVRAISON = { LIVRE: '🟢', PAS_LIVRE: '🟠', PROBLEME: '🔴' } as const;
+
+function PastilleLivraison({ l }: { l: EtatLivraisonMagasin | undefined }) {
+  if (!l) return null;
+  return <span className={`self-start rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${COULEUR_LIVRAISON[l.etat]}`}>{texteLivraison(l)}</span>;
+}
 
 export type VisiteJour = { id: string; clientId: string; clientNom: string; ville: string | null; classe: string | null; fait: boolean; recurrente: boolean };
 export type JourPlanning = { nom: string; libelle: string; date: string; visites: VisiteJour[] };
@@ -92,7 +107,7 @@ export function SelecteurPromoteur({ promoteurs, valeur, semaine }: { promoteurs
 type Panneau = { type: 'ajout'; date: string } | { type: 'visite'; id: string } | null;
 
 /** Contenu du panneau « Planifier une visite » : jour, recherche (enseigne, ville, code) puis client. */
-function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, dejaPlanifies, onErreur, onFini }: { promoteurId: string; dateInitiale: string; jours: JourPlanning[]; clients: ClientChoix[]; dejaPlanifies: ReadonlySet<string>; onErreur: (m: string | null) => void; onFini: () => void }) {
+function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, livraisons, dejaPlanifies, onErreur, onFini }: { promoteurId: string; dateInitiale: string; jours: JourPlanning[]; clients: ClientChoix[]; livraisons: Record<string, EtatLivraisonMagasin>; dejaPlanifies: ReadonlySet<string>; onErreur: (m: string | null) => void; onFini: () => void }) {
   const [date, setDate] = useState(dateInitiale);
   const [recherche, setRecherche] = useState('');
   const [clientId, setClientId] = useState('');
@@ -143,6 +158,7 @@ function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, dejaPlanif
               {c.niveauClass ? `[${c.niveauClass}] ` : ''}
               {c.enseigne}
               {c.ville ? ` — ${c.ville}` : ''}
+              {livraisons[c.id] ? ` · ${PUCE_LIVRAISON[livraisons[c.id].etat]} ${texteLivraison(livraisons[c.id])}` : ''}
               {dejaPlanifies.has(c.id) ? ' (déjà planifié cette semaine)' : ''}
             </option>
           ))}
@@ -262,7 +278,7 @@ function DetailVisite({ v, jours, dateCourante, aujourdhui, onErreur, onInfo, on
 }
 
 /** Calendrier de la semaine d'un promoteur : une colonne par jour, visites déplaçables d'un jour à l'autre (glisser-déposer). */
-export function PlanningEquipeBoard({ promoteurId, jours, clients }: { promoteurId: string; jours: JourPlanning[]; clients: ClientChoix[] }) {
+export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }: { promoteurId: string; jours: JourPlanning[]; clients: ClientChoix[]; livraisons: Record<string, EtatLivraisonMagasin> }) {
   const [erreur, setErreur] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [panneau, setPanneau] = useState<Panneau>(null);
@@ -376,7 +392,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients }: { promoteur
                             setSurvol(null);
                           }}
                           onClick={() => setPanneau({ type: 'visite', id: v.id })}
-                          aria-label={`${v.clientNom}${v.ville ? `, ${v.ville}` : ''} : ouvrir la visite`}
+                          aria-label={`${v.clientNom}${v.ville ? `, ${v.ville}` : ''}${livraisons[v.clientId] ? `, ${texteLivraison(livraisons[v.clientId])}` : ''} : ouvrir la visite`}
                           className={`flex w-full flex-col gap-0.5 rounded-lg border-l-4 px-2 py-1.5 text-left transition hover:shadow-sm ${ton} ${glisse === v.id ? 'opacity-40' : ''} ${FOCUS}`}
                         >
                           <span className="flex items-center gap-1.5">
@@ -385,6 +401,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients }: { promoteur
                             {v.recurrente ? <Repeat size={11} className="shrink-0 text-neutral-400" aria-label="Visite récurrente" /> : null}
                           </span>
                           {v.ville ? <span className="truncate text-[11px] text-neutral-500">{v.ville}</span> : null}
+                          <PastilleLivraison l={livraisons[v.clientId]} />
                         </button>
                       </li>
                     );
@@ -423,6 +440,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients }: { promoteur
                 dateInitiale={panneauAffiche.date}
                 jours={jours}
                 clients={clients}
+                livraisons={livraisons}
                 dejaPlanifies={dejaPlanifies}
                 onErreur={setErreur}
                 onFini={() => setPanneau(null)}

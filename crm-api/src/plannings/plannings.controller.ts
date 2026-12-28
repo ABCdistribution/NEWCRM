@@ -84,6 +84,26 @@ export class PlanningsController {
     return this.plannings.findPeriode(me, promoteurId, d, f);
   }
 
+  @Get('livraisons')
+  @Roles(Role.COMMERCIAL, ...PLANIFICATEURS)
+  @ApiOperation({ summary: "État de livraison de la dernière commande des magasins d'un promoteur (hors web et SAV)" })
+  @ApiQuery({ name: 'promoteurId', required: true })
+  @ApiQuery({ name: 'debut', required: true, example: '2026-08-31' })
+  @ApiQuery({ name: 'fin', required: true, example: '2026-09-07' })
+  livraisons(
+    @CurrentUser() me: User,
+    @Query('promoteurId', ParseUUIDPipe) promoteurId: string,
+    @Query('debut') debut: string,
+    @Query('fin') fin: string,
+  ) {
+    const d = new Date(debut);
+    const f = new Date(fin);
+    if (Number.isNaN(d.getTime()) || Number.isNaN(f.getTime()) || f <= d) {
+      throw new BadRequestException('Période invalide');
+    }
+    return this.plannings.livraisonsMagasins(me, promoteurId, d, f);
+  }
+
   @Get('client/:clientId')
   @Roles(...PLANIFICATEURS)
   @ApiOperation({ summary: "Visites planifiées À VENIR d'un magasin (suivi encadrement)" })

@@ -1020,6 +1020,19 @@ export async function listRegles(promoteurId: string): Promise<RegleRecurrence[]
   }
 }
 
+/** Dernière commande d'un magasin : arrivée ou non (voir `GET /plannings/livraisons`). */
+export type EtatLivraisonMagasin = { etat: 'LIVRE' | 'PAS_LIVRE' | 'PROBLEME'; datePrevue: string | null };
+
+export async function listLivraisonsMagasins(promoteurId: string, debut: string, fin: string): Promise<Record<string, EtatLivraisonMagasin>> {
+  try {
+    const res = await serverFetch(`/plannings/livraisons${qs({ promoteurId, debut, fin })}`);
+    if (!res.ok) return {};
+    return (await res.json()) as Record<string, EtatLivraisonMagasin>;
+  } catch {
+    return {};
+  }
+}
+
 /** Visites planifiées d'un promoteur sur [debut, fin) (dates ISO yyyy-mm-dd). */
 export async function listPlannings(
   promoteurId: string,

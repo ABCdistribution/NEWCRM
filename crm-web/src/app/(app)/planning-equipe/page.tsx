@@ -1,7 +1,7 @@
 import { CalendarCog } from 'lucide-react';
 import { BannierePage } from '@/components/banniere-page';
 import Link from 'next/link';
-import { listPlannings, listRegles } from '@/lib/api';
+import { listLivraisonsMagasins, listPlannings, listRegles } from '@/lib/api';
 import { clientsDuPromoteur, listerUtilisateurs } from '@/lib/equipe';
 import { ajouterJours, estUuid, iso, lundiDemande, zoneDe } from '@/lib/equipe-utils';
 import { ENCADREMENT, requireRole } from '@/lib/roles';
@@ -54,10 +54,11 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
   } else if (!promo) {
     contenu = <p className={`${CARTE} px-5 py-8 text-center text-sm text-neutral-500`}>Aucun promoteur dans votre équipe.</p>;
   } else {
-    const [visites, clients, regles] = await Promise.all([
+    const [visites, clients, regles, livraisons] = await Promise.all([
       listPlannings(promo.id, semaine, iso(ajouterJours(lundi, 7))),
       clientsDuPromoteur(promo.idRepr),
       listRegles(promo.id),
+      listLivraisonsMagasins(promo.id, semaine, iso(ajouterJours(lundi, 7))),
     ]);
     const jours: JourPlanning[] = JOURS.map((nom, i) => {
       const d = ajouterJours(lundi, i);
@@ -113,6 +114,7 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
           <PlanningEquipeBoard
             promoteurId={promo.id}
             jours={jours}
+            livraisons={livraisons}
             clients={clients.map((c) => ({ id: c.id, enseigne: c.enseigne, ville: c.ville, codeAs400: c.codeAs400, niveauClass: c.niveauClass }))}
           />
         )}

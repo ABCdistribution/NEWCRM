@@ -9,6 +9,10 @@ import { Prisma, Role } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { perimetreEquipe } from '../common/perimetre-users.util';
 import { filtreClientsDuPerimetre } from '../common/perimetre-clients.util';
+import { SQL_SANS_WEB_NI_SAV } from '../common/commandes-appli.util';
+import { idReprVariants } from '../common/id-repr.util';
+import { LogistiqueService } from '../logistique/logistique.service';
+import { EtatLivraisonMagasin, etatLivraisonMagasin } from './livraison-magasin.util';
 
 /** Appelant authentifié (sous-ensemble de User). */
 export type Appelant = { id: string; role: string; regionId?: string | null; idRepr?: string | null };
@@ -27,7 +31,10 @@ function isoDay(d: Date): string {
 
 @Injectable()
 export class PlanningsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly logistique: LogistiqueService,
+  ) {}
 
   /**
    * Vérifie que `me` peut agir sur le planning du promoteur `promoteurId`.
@@ -164,6 +171,57 @@ export class PlanningsService {
         client: { select: { id: true, codeAs400: true, enseigne: true, ville: true, niveauClass: true } },
       },
     });
+  }
+
+  /**
+   * État de livraison de la dernière commande (hors web, SAV et annulées) de chaque magasin du promoteur : son
+   * portefeuille et les magasins déjà planifiés sur la période. Un magasin sans information est absent du résultat.
+   */
+  async livraisonsMagasins(me: Appelant, promoteurId: string, debut: Date, fin: Date): Promise<Record<string, EtatLivraisonMagasin>> {
+    await this.verifierAcces(me, promoteurId, false);
+    const promoteur = await this.prisma.user.findUnique({ where: { id: promoteurId }, select: { idRepr: true } });
+    const codes = promoteur?.idRepr ? idReprVariants(promoteur.idRepr) : [];
+    const [portefeuille, planifies] = await Promise.all([
+      codes.length
+        ? this.prisma.client.findMany({
+            where: { deletedAt: null, OR: [{ idCommercial1: { in: codes } }, { idCommercial2: { in: codes } }] },
+            select: { id: true },
+          })
+        : Promise.resolve([]),
+      this.prisma.planning.findMany({
+        where: { promoteurId, deletedAt: null, datePassage: { gte: debut, lt: fin } },
+        select: { clientId: true },
+      }),
+    ]);
+    const ids = [...new Set([...portefeuille.map((c) => c.id), ...planifies.map((p) => p.clientId)])];
+    if (!ids.length) return {};
+    const dernieres = await this.prisma.$queryRaw<{ clientId: string; numero: string; dateCommande: Date | null; livreeAdv: boolean }[]>`
+      SELECT DISTINCT ON (co."clientId") co."clientId", co.numero, co."dateCommande",
+        (co."statutLivraison"::text = 'LIVREE') AS "livreeAdv"
+      FROM commandes co
+      WHERE co."clientId" IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})
+        AND co."dateAnnulation" IS NULL
+        ${SQL_SANS_WEB_NI_SAV}
+      ORDER BY co."clientId", co."dateCommande" DESC NULLS LAST, co.numero DESC`;
+    const livraisons = await this.logistique.livraisonsParNumeros(dernieres.map((c) => c.numero));
+    // DeliveryFlow sort de son périmètre les livraisons anciennes (`horsPerimetreAt`) : une commande déjà livrée le reste.
+    const anciennes = new Set(
+      (
+        await this.prisma.suiviLogistique.findMany({
+          where: { numeroErp: { in: dernieres.map((c) => c.numero).filter((n) => !livraisons.has(n)) }, groupeStatut: 'DELIVERED' },
+          select: { numeroErp: true },
+        })
+      ).map((l) => l.numeroErp),
+    );
+    const resultat: Record<string, EtatLivraisonMagasin> = {};
+    for (const c of dernieres) {
+      // « Livrée » saisi par l'ADV ou suivi ancien : la commande est arrivée.
+      const etat = c.livreeAdv || anciennes.has(c.numero)
+        ? ({ etat: 'LIVRE', datePrevue: null } as const)
+        : etatLivraisonMagasin(c.dateCommande, livraisons.get(c.numero));
+      if (etat) resultat[c.clientId] = etat;
+    }
+    return resultat;
   }
 
   /**
