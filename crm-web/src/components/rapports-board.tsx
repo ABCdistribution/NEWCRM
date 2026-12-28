@@ -1,15 +1,15 @@
 'use client';
 
 import { BannierePage } from '@/components/banniere-page';
-import Link from 'next/link';
 import { useState, useTransition } from 'react';
-import { BadgeCheck, ChevronLeft, ChevronRight, ClipboardCheck, Hourglass, Lock, Save, X } from 'lucide-react';
+import { BadgeCheck, ClipboardCheck, Hourglass, Lock, Save, X } from 'lucide-react';
 import { KpiTile } from './kpi-tile';
 import { LignesParJour } from './tournee-prevue';
 import { ROLE_LABELS } from './badges';
 import { chargerRapportDetail } from '@/lib/rapports-actions';
 import { FUSEAU } from '@/lib/planning-dates';
 import type { RapportAuteur, RapportDetail, RapportsListe, StatutRapport } from '@/lib/api';
+import { NavSemaine } from '@/components/nav-semaine';
 
 const WEEK_FMT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 // Heure affichée À PARIS (fuseau de la plateforme) : le HTML rendu par le serveur et celui du navigateur concordent.
@@ -71,24 +71,12 @@ export function RapportsBoard({ data, semaine, nonDisponible }: { data: Rapports
 
   const auteurs = data?.auteurs ?? [];
   const nb = (...st: StatutRapport[]) => auteurs.filter((a) => st.includes(a.statut)).length;
-  const navBtn =
-    'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-accent/20';
 
   return (
     <div className="flex flex-col gap-4">
       <BannierePage titre="Rapports d'activité" icone={ClipboardCheck} image="rapport" />
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <div className="flex items-center gap-0.5 rounded-xl bg-white p-1 shadow-card">
-          <Link href={`/rapports?semaine=${decaler(semaine, -7)}`} className={navBtn} aria-label="Semaine précédente">
-            <ChevronLeft size={15} /> Préc.
-          </Link>
-          <span className="min-w-44 px-1 text-center text-sm font-semibold text-brand dark:text-accent">
-            Sem. du {WEEK_FMT.format(isoToDate(semaine))}
-          </span>
-          <Link href={`/rapports?semaine=${decaler(semaine, 7)}`} className={navBtn} aria-label="Semaine suivante">
-            Suiv. <ChevronRight size={15} />
-          </Link>
-        </div>
+        <NavSemaine libelle={`Sem. du ${WEEK_FMT.format(isoToDate(semaine))}`} hrefPrec={`/rapports?semaine=${decaler(semaine, -7)}`} hrefSuiv={`/rapports?semaine=${decaler(semaine, 7)}`} />
       </div>
 
       {nonDisponible || !data ? (

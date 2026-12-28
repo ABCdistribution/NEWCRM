@@ -75,7 +75,8 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
             clientNom: v.client.enseigne.trim(),
             ville: v.client.ville,
             classe: v.client.niveauClass,
-            fait: v.fait,
+            fait: v.fait || !!v.faiteParVisite,
+            faitParAutre: v.faitParAutre,
             recurrente: !!v.plannificationId,
           })),
       };

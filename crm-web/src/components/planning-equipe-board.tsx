@@ -8,6 +8,8 @@ import { ClassBadge } from './class-badge';
 import { CARTE, FOCUS, initiales } from './equipe-ui';
 import { ajouterVisite, deplacerVisite, relancerVisite, supprimerVisite } from '@/lib/planning-equipe-actions';
 import { aujourdhuiParis } from '@/lib/planning-dates';
+import { CARTE_VISITE, LIBELLE_VISITE, statutVisite } from '@/lib/planning-statut';
+import { LegendeVisites } from './legende-visites';
 import type { EtatLivraisonMagasin } from '@/lib/api';
 
 /** « Pas livré · 30/12 » : libellé court d'un état de livraison. */
@@ -29,7 +31,7 @@ function PastilleLivraison({ l }: { l: EtatLivraisonMagasin | undefined }) {
   );
 }
 
-export type VisiteJour = { id: string; clientId: string; clientNom: string; ville: string | null; classe: string | null; fait: boolean; recurrente: boolean };
+export type VisiteJour = { id: string; clientId: string; clientNom: string; ville: string | null; classe: string | null; fait: boolean; faitParAutre?: boolean; recurrente: boolean };
 export type JourPlanning = { nom: string; libelle: string; date: string; visites: VisiteJour[] };
 export type ClientChoix = { id: string; enseigne: string; ville: string | null; codeAs400: string; niveauClass?: string | null };
 
@@ -178,7 +180,8 @@ function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, livraisons
 
 /** Contenu du panneau d'une visite : état, changement de jour, relance (visite manquée) et suppression. */
 function DetailVisite({ v, jours, dateCourante, aujourdhui, onErreur, onInfo, onFini }: { v: VisiteJour; jours: JourPlanning[]; dateCourante: string; aujourdhui: string; onErreur: (m: string | null) => void; onInfo: (m: string | null) => void; onFini: () => void }) {
-  const manquee = !v.fait && dateCourante < aujourdhui;
+  const statut = statutVisite(v, dateCourante, aujourdhui);
+  const manquee = statut === 'manquee';
   const [enCours, demarrer] = useTransition();
   const [confirme, setConfirme] = useState(false);
   const idJour = useId();
@@ -192,7 +195,10 @@ function DetailVisite({ v, jours, dateCourante, aujourdhui, onErreur, onInfo, on
           <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 size={14} aria-hidden /> Effectuée</span>
         ) : null}
         {manquee ? (
-          <span className="inline-flex items-center gap-1 text-red-600"><AlertCircle size={14} aria-hidden /> Manquée</span>
+          <span className="inline-flex items-center gap-1 text-red-600"><AlertCircle size={14} aria-hidden /> {LIBELLE_VISITE.manquee}</span>
+        ) : null}
+        {statut === 'autre' ? (
+          <span className="inline-flex items-center gap-1 text-cyan-700"><CheckCircle2 size={14} aria-hidden /> {LIBELLE_VISITE.autre}</span>
         ) : null}
         {v.recurrente ? (
           <span className="inline-flex items-center gap-1 text-neutral-500"><Repeat size={13} aria-hidden /> Récurrente</span>
@@ -350,6 +356,10 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
         </p>
       ) : null}
 
+      <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
+        <LegendeVisites />
+      </div>
+
       <div className={`${CARTE} overflow-x-auto`}>
         <div className="grid min-w-[56rem] grid-cols-6 divide-x divide-neutral-100 dark:divide-navy-700">
           {jours.map((j) => {
@@ -376,12 +386,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
                 </header>
                 <ul className="flex flex-1 flex-col gap-2 px-2 pb-2">
                   {j.visites.map((v) => {
-                    const manquee = !v.fait && j.date < aujourdhui;
-                    const ton = v.fait
-                      ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/30'
-                      : manquee
-                        ? 'border-red-500 bg-red-50 dark:bg-red-950/30'
-                        : 'border-brand bg-brand/10';
+                    const statut = statutVisite(v, j.date, aujourdhui);
                     return (
                       <li key={v.id}>
                         <button
@@ -397,8 +402,8 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
                             setSurvol(null);
                           }}
                           onClick={() => setPanneau({ type: 'visite', id: v.id })}
-                          aria-label={`${v.clientNom}${v.ville ? `, ${v.ville}` : ''}${livraisons[v.clientId] ? `, ${texteLivraison(livraisons[v.clientId])}` : ''} : ouvrir la visite`}
-                          className={`flex w-full flex-col gap-0.5 rounded-lg border-l-4 px-2 py-1.5 text-left transition hover:shadow-sm ${ton} ${glisse === v.id ? 'opacity-40' : ''} ${FOCUS}`}
+                          aria-label={`${v.clientNom}, ${LIBELLE_VISITE[statut]}${v.ville ? `, ${v.ville}` : ''}${livraisons[v.clientId] ? `, ${texteLivraison(livraisons[v.clientId])}` : ''} : ouvrir la visite`}
+                          className={`flex w-full flex-col gap-0.5 rounded-lg border-l-4 px-2 py-1.5 text-left transition hover:shadow-sm ${CARTE_VISITE[statut]} ${glisse === v.id ? 'opacity-40' : ''} ${FOCUS}`}
                         >
                           <span className="flex items-center gap-1.5">
                             {v.classe ? <ClassBadge value={v.classe} size="xs" /> : null}

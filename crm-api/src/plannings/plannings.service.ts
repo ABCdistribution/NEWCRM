@@ -158,7 +158,7 @@ export class PlanningsService {
   async findPeriode(me: Appelant, promoteurId: string, debut: Date, fin: Date) {
     await this.verifierAcces(me, promoteurId, false);
     await this.ensureOccurrences(promoteurId, debut, fin);
-    return this.prisma.planning.findMany({
+    const lignes = await this.prisma.planning.findMany({
       where: { promoteurId, deletedAt: null, datePassage: { gte: debut, lt: fin } },
       orderBy: { datePassage: 'asc' },
       select: {
@@ -171,6 +171,55 @@ export class PlanningsService {
         client: { select: { id: true, codeAs400: true, enseigne: true, ville: true, niveauClass: true } },
       },
     });
+    const etats = await this.visitesDeLaSemaine(promoteurId, lignes.map((l) => ({ ...l, clientId: l.client.id })), debut, fin);
+    return lignes.map((l) => ({ ...l, ...etats.get(l.id) }));
+  }
+
+  /**
+   * Couleur des lignes non pointées, d'après les visites de la même semaine (visites PEM exclues), comme dans l'ancien
+   * CRM : `faiteParVisite` = le promoteur est passé un autre jour (une visite ne couvre qu'une ligne) ; sinon
+   * `faitParAutre` = un autre promoteur a visité le magasin.
+   */
+  private async visitesDeLaSemaine(
+    promoteurId: string,
+    lignes: { id: string; clientId: string; fait: boolean; datePassage: Date }[],
+    debut: Date,
+    fin: Date,
+  ): Promise<Map<string, { faiteParVisite: boolean; faitParAutre: boolean }>> {
+    const resultat = new Map<string, { faiteParVisite: boolean; faitParAutre: boolean }>();
+    if (!lignes.length) return resultat;
+    const apres = mondayOf(fin);
+    apres.setDate(apres.getDate() + 7);
+    const visites = await this.prisma.visite.findMany({
+      where: {
+        clientId: { in: [...new Set(lignes.map((l) => l.clientId))] },
+        deletedAt: null,
+        pem: false,
+        createdAt: { gte: mondayOf(debut), lt: apres },
+      },
+      select: { clientId: true, promoteurId: true, createdAt: true },
+    });
+    const cle = (clientId: string | null, d: Date) => `${clientId}|${isoDay(mondayOf(d))}`;
+    const miennes = new Map<string, number>();
+    const autres = new Set<string>();
+    for (const v of visites) {
+      const k = cle(v.clientId, v.createdAt);
+      if (v.promoteurId === promoteurId) miennes.set(k, (miennes.get(k) ?? 0) + 1);
+      else autres.add(k);
+    }
+    // Les lignes déjà pointées consomment d'abord leur visite.
+    for (const l of lignes) {
+      const k = cle(l.clientId, l.datePassage);
+      if (l.fait && miennes.has(k)) miennes.set(k, miennes.get(k)! - 1);
+    }
+    for (const l of lignes) {
+      if (l.fait) continue;
+      const k = cle(l.clientId, l.datePassage);
+      const reste = miennes.get(k) ?? 0;
+      if (reste > 0) miennes.set(k, reste - 1);
+      resultat.set(l.id, { faiteParVisite: reste > 0, faitParAutre: reste <= 0 && autres.has(k) });
+    }
+    return resultat;
   }
 
   /**

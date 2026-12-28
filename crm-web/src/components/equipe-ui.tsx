@@ -1,6 +1,7 @@
 // Briques d'affichage de « Mon équipe » (composants serveur : aucun état, que du rendu).
 import Link from 'next/link';
-import { ChevronRight, ChevronLeft } from 'lucide-react';
+import { NavSemaine } from './nav-semaine';
+import { ChevronRight, } from 'lucide-react';
 import { Avatar } from './avatar';
 import { EUR, type PromoLigne } from '@/lib/equipe-utils';
 
@@ -136,18 +137,4 @@ export function Onglets({ onglets, actif, hrefDe, label }: { onglets: Onglet[]; 
   );
 }
 
-/** Navigation « semaine précédente / suivante » (liens `?semaine=`). */
-export function NavSemaine({ libelle, hrefPrec, hrefSuiv }: { libelle: string; hrefPrec: string; hrefSuiv: string }) {
-  const btn = `rounded-lg border border-neutral-200 p-2 text-neutral-500 transition hover:bg-neutral-50 dark:border-navy-700 dark:hover:bg-navy-800 ${FOCUS}`;
-  return (
-    <div className="flex items-center gap-2">
-      <Link href={hrefPrec} scroll={false} className={btn} aria-label="Semaine précédente">
-        <ChevronLeft size={16} />
-      </Link>
-      <span className="min-w-40 text-center text-sm font-medium" aria-live="polite">{libelle}</span>
-      <Link href={hrefSuiv} scroll={false} className={btn} aria-label="Semaine suivante">
-        <ChevronRight size={16} />
-      </Link>
-    </div>
-  );
-}
+export { NavSemaine };

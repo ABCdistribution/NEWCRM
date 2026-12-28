@@ -1,12 +1,12 @@
 import { BannierePage } from '@/components/banniere-page';
-import Link from 'next/link';
-import { ChevronLeft, ChevronRight, Route, Sprout, Store } from 'lucide-react';
+import { Route, Sprout, Store } from 'lucide-react';
 import { getMaPrevue, getSemaineEtat, listMaTournee, listMagasinsGeo, listProspects, type ProspectRow } from '@/lib/api';
 import { aujourdhuiParis, dateSemaine, mondayOf, iso, JOURS, DAY_FMT, WEEK_FMT } from '@/lib/planning-dates';
 import { MaTourneeBoard } from '@/components/ma-tournee-board';
 import { PlanningValidation } from '@/components/planning-validation';
 import { TourneePrevue } from '@/components/tournee-prevue';
 import { OutlookSyncButton } from '@/components/outlook-sync-button';
+import { NavSemaine } from '@/components/nav-semaine';
 
 /** Planning personnel d'activité de l'encadrement (prospection + suivi magasins), éditable. */
 export async function PlanningActivite({ semaine }: { semaine?: string }) {
@@ -16,7 +16,6 @@ export async function PlanningActivite({ semaine }: { semaine?: string }) {
   const prevMonday = new Date(monday);
   prevMonday.setDate(prevMonday.getDate() - 7);
   const semaineIso = iso(monday);
-  const estSemaineCourante = iso(mondayOf(aujourdhuiParis())) === semaineIso;
 
   const days = JOURS.map((nom, idx) => {
     const d = new Date(monday);
@@ -43,9 +42,6 @@ export async function PlanningActivite({ semaine }: { semaine?: string }) {
     // panneau prospects vide si l'API prospection est indisponible
   }
 
-  const navBtn =
-    'inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-accent/20';
-
   const prospections = (etapes ?? []).filter((e) => e.prospect).length;
   const suivis = (etapes ?? []).filter((e) => e.client).length;
   const faites = (etapes ?? []).filter((e) => e.fait).length;
@@ -63,27 +59,7 @@ export async function PlanningActivite({ semaine }: { semaine?: string }) {
           <OutlookSyncButton />
           <PlanningValidation semaine={semaineIso} nbEtapes={(etapes ?? []).length} etat={semaineEtat} />
         </div>
-        <div className="flex items-center gap-0.5 rounded-xl bg-white p-1 shadow-card">
-          <Link href={`/planning?semaine=${iso(prevMonday)}`} className={navBtn} aria-label="Semaine précédente">
-            <ChevronLeft size={15} />
-            Préc.
-          </Link>
-          <span className="min-w-40 px-1 text-center text-sm font-semibold text-brand dark:text-accent">
-            Sem. du {WEEK_FMT.format(monday)}
-          </span>
-          <Link href={`/planning?semaine=${iso(nextMonday)}`} className={navBtn} aria-label="Semaine suivante">
-            Suiv.
-            <ChevronRight size={15} />
-          </Link>
-          {!estSemaineCourante ? (
-            <Link
-              href="/planning"
-              className="ml-1 rounded-xl bg-brand px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-brand/90 dark:bg-accent dark:text-brand dark:hover:bg-accent/80"
-            >
-              Aujourd&apos;hui
-            </Link>
-          ) : null}
-        </div>
+        <NavSemaine libelle={`Sem. du ${WEEK_FMT.format(monday)}`} hrefPrec={`/planning?semaine=${iso(prevMonday)}`} hrefSuiv={`/planning?semaine=${iso(nextMonday)}`} />
       </div>
 
       {etapes === null ? (
