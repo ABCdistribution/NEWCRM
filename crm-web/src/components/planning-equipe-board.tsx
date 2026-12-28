@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, BellRing, CheckCircle2, ChevronDown, Plus, Repeat, Trash2, X } from 'lucide-react';
+import { AlertCircle, BellRing, CheckCircle2, ChevronDown, Plus, Repeat, Trash2, Truck, X } from 'lucide-react';
 import { Avatar } from './avatar';
 import { ClassBadge } from './class-badge';
 import { CARTE, FOCUS, initiales } from './equipe-ui';
@@ -21,7 +21,12 @@ const PUCE_LIVRAISON = { LIVRE: '🟢', PAS_LIVRE: '🟠', PROBLEME: '🔴' } as
 
 function PastilleLivraison({ l }: { l: EtatLivraisonMagasin | undefined }) {
   if (!l) return null;
-  return <span className={`self-start rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${COULEUR_LIVRAISON[l.etat]}`}>{texteLivraison(l)}</span>;
+  return (
+    <span className={`inline-flex items-center gap-1 self-start rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${COULEUR_LIVRAISON[l.etat]}`}>
+      <Truck size={11} className="shrink-0" aria-hidden />
+      {texteLivraison(l)}
+    </span>
+  );
 }
 
 export type VisiteJour = { id: string; clientId: string; clientNom: string; ville: string | null; classe: string | null; fait: boolean; recurrente: boolean };
@@ -158,7 +163,7 @@ function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, livraisons
               {c.niveauClass ? `[${c.niveauClass}] ` : ''}
               {c.enseigne}
               {c.ville ? ` — ${c.ville}` : ''}
-              {livraisons[c.id] ? ` · ${PUCE_LIVRAISON[livraisons[c.id].etat]} ${texteLivraison(livraisons[c.id])}` : ''}
+              {livraisons[c.id] ? ` · 🚚 ${PUCE_LIVRAISON[livraisons[c.id].etat]} ${texteLivraison(livraisons[c.id])}` : ''}
               {dejaPlanifies.has(c.id) ? ' (déjà planifié cette semaine)' : ''}
             </option>
           ))}
