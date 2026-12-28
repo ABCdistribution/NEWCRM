@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role, User } from '@crm/database';
@@ -7,6 +7,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ROLES_COMMANDES_VISITES } from '../common/roles.constants';
+import { estAppliMobile } from '../common/commandes-appli.util';
 import { CommandesService } from './commandes.service';
 import { CommandesApkService } from './commandes-apk.service';
 import { CommandesToutesService } from './commandes-toutes.service';
@@ -126,8 +127,9 @@ export class CommandesController {
   findAll(
     @Query() query: QueryCommandesDto,
     @CurrentUser() user: { id: string; role: string; idRepr: string | null; regionId: string | null },
+    @Headers('user-agent') agent?: string,
   ) {
-    return this.commandes.findAll(query, user);
+    return this.commandes.findAll(query, user, estAppliMobile(agent));
   }
 
   @Get(':id')

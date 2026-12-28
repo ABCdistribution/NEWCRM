@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { SANS_WEB_NI_SAV } from '../common/commandes-appli.util';
 import { ciblesMoisNombres } from '../common/objectif-mois.util';
 import { NiveauClass, Prisma } from '@crm/database';
 import { donneeNiveau, niveauDepuisAffichage, niveauVersAffichage } from '../common/niveau-class.util';
@@ -443,14 +444,14 @@ export class ClientsService {
    * Historique du magasin : dernières commandes, dernières visites,
    * et CA mensuel N / N-1 (commandes non annulées).
    */
-  async findHistorique(id: string, user: UtilisateurPerimetre) {
+  async findHistorique(id: string, user: UtilisateurPerimetre, appli = false) {
     await this.assurerAcces(id, user); // 404 si le client n'existe pas ou est hors périmètre
 
     const anneeN = new Date().getFullYear();
 
     const [commandes, visites, caRows] = await Promise.all([
       this.prisma.commande.findMany({
-        where: { clientId: id },
+        where: { clientId: id, ...(appli ? SANS_WEB_NI_SAV : {}) },
         orderBy: [{ dateCommande: 'desc' }, { createdAt: 'desc' }],
         take: 10,
         select: {

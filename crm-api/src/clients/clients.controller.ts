@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -19,6 +20,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { PLANIFICATEURS, ROLES_COMMANDES_VISITES } from '../common/roles.constants';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { estAppliMobile } from '../common/commandes-appli.util';
 import { ClientsService } from './clients.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
@@ -276,8 +278,12 @@ export class ClientsController {
   @UseGuards(RolesGuard)
   @Roles(...ROLES_COMMANDES_VISITES) // contient des commandes et des visites : pas d'accès pour le marketing
   @ApiOperation({ summary: 'Historique du magasin : commandes, visites, CA mensuel N / N-1 (pas de marketing)' })
-  historique(@Param('id', ParseUUIDPipe) id: string, @CurrentUser() user: UtilisateurPerimetre) {
-    return this.clients.findHistorique(id, user);
+  historique(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: UtilisateurPerimetre,
+    @Headers('user-agent') agent?: string,
+  ) {
+    return this.clients.findHistorique(id, user, estAppliMobile(agent));
   }
 
   @Post(':id/contacts')

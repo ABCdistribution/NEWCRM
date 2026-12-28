@@ -3,6 +3,7 @@ import { Prisma } from '@crm/database';
 import { PrismaService } from '../prisma/prisma.service';
 import { idReprVariants } from '../common/id-repr.util';
 import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
+import { SANS_WEB_NI_SAV } from '../common/commandes-appli.util';
 import { commandesDuDirecteurRegional } from '../common/region-minos.util';
 import { QueryCommandesDto } from './dto/query-commandes.dto';
 import {
@@ -81,10 +82,13 @@ export class CommandesService {
   async findAll(
     query: QueryCommandesDto,
     user?: { id?: string; role: string; idRepr: string | null; regionId?: string | null },
+    appli = false,
   ) {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
-    const { where, depuis, mine } = await this.construireWhere(query, user);
+    const { where: whereBase, depuis, mine } = await this.construireWhere(query, user);
+    // `AND` à part : le périmètre et la recherche occupent déjà `AND` / `OR`.
+    const where: Prisma.CommandeWhereInput = appli ? { AND: [whereBase, SANS_WEB_NI_SAV] } : whereBase;
 
     const [rows, total] = await Promise.all([
       this.prisma.commande.findMany({
