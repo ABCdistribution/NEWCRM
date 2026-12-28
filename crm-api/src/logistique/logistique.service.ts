@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { filtreClientsDuPerimetre } from '../common/perimetre-clients.util';
 import { PrismaService } from '../prisma/prisma.service';
 import { ConfigLogistique, LOGISTIQUE_CONFIG } from './logistique.config';
+import type { GroupeStatut } from './logistique.types';
 import { jourTexte, LivraisonResumable, rangAffichage, resumerLivraisons, ResumeLivraison } from './logistique.resume';
 
 /** Appelant tel que posé par JwtAuthGuard. */
@@ -167,6 +168,31 @@ export class LogistiqueService {
       if (r) resultat.set(numero, { ...r, fraicheur });
     }
     return resultat;
+  }
+
+  /**
+   * Numéros de commandes ERP dont le suivi RÉSUMÉ (celui de la pastille) tombe dans un des groupes : on résume toutes
+   * les OL d'une commande avant de filtrer, pour que le filtre et la colonne « Livraison » disent la même chose.
+   */
+  async numerosParGroupes(groupes: readonly GroupeStatut[]): Promise<string[]> {
+    const lignes = await this.prisma.suiviLogistique.findMany({
+      where: { numeroErp: { not: null }, horsPerimetreAt: null },
+      select: SELECT_OL,
+      orderBy: { ol: 'asc' },
+    });
+    const parNumero = new Map<string, LigneOl[]>();
+    for (const l of lignes) {
+      const g = parNumero.get(l.numeroErp!);
+      if (g) g.push(l);
+      else parNumero.set(l.numeroErp!, [l]);
+    }
+    const voulus = new Set(groupes);
+    return [...parNumero]
+      .filter(([, ols]) => {
+        const r = resumerLivraisons(ols.map(versResumable));
+        return !!r && voulus.has(r.groupe);
+      })
+      .map(([numero]) => numero);
   }
 
   /** Résumé + détail par OL (plafonné à 50, trié) d'une commande ; `livraison` est null si aucune OL n'est liée. */

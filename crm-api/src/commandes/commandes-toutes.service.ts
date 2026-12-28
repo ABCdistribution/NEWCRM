@@ -6,7 +6,16 @@ import { codesRepresentantsDuPerimetre } from '../common/perimetre-codes.util';
 import { LogistiqueService } from '../logistique/logistique.service';
 import { CommandesService } from './commandes.service';
 import { construireWhereApk } from './commandes-apk.service';
-import { QueryCommandesToutesDto } from './dto/query-commandes-toutes.dto';
+import { FiltreLivraison, QueryCommandesToutesDto } from './dto/query-commandes-toutes.dto';
+import type { GroupeStatut } from '../logistique/logistique.types';
+
+/** Groupes de suivi logistique couverts par chaque choix du filtre « Livraison ». */
+const GROUPES_PAR_FILTRE: Record<FiltreLivraison, readonly GroupeStatut[]> = {
+  EN_COURS: ['IN_TRANSIT', 'UNKNOWN'],
+  LIVREE: ['DELIVERED'],
+  EN_RETARD: ['LATE'],
+  ANOMALIE: ['ANOMALY', 'DISPUTE'],
+};
 
 /** Profondeur maximale de la fusion : page * limit au plus (voir `findAll`). */
 const PROFONDEUR_MAX = 5000;
@@ -104,16 +113,15 @@ export class CommandesToutesService {
         `Page trop profonde (${profondeur} lignes sur ${PROFONDEUR_MAX} au plus) : affinez la recherche ou les filtres.`,
       );
     }
-    // Filtres propres à l'ERP : la source CRM n'a ni annulation ni statut de livraison, elle est donc écartée.
-    const filtreErpSeul = query.annulees === 'true' || !!query.livraison;
-    const veutCrm = query.origine !== 'EDI' && !filtreErpSeul;
-    // `statut` est un statut de commande mobile : il n'a aucun sens côté ERP, la source EDI est écartée.
-    const veutEdi = query.origine !== 'CRM' && !query.statut;
+    // Filtre « Livraison » : n° des commandes ERP dont le suivi correspond ; il vaut pour les deux sources.
+    const numeros = query.livraison ? await this.logistique.numerosParGroupes(GROUPES_PAR_FILTRE[query.livraison]) : null;
+    const veutCrm = query.origine !== 'EDI';
+    const veutEdi = query.origine !== 'CRM';
 
-    const whereCrm = veutCrm || (veutEdi && !filtreErpSeul) ? await this.whereCrm(user, query) : null;
+    const whereCrm = await this.whereCrm(user, query, numeros);
     const [crm, edi] = await Promise.all([
-      veutCrm && whereCrm ? this.sourceCrm(whereCrm, profondeur) : { rows: [], total: 0 },
-      veutEdi ? this.sourceEdi(user, query, profondeur, filtreErpSeul ? null : whereCrm) : { rows: [], total: 0 },
+      veutCrm ? this.sourceCrm(whereCrm, profondeur) : { rows: [], total: 0 },
+      veutEdi ? this.sourceEdi(user, query, profondeur, whereCrm, numeros) : { rows: [], total: 0 },
     ]);
 
     // Même ordre que les requêtes SQL de chaque source : date décroissante, puis l'ordre propre à la source
@@ -128,7 +136,7 @@ export class CommandesToutesService {
     };
     const tranche = [...crm.rows, ...edi.rows].sort(tri).slice((page - 1) * limit, page * limit);
 
-    const data = await this.completer(tranche);
+    const data = await this.completer(tranche, numeros);
     return { data, total: crm.total + edi.total, page, limit, totalCrm: crm.total, totalEdi: edi.total };
   }
 
@@ -139,6 +147,7 @@ export class CommandesToutesService {
   private async whereCrm(
     user: { id: string; role: string; idRepr: string | null; regionId?: string | null },
     query: QueryCommandesToutesDto,
+    numeros: string[] | null,
   ): Promise<Prisma.CommandeApkWhereInput> {
     const codes =
       user.role === 'CHEF_SECTEUR' || user.role === 'DIRECTEUR_REGIONAL'
@@ -161,13 +170,22 @@ export class CommandesToutesService {
       const cles = erp.map((c) => c.idCommandeApk).filter((c): c is string => !!c);
       if (cles.length) extras.push({ idCommandeApk: { in: cles } });
     }
-    return construireWhereApk(
+    const where = construireWhereApk(
       user,
-      { statut: query.statut, search: query.search, mes: query.mes, tous: query.tous },
+      { search: query.search, mes: query.mes, tous: query.tous },
       undefined,
       codes,
       extras,
     );
+    if (!numeros) return where;
+    // Une commande CRM n'a de livraison qu'une fois confirmée et intégrée à l'ERP.
+    const liees = await this.prisma.commande.findMany({
+      where: { numero: { in: numeros }, idCommandeApk: { not: null } },
+      select: { idCommandeApk: true },
+    });
+    return {
+      AND: [where, { statut: StatutCommandeApk.VALIDEE, idCommandeApk: { in: liees.map((c) => c.idCommandeApk!) } }],
+    };
   }
 
   /** Lignes CRM les plus récentes (sans lignes d'articles ni livraison : complétés après la tranche). */
@@ -216,20 +234,23 @@ export class CommandesToutesService {
   }
 
   /**
-   * Lignes ERP les plus récentes. `whereCrm` non nul : déduplication, une ligne ERP n'est retirée que si sa jumelle
-   * CRM (même idCommandeApk) est visible dans le résultat courant (même périmètre, même recherche). `null` : pas de
-   * déduplication (filtres livraison / annulées : la jumelle ERP porte la livraison, elle reste visible).
+   * Lignes ERP les plus récentes, dédupliquées : une ligne ERP n'est retirée que si sa jumelle CRM (même
+   * idCommandeApk) est visible dans le résultat courant (même périmètre, même recherche, même filtre).
    */
   private async sourceEdi(
     user: { id: string; role: string; idRepr: string | null; regionId?: string | null },
     query: QueryCommandesToutesDto,
     profondeur: number,
-    whereCrm: Prisma.CommandeApkWhereInput | null,
+    whereCrm: Prisma.CommandeApkWhereInput,
+    numeros: string[] | null,
   ) {
-    const { where: wherePerimetre } = await this.commandes.construireWhere(
-      { search: query.search, annulees: query.annulees, livraison: query.livraison, mes: query.mes, tous: query.tous },
+    const { where: perimetre } = await this.commandes.construireWhere(
+      { search: query.search, mes: query.mes, tous: query.tous },
       user,
     );
+    const wherePerimetre: Prisma.CommandeWhereInput = numeros
+      ? { AND: [perimetre, { numero: { in: numeros }, dateAnnulation: null }] }
+      : perimetre;
     const select = {
       id: true,
       numero: true,
@@ -251,15 +272,11 @@ export class CommandesToutesService {
     // Tout le CRM est visible (aucune restriction de périmètre, aucune recherche) : seules les ERP sans jumelle CRM
     // (idCommandeApk nul ou « orphelin ») restent, en une requête.
     const crmToutVisible =
+      !numeros &&
       !query.search?.trim() &&
       (user.role === 'ADMIN' || user.role === 'DIRECTION' || user.role === 'ADV' || (user.role === 'COMMERCIAL' && query.tous === '1'));
 
-    if (whereCrm === null) {
-      [rows, total] = await Promise.all([
-        this.prisma.commande.findMany({ where: wherePerimetre, take: profondeur, orderBy, select }),
-        this.prisma.commande.count({ where: wherePerimetre }),
-      ]);
-    } else if (crmToutVisible) {
+    if (crmToutVisible) {
       const where: Prisma.CommandeWhereInput = {
         AND: [wherePerimetre, { OR: [{ idCommandeApk: null }, { idCommandeApk: { in: await this.clesOrphelines() } }] }],
       };
@@ -337,7 +354,10 @@ export class CommandesToutesService {
   }
 
   /** Complète la page tranchée : nombre de lignes, total, promoteur (EDI) et livraison, en requêtes groupées. */
-  private async completer(tranche: (LigneCommandeUnifiee & { idRepr?: string | null; ordre?: number })[]) {
+  private async completer(
+    tranche: (LigneCommandeUnifiee & { idRepr?: string | null; ordre?: number })[],
+    filtrees: string[] | null,
+  ) {
     const crm = tranche.filter((l) => l.origine === 'CRM');
     const edi = tranche.filter((l) => l.origine === 'EDI');
 
@@ -368,7 +388,11 @@ export class CommandesToutesService {
         })
       : [];
     const numeroErpParApk = new Map<string, string>();
-    for (const c of erpLiees) if (c.idCommandeApk && !numeroErpParApk.has(c.idCommandeApk)) numeroErpParApk.set(c.idCommandeApk, c.numero);
+    // Plusieurs commandes ERP pour une commande CRM : avec le filtre « Livraison », celle qui a fait retenir la ligne
+    // passe devant, pour que la pastille affichée soit la bonne.
+    const retenues = new Set(filtrees);
+    const triees = [...erpLiees].sort((a, b) => Number(retenues.has(b.numero)) - Number(retenues.has(a.numero)));
+    for (const c of triees) if (c.idCommandeApk && !numeroErpParApk.has(c.idCommandeApk)) numeroErpParApk.set(c.idCommandeApk, c.numero);
     const cleApkParId = new Map(idsApk.map((a) => [a.id, a.idCommandeApk]));
 
     // EDI : nombre de lignes et auteur (utilisateur dont le code représentant correspond, variantes « 68 » / « 068 »).

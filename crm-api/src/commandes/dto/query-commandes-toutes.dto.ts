@@ -1,7 +1,9 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBooleanString, IsEnum, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
-import { StatutCommandeApk, StatutLivraison } from '@crm/database';
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+
+export const FILTRES_LIVRAISON = ['EN_COURS', 'LIVREE', 'EN_RETARD', 'ANOMALIE'] as const;
+export type FiltreLivraison = (typeof FILTRES_LIVRAISON)[number];
 
 /** Paramètres de `GET /commandes/toutes` : liste unifiée CRM (commandes mobiles) + EDI (commandes ERP). */
 export class QueryCommandesToutesDto {
@@ -38,26 +40,13 @@ export class QueryCommandesToutesDto {
   origine?: 'CRM' | 'EDI';
 
   @ApiPropertyOptional({
-    enum: StatutCommandeApk,
+    enum: FILTRES_LIVRAISON,
     description:
-      "Statut CRM (EN_ATTENTE ou VALIDEE) : n'a de sens que pour les commandes mobiles ; quand il est fourni, la source EDI est écartée (seules les commandes CRM sont listées).",
+      'Suivi de livraison (DeliveryFlow), commandes CRM comme EDI. Les commandes sans suivi et les commandes annulées sont écartées.',
   })
   @IsOptional()
-  @IsEnum(StatutCommandeApk, { message: 'statut doit valoir EN_ATTENTE ou VALIDEE' })
-  statut?: StatutCommandeApk;
-
-  @ApiPropertyOptional({ description: "true : uniquement les commandes ERP annulées (exclut donc la source CRM)" })
-  @IsOptional()
-  @IsBooleanString({ message: "annulees doit valoir 'true' ou 'false'" })
-  annulees?: string;
-
-  @ApiPropertyOptional({
-    enum: StatutLivraison,
-    description: 'Statut de livraison (source EDI uniquement ; exclut la source CRM)',
-  })
-  @IsOptional()
-  @IsEnum(StatutLivraison, { message: 'livraison : statut de livraison inconnu' })
-  livraison?: StatutLivraison;
+  @IsIn(FILTRES_LIVRAISON, { message: 'livraison : filtre de livraison inconnu' })
+  livraison?: FiltreLivraison;
 
   @ApiPropertyOptional({ description: 'mes=1 : uniquement les commandes de MON périmètre (comme GET /commandes)' })
   @IsOptional()

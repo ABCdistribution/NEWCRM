@@ -3,8 +3,8 @@ import {
   libelleStatutApk,
   lienDetailCommande,
   parseSource,
-  parseStatutApk,
-  STATUTS_COMMANDE_APK,
+  parseLivraison,
+  FILTRES_LIVRAISON,
 } from './commandes-filtres';
 
 describe('parseSource', () => {
@@ -15,17 +15,14 @@ describe('parseSource', () => {
   });
 });
 
-describe("statut des commandes saisies sur l'appli", () => {
-  it('libellés : En attente / Confirmée', () => {
-    expect(libelleStatutApk('EN_ATTENTE')).toBe('En attente');
-    expect(libelleStatutApk('VALIDEE')).toBe('Confirmée');
-    expect(STATUTS_COMMANDE_APK.map((s) => s.label)).toEqual(['En attente', 'Confirmée']);
+describe('statut et livraison', () => {
+  it('libellés des statuts appli', () => {
+    expect([libelleStatutApk('EN_ATTENTE'), libelleStatutApk('VALIDEE')]).toEqual(['En attente', 'Confirmée']);
   });
 
-  it('parseStatutApk : accepte les deux statuts, ignore le reste', () => {
-    expect(parseStatutApk('EN_ATTENTE')).toBe('EN_ATTENTE');
-    expect(parseStatutApk('VALIDEE')).toBe('VALIDEE');
-    for (const v of [undefined, '', 'validee', 'ANNULEE', ['VALIDEE'], null]) expect(parseStatutApk(v)).toBeUndefined();
+  it('parseLivraison : accepte les choix du filtre, ignore le reste', () => {
+    for (const f of FILTRES_LIVRAISON) expect(parseLivraison(f.id)).toBe(f.id);
+    for (const v of [undefined, '', 'EXPEDIEE', 'livree', ['LIVREE'], null]) expect(parseLivraison(v)).toBeUndefined();
   });
 });
 

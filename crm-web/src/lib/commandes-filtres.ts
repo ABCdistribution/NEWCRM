@@ -15,16 +15,6 @@ export function parseSource(valeur: unknown): SourceCommande | undefined {
 /** Statut d'une commande saisie sur l'appli : brouillon jamais transmis à l'ERP, ou confirmée. */
 export type StatutCommandeApk = 'EN_ATTENTE' | 'VALIDEE';
 
-export const STATUTS_COMMANDE_APK: readonly { id: StatutCommandeApk; label: string }[] = [
-  { id: 'EN_ATTENTE', label: 'En attente' },
-  { id: 'VALIDEE', label: 'Confirmée' },
-];
-
-/** Valide `?statut=` (undefined si absent ou invalide). */
-export function parseStatutApk(valeur: unknown): StatutCommandeApk | undefined {
-  return valeur === 'EN_ATTENTE' || valeur === 'VALIDEE' ? valeur : undefined;
-}
-
 export function libelleStatutApk(statut: StatutCommandeApk): string {
   return statut === 'EN_ATTENTE' ? 'En attente' : 'Confirmée';
 }
@@ -33,4 +23,19 @@ export function libelleStatutApk(statut: StatutCommandeApk): string {
 export function lienDetailCommande(l: { detailType: 'apk' | 'erp'; detailId: string }): string {
   const id = encodeURIComponent(l.detailId);
   return l.detailType === 'apk' ? `/commandes/apk/${id}` : `/commandes/${id}`;
+}
+
+/** Choix du filtre « Livraison » (suivi logistique), mêmes valeurs que l'API. */
+export const FILTRES_LIVRAISON = [
+  { id: 'EN_COURS', label: 'En cours' },
+  { id: 'LIVREE', label: 'Livrée' },
+  { id: 'EN_RETARD', label: 'En retard' },
+  { id: 'ANOMALIE', label: 'Anomalie' },
+] as const;
+
+export type FiltreLivraison = (typeof FILTRES_LIVRAISON)[number]['id'];
+
+/** Valide `?livraison=` (undefined si absent ou invalide). */
+export function parseLivraison(valeur: unknown): FiltreLivraison | undefined {
+  return FILTRES_LIVRAISON.find((f) => f.id === valeur)?.id;
 }

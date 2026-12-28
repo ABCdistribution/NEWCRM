@@ -364,9 +364,7 @@ export async function listCommandesToutes(params: {
   search?: string;
   page?: number;
   origine?: 'CRM' | 'EDI';
-  statut?: 'EN_ATTENTE' | 'VALIDEE';
-  annulees?: boolean;
-  livraison?: StatutLivraison;
+  livraison?: 'EN_COURS' | 'LIVREE' | 'EN_RETARD' | 'ANOMALIE';
   /** « Mes commandes » : mon périmètre (promoteur, chef de secteur, directeur régional). */
   mes?: boolean;
   /** « Toutes » : lève la restriction du promoteur à ses propres commandes. */
@@ -376,8 +374,6 @@ export async function listCommandesToutes(params: {
     search: params.search,
     page: params.page,
     origine: params.origine,
-    statut: params.statut,
-    annulees: params.annulees ? 'true' : undefined,
     livraison: params.livraison,
     mes: params.mes ? '1' : undefined,
     tous: params.tous ? '1' : undefined,

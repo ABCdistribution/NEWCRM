@@ -11,23 +11,23 @@ import {
 } from '@/lib/api';
 import { ENCADREMENT, ROLES_COMMANDES_VISITES, requireRole } from '@/lib/roles';
 import {
+  FILTRES_LIVRAISON,
   libelleStatutApk,
   lienDetailCommande,
+  parseLivraison,
   parseSource,
-  parseStatutApk,
   SOURCES_COMMANDE,
-  STATUTS_COMMANDE_APK,
+  type FiltreLivraison,
   type SourceCommande,
-  type StatutCommandeApk,
 } from '@/lib/commandes-filtres';
 import { KpiTile } from '@/components/kpi-tile';
 import { MesToggle } from '@/components/mes-toggle';
 import { aUnPerimetre } from '@/lib/clients-liste';
-import { LivraisonBadge, LIVRAISON } from '@/components/livraison-badge';
+import { LivraisonBadge } from '@/components/livraison-badge';
 import { LivraisonLogistique } from '@/components/livraison-logistique';
 import { ClassBadge } from '@/components/class-badge';
 import { SearchBar } from '@/components/search-bar';
-import { StatutSelect, type GroupeStatut } from '@/components/statut-select';
+import { StatutSelect } from '@/components/statut-select';
 import { Pagination } from '@/components/pagination';
 
 export const metadata = { title: 'Commandes' };
@@ -36,12 +36,10 @@ const EUR = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR',
 const EUR0 = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const NB = new Intl.NumberFormat('fr-FR');
 
-/** Filtres de livraison proposés : « En préparation » et « Livrée partielle » n'en sont pas (leurs pastilles restent affichées sur les commandes). */
-const FILTRES_LIVRAISON: readonly StatutLivraison[] = ['EXPEDIEE', 'LIVREE'];
 const DATE_FMT = new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 
 /** Paramètres d'URL conservés quand on lance une recherche. */
-const PARAMS_CONSERVES = ['source', 'statut', 'annulees', 'livraison', 'stats', 'tous'];
+const PARAMS_CONSERVES = ['source', 'livraison', 'stats', 'tous'];
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent';
 /** Pastille de la source : CRM (saisie sur l'appli) ou EDI (ERP). */
@@ -225,9 +223,7 @@ export default async function CommandesPage({
     search?: string;
     page?: string;
     source?: string;
-    annulees?: string;
     livraison?: string;
-    statut?: string;
     stats?: string;
     tous?: string;
   }>;
@@ -237,37 +233,26 @@ export default async function CommandesPage({
   const sp = await searchParams;
   const search = sp.search ?? '';
   const page = Number(sp.page ?? '1') || 1;
-  const annulees = sp.annulees === 'true';
-  const livraison = FILTRES_LIVRAISON.includes(sp.livraison as StatutLivraison)
-    ? (sp.livraison as StatutLivraison)
-    : undefined;
   const source = parseSource(sp.source);
-  const statutApk = parseStatutApk(sp.statut);
+  const livraison = parseLivraison(sp.livraison);
   // Indicateurs : la journée par défaut, le mois sur demande (?stats=mois).
   const periodeStats: 'jour' | 'mois' = sp.stats === 'mois' ? 'mois' : 'jour';
   // « Mes commandes » (promoteur, chef de secteur, directeur régional) : coché par défaut ; décoché (?tous=1), toutes.
   const avecMes = aUnPerimetre(acces.me.role);
   const mes = avecMes && sp.tous !== '1';
-  // Filtres propres à une source : annulées / livraison = EDI (écartent le CRM), statut = CRM.
-  const filtreEdi = annulees || livraison !== undefined;
 
   /** URL de la page avec un ou plusieurs filtres modifiés ; les autres sont conservés (retour à la page 1). */
   const lien = (modif: {
     source?: SourceCommande | null;
-    annulees?: boolean;
-    livraison?: StatutLivraison | null;
-    statut?: StatutCommandeApk | null;
+    livraison?: FiltreLivraison | null;
     stats?: 'jour' | 'mois';
   }) => {
     const src = modif.source === undefined ? source : (modif.source ?? undefined);
     const q = new URLSearchParams();
     if (src) q.set('source', src);
     if (search) q.set('search', search);
-    const st = modif.statut === undefined ? statutApk : (modif.statut ?? undefined);
-    if (st && src !== 'EDI') q.set('statut', st);
-    if ((modif.annulees ?? annulees) && src !== 'CRM') q.set('annulees', 'true');
     const liv = modif.livraison === undefined ? livraison : (modif.livraison ?? undefined);
-    if (liv && src !== 'CRM') q.set('livraison', liv);
+    if (liv) q.set('livraison', liv);
     if ((modif.stats ?? periodeStats) === 'mois') q.set('stats', 'mois');
     if (avecMes && !mes) q.set('tous', '1');
     const s = q.toString();
@@ -281,9 +266,6 @@ export default async function CommandesPage({
       search,
       page,
       origine: source,
-      // Le statut CRM écarte la source EDI côté API : on ne l'envoie pas quand la source EDI est demandée.
-      statut: source === 'EDI' ? undefined : statutApk,
-      annulees,
       livraison,
       mes,
       tous: avecMes && !mes,
@@ -302,39 +284,7 @@ export default async function CommandesPage({
   const quand = periodeStats === 'jour' ? 'du jour' : 'du mois';
   const ceMoment = periodeStats === 'jour' ? "aujourd'hui" : 'ce mois';
 
-  // Sélecteur de statut unique : le choix d'une valeur CRM ou EDI cadre aussi la source (le statut CRM écarte l'EDI, et inversement).
-  const lienStatut = (c: { crm?: StatutCommandeApk; liv?: StatutLivraison; annulees?: boolean }) =>
-    lien({
-      source: c.crm ? 'CRM' : c.liv || c.annulees ? 'EDI' : source,
-      statut: c.crm ?? null,
-      livraison: c.liv ?? null,
-      annulees: c.annulees ?? false,
-    });
-  const groupesStatut: GroupeStatut[] = [];
-  if (source !== 'EDI') {
-    groupesStatut.push({
-      label: 'CRM (appli)',
-      options: STATUTS_COMMANDE_APK.map((s) => ({ href: lienStatut({ crm: s.id }), label: s.label })),
-    });
-  }
-  if (source !== 'CRM') {
-    groupesStatut.push({
-      label: 'EDI (ERP)',
-      options: [
-        ...FILTRES_LIVRAISON.map((s) => ({ href: lienStatut({ liv: s }), label: LIVRAISON[s].label })),
-        { href: lienStatut({ annulees: true }), label: 'Annulées' },
-      ],
-    });
-  }
-  const statutCrmActif = source !== 'EDI' ? statutApk : undefined;
-  const valeurStatut = statutCrmActif
-    ? lienStatut({ crm: statutCrmActif })
-    : annulees
-      ? lienStatut({ annulees: true })
-      : livraison
-        ? lienStatut({ liv: livraison })
-        : lienStatut({});
-  const filtreActif = source !== undefined || statutApk !== undefined || filtreEdi || search !== '';
+  const filtreActif = source !== undefined || livraison !== undefined || search !== '';
   const lienReinit = (() => {
     const q = new URLSearchParams();
     if (periodeStats === 'mois') q.set('stats', 'mois');
@@ -416,10 +366,10 @@ export default async function CommandesPage({
         </nav>
 
         <StatutSelect
-          libelle="Statut"
-          valeur={valeurStatut}
-          toutes={{ href: lienStatut({}), label: 'Tous les statuts' }}
-          groupes={groupesStatut}
+          libelle="Livraison"
+          valeur={lien({ livraison: livraison ?? null })}
+          toutes={{ href: lien({ livraison: null }), label: 'Toutes les livraisons' }}
+          options={FILTRES_LIVRAISON.map((f) => ({ href: lien({ livraison: f.id }), label: f.label }))}
         />
 
         {avecMes ? <MesToggle libelle="Mes commandes" /> : null}
@@ -456,8 +406,6 @@ export default async function CommandesPage({
             params={{
               search,
               ...(source ? { source } : {}),
-              ...(statutApk ? { statut: statutApk } : {}),
-              ...(annulees ? { annulees: 'true' } : {}),
               ...(livraison ? { livraison } : {}),
               ...(periodeStats === 'mois' ? { stats: 'mois' } : {}),
               ...(avecMes && !mes ? { tous: '1' } : {}),
