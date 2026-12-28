@@ -20,7 +20,6 @@ import {
   type FiltreLivraison,
   type SourceCommande,
 } from '@/lib/commandes-filtres';
-import { KpiTile } from '@/components/kpi-tile';
 import { MesToggle } from '@/components/mes-toggle';
 import { aUnPerimetre } from '@/lib/clients-liste';
 import { LivraisonBadge } from '@/components/livraison-badge';
@@ -108,6 +107,17 @@ function LienLigne({ l }: { l: CommandeToutesRow }) {
       className={`absolute inset-0 ${FOCUS}`}
       aria-label={`Commande ${l.numero}, ${l.origine === 'CRM' ? 'saisie CRM' : 'EDI'}`}
     />
+  );
+}
+
+/** Un indicateur du bandeau : libellé puis valeur, sur une seule ligne. */
+function Chiffre({ libelle, valeur, children }: { libelle: string; valeur: string; children?: React.ReactNode }) {
+  return (
+    <p className="flex items-baseline gap-1.5">
+      <span className="text-xs text-neutral-500">{libelle}</span>
+      <span className="text-base font-bold tabular-nums text-neutral-900 dark:text-neutral-50">{valeur}</span>
+      {children}
+    </p>
   );
 }
 
@@ -282,7 +292,6 @@ export default async function CommandesPage({
   const avecKpi = ENCADREMENT.includes(acces.me.role);
   const k = avecKpi ? await getStatsCommandes(periodeStats) : null;
   const quand = periodeStats === 'jour' ? 'du jour' : 'du mois';
-  const ceMoment = periodeStats === 'jour' ? "aujourd'hui" : 'ce mois';
 
   const filtreActif = source !== undefined || livraison !== undefined || search !== '';
   const lienReinit = (() => {
@@ -297,53 +306,40 @@ export default async function CommandesPage({
     <div className="flex flex-col gap-4">
       <BannierePage titre={mes ? 'Mes commandes' : 'Commandes'} icone={ShoppingCart} />
       {avecKpi ? (
-        <section aria-label={`Indicateurs ${quand}`} className="flex flex-col gap-3">
+        <section
+          aria-label={`Indicateurs ${quand}`}
+          className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-2xl bg-white px-4 py-2.5 shadow-card"
+        >
           {/* Période des indicateurs : la journée à l'ouverture, le mois sur demande (?stats=mois) */}
-          <nav aria-label="Période des indicateurs" className="flex items-center gap-1 self-start rounded-xl bg-white p-1 shadow-card">
+          <nav aria-label="Période des indicateurs" className="flex items-center gap-0.5 rounded-lg bg-neutral-100 p-0.5">
             {(['jour', 'mois'] as const).map((p) => (
               <Link
                 key={p}
                 href={lien({ stats: p })}
                 aria-current={periodeStats === p ? 'true' : undefined}
-                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand dark:focus-visible:outline-accent ${
-                  periodeStats === p ? 'bg-brand text-white' : 'text-neutral-500 hover:bg-neutral-100 dark:hover:bg-navy-800'
+                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${FOCUS} ${
+                  periodeStats === p ? 'bg-white text-brand shadow-sm' : 'text-neutral-500 hover:text-neutral-800'
                 }`}
               >
                 {p === 'jour' ? "Aujourd'hui" : 'Ce mois'}
               </Link>
             ))}
           </nav>
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-            <KpiTile
-              label={`CA ${quand}`}
-              info={`Chiffre d'affaires des commandes ${quand}`}
-              value={k ? EUR0.format(k.ca) : '—'}
-              sub={periodeStats === 'jour' ? 'vs même jour N-1' : 'vs N-1'}
-              pill={
-                k?.deltaPct == null
-                  ? undefined
-                  : { text: `${k.deltaPct >= 0 ? '↑' : '↓'} ${Math.abs(k.deltaPct)}%`, tone: k.deltaPct >= 0 ? 'up' : 'down' }
-              }
-            />
-            <KpiTile
-              label={`Commandes ${quand}`}
-              info={`Nombre de commandes ${ceMoment}`}
-              value={k ? NB.format(k.commandes) : '—'}
-              sub={ceMoment}
-            />
-            <KpiTile
-              label="Panier moyen"
-              info={`Montant moyen par commande ${ceMoment}`}
-              value={k ? EUR0.format(k.panierMoyen) : '—'}
-              sub={ceMoment}
-            />
-            <KpiTile
-              label="Clients commandants"
-              info={`Clients ayant passé commande ${ceMoment}`}
-              value={k ? NB.format(k.clientsCommandants) : '—'}
-              sub={k ? `sur ${NB.format(k.clientsTotal)} clients` : undefined}
-            />
-          </div>
+          <Chiffre libelle={`CA ${quand}`} valeur={k ? EUR0.format(k.ca) : '—'}>
+            {k?.deltaPct == null ? null : (
+              <span
+                title={periodeStats === 'jour' ? 'vs même jour N-1' : 'vs N-1'}
+                className={`text-xs font-semibold ${k.deltaPct >= 0 ? 'text-emerald-600' : 'text-red-600'}`}
+              >
+                {k.deltaPct >= 0 ? '↑' : '↓'} {Math.abs(k.deltaPct)}% vs N-1
+              </span>
+            )}
+          </Chiffre>
+          <Chiffre libelle="Commandes" valeur={k ? NB.format(k.commandes) : '—'} />
+          <Chiffre libelle="Panier moyen" valeur={k ? EUR0.format(k.panierMoyen) : '—'} />
+          <Chiffre libelle="Clients commandants" valeur={k ? NB.format(k.clientsCommandants) : '—'}>
+            {k ? <span className="text-xs text-neutral-400">sur {NB.format(k.clientsTotal)}</span> : null}
+          </Chiffre>
         </section>
       ) : null}
 
