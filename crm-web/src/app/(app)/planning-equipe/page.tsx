@@ -84,7 +84,6 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
     });
     const base = `/planning-equipe?promoteur=${encodeURIComponent(promo.id)}`;
     const aucunClient = clients.length === 0;
-    const aucuneVisite = jours.every((j) => j.visites.length === 0);
     contenu = (
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -107,19 +106,12 @@ export default async function PlanningEquipePage({ searchParams }: { searchParam
             Planning indisponible pour cette semaine : l&apos;ajout reste possible mais la liste n&apos;est pas à jour.
           </p>
         ) : null}
-        {aucunClient && aucuneVisite ? (
-          <div className={`${CARTE} flex flex-col items-center gap-1 px-5 py-12 text-center`}>
-            <p className="text-base font-semibold">Aucun client rattaché</p>
-            <p className="max-w-md text-sm text-neutral-500">{promo.displayName} n&apos;a pas de portefeuille client : aucune visite ne peut être planifiée.</p>
-          </div>
-        ) : (
-          <PlanningEquipeBoard
-            promoteurId={promo.id}
-            jours={jours}
-            livraisons={livraisons}
-            clients={clients.map((c) => ({ id: c.id, enseigne: c.enseigne, ville: c.ville, codeAs400: c.codeAs400, niveauClass: c.niveauClass }))}
-          />
-        )}
+        <PlanningEquipeBoard
+          promoteurId={promo.id}
+          jours={jours}
+          livraisons={livraisons}
+          clients={clients.map((c) => ({ id: c.id, enseigne: c.enseigne, ville: c.ville, codeAs400: c.codeAs400, niveauClass: c.niveauClass }))}
+        />
         {regles === null ? (
           <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
             Règles de récurrence indisponibles pour ce promoteur.

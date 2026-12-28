@@ -102,3 +102,27 @@ export async function supprimerRegle(id: string): Promise<ResultatPlanning> {
   if (!estUuid(id)) return { error: 'Règle invalide.' };
   return envoyer(`/plannifications/${encodeURIComponent(id)}`, 'DELETE');
 }
+
+export type MagasinTrouve = { id: string; enseigne: string; ville: string | null; codeAs400: string; niveauClass: string | null };
+
+/**
+ * Magasins à planifier en dehors du portefeuille du promoteur : recherche dans MON périmètre (`mes=1`), le seul que
+ * l'API accepte à la planification. Vide sous 2 caractères ou en cas d'échec.
+ */
+export async function chercherMagasins(texte: string): Promise<MagasinTrouve[]> {
+  try {
+    await exigerRole(ENCADREMENT);
+  } catch {
+    return [];
+  }
+  const q = texte.trim().slice(0, 80);
+  if (q.length < 2) return [];
+  try {
+    const res = await serverFetch(`/clients?${new URLSearchParams({ search: q, mes: '1', actif: 'true', limit: '20' })}`);
+    if (!res.ok) return [];
+    const { data } = (await res.json()) as { data: MagasinTrouve[] };
+    return data.map(({ id, enseigne, ville, codeAs400, niveauClass }) => ({ id, enseigne, ville, codeAs400, niveauClass }));
+  } catch {
+    return [];
+  }
+}

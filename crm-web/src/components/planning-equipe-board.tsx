@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertCircle, BellRing, CheckCircle2, ChevronDown, Plus, Repeat, Trash2, Truck, X } from 'lucide-react';
+import { AlertCircle, BellRing, CheckCircle2, ChevronDown, Plus, Repeat, Trash2, X } from 'lucide-react';
 import { Avatar } from './avatar';
 import { ClassBadge } from './class-badge';
 import { CARTE, FOCUS, initiales } from './equipe-ui';
@@ -10,26 +10,9 @@ import { ajouterVisite, deplacerVisite, relancerVisite, supprimerVisite } from '
 import { aujourdhuiParis } from '@/lib/planning-dates';
 import { CARTE_VISITE, LIBELLE_VISITE, statutVisite } from '@/lib/planning-statut';
 import { LegendeVisites } from './legende-visites';
+import { ColonneMagasins, type MagasinColonne } from './colonne-magasins';
+import { PastilleLivraison, PUCE_LIVRAISON, texteLivraison } from './pastille-livraison-magasin';
 import type { EtatLivraisonMagasin } from '@/lib/api';
-
-/** « Pas livré · 30/12 » : libellé court d'un état de livraison. */
-function texteLivraison(l: EtatLivraisonMagasin): string {
-  const libelle = { LIVRE: 'Livré', PAS_LIVRE: 'Pas livré', PROBLEME: 'Problème de livraison' }[l.etat];
-  return l.datePrevue ? `${libelle} · ${l.datePrevue.slice(8, 10)}/${l.datePrevue.slice(5, 7)}` : libelle;
-}
-
-const COULEUR_LIVRAISON = { LIVRE: 'bg-emerald-100 text-emerald-800', PAS_LIVRE: 'bg-amber-100 text-amber-800', PROBLEME: 'bg-red-100 text-red-700' } as const;
-const PUCE_LIVRAISON = { LIVRE: '🟢', PAS_LIVRE: '🟠', PROBLEME: '🔴' } as const;
-
-function PastilleLivraison({ l }: { l: EtatLivraisonMagasin | undefined }) {
-  if (!l) return null;
-  return (
-    <span className={`inline-flex items-center gap-1 self-start rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${COULEUR_LIVRAISON[l.etat]}`}>
-      <Truck size={11} className="shrink-0" aria-hidden />
-      {texteLivraison(l)}
-    </span>
-  );
-}
 
 export type VisiteJour = { id: string; clientId: string; clientNom: string; ville: string | null; classe: string | null; fait: boolean; faitParAutre?: boolean; faitPar?: string | null; recurrente: boolean };
 export type JourPlanning = { nom: string; libelle: string; date: string; visites: VisiteJour[] };
@@ -111,13 +94,13 @@ export function SelecteurPromoteur({ promoteurs, valeur, semaine }: { promoteurs
   );
 }
 
-type Panneau = { type: 'ajout'; date: string } | { type: 'visite'; id: string } | null;
+type Panneau = { type: 'ajout'; date: string; magasin?: ClientChoix } | { type: 'visite'; id: string } | null;
 
 /** Contenu du panneau « Planifier une visite » : jour, recherche (enseigne, ville, code) puis client. */
-function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, livraisons, dejaPlanifies, onErreur, onFini }: { promoteurId: string; dateInitiale: string; jours: JourPlanning[]; clients: ClientChoix[]; livraisons: Record<string, EtatLivraisonMagasin>; dejaPlanifies: ReadonlySet<string>; onErreur: (m: string | null) => void; onFini: () => void }) {
+function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, livraisons, dejaPlanifies, clientInitial = '', onErreur, onFini }: { clientInitial?: string; promoteurId: string; dateInitiale: string; jours: JourPlanning[]; clients: ClientChoix[]; livraisons: Record<string, EtatLivraisonMagasin>; dejaPlanifies: ReadonlySet<string>; onErreur: (m: string | null) => void; onFini: () => void }) {
   const [date, setDate] = useState(dateInitiale);
   const [recherche, setRecherche] = useState('');
-  const [clientId, setClientId] = useState('');
+  const [clientId, setClientId] = useState(clientInitial);
   const [enCours, demarrer] = useTransition();
   const idJour = useId();
   const idRecherche = useId();
@@ -126,8 +109,11 @@ function FormulaireAjout({ promoteurId, dateInitiale, jours, clients, livraisons
   const filtres = useMemo(() => {
     const q = recherche.trim().toLowerCase();
     const liste = q ? clients.filter((c) => `${c.enseigne} ${c.ville ?? ''} ${c.codeAs400}`.toLowerCase().includes(q)) : clients;
-    return liste.slice(0, 200);
-  }, [clients, recherche]);
+    // Le magasin choisi dans la colonne reste proposé, même au-delà des 200 premiers.
+    const choisi = clients.find((c) => c.id === clientInitial);
+    const debut = liste.slice(0, 200);
+    return choisi && !debut.includes(choisi) ? [choisi, ...debut] : debut;
+  }, [clients, recherche, clientInitial]);
 
   function valider() {
     if (!clientId) {
@@ -295,6 +281,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
   const [panneau, setPanneau] = useState<Panneau>(null);
   const [glisse, setGlisse] = useState<string | null>(null);
   const [survol, setSurvol] = useState<string | null>(null);
+  const [magasinGlisse, setMagasinGlisse] = useState<MagasinColonne | null>(null);
   const [, deplacer] = useTransition();
   const aujourdhui = dateLocale();
 
@@ -316,6 +303,18 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
   }, [panneauAffiche]);
 
   function deposer(date: string) {
+    if (magasinGlisse) {
+      const { id: clientId } = magasinGlisse;
+      setMagasinGlisse(null);
+      setSurvol(null);
+      setErreur(null);
+      setInfo(null);
+      deplacer(async () => {
+        const r = await ajouterVisite(promoteurId, clientId, date);
+        if (r.error) setErreur(r.error);
+      });
+      return;
+    }
     const id = glisse;
     setGlisse(null);
     setSurvol(null);
@@ -360,8 +359,20 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
         <LegendeVisites />
       </div>
 
-      <div className={`${CARTE} overflow-x-auto`}>
-        <div className="grid min-w-[56rem] grid-cols-6 divide-x divide-neutral-100 dark:divide-navy-700">
+      <div className="flex flex-col items-start gap-4 lg:flex-row">
+      <ColonneMagasins
+        magasins={clients}
+        livraisons={livraisons}
+        dejaPlanifies={dejaPlanifies}
+        onSaisir={setMagasinGlisse}
+        onLacher={() => {
+          setMagasinGlisse(null);
+          setSurvol(null);
+        }}
+        onChoisir={(m) => setPanneau({ type: 'ajout', date: jours.find((j) => j.date >= aujourdhui)?.date ?? jours[0].date, magasin: m })}
+      />
+      <div className={`${CARTE} w-full min-w-0 flex-1 overflow-x-auto`}>
+        <div className="grid min-w-[46rem] grid-cols-6 divide-x divide-neutral-100 dark:divide-navy-700">
           {jours.map((j) => {
             const courant = j.date === aujourdhui;
             return (
@@ -369,7 +380,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
                 key={j.date}
                 aria-label={`${j.nom} ${j.libelle}${courant ? " (aujourd'hui)" : ''}`}
                 onDragOver={(e) => {
-                  if (!glisse) return;
+                  if (!glisse && !magasinGlisse) return;
                   e.preventDefault();
                   setSurvol(j.date);
                 }}
@@ -433,6 +444,7 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
           })}
         </div>
       </div>
+      </div>
 
       {panneauAffiche ? (
         <div className="fixed inset-0 z-40 flex justify-end">
@@ -446,11 +458,16 @@ export function PlanningEquipeBoard({ promoteurId, jours, clients, livraisons }:
             </div>
             {panneauAffiche.type === 'ajout' ? (
               <FormulaireAjout
-                key={panneauAffiche.date}
+                key={`${panneauAffiche.date}-${panneauAffiche.magasin?.id ?? ''}`}
                 promoteurId={promoteurId}
                 dateInitiale={panneauAffiche.date}
                 jours={jours}
-                clients={clients}
+                clients={
+                  panneauAffiche.magasin && !clients.some((c) => c.id === panneauAffiche.magasin!.id)
+                    ? [panneauAffiche.magasin, ...clients]
+                    : clients
+                }
+                clientInitial={panneauAffiche.magasin?.id}
                 livraisons={livraisons}
                 dejaPlanifies={dejaPlanifies}
                 onErreur={setErreur}
