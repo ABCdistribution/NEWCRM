@@ -270,6 +270,7 @@ class _EtapeNumerotee extends ConsumerWidget {
                     const SizedBox(height: 3),
                     Text(detail, style: AppText.sousCarte),
                   ],
+                  PastilleLivraisonMagasin(e.livraison),
                   if (uriCarte != null || demarrer)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),

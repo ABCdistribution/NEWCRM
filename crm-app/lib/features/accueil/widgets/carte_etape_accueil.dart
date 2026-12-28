@@ -88,6 +88,7 @@ class CarteEtapeAccueil extends ConsumerWidget {
               ),
               const SizedBox(height: 3),
               Text(detailEtape(etape), style: AppText.sousCarte),
+              PastilleLivraisonMagasin(etape.livraison),
             ],
           ),
         ),

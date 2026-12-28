@@ -14,6 +14,30 @@ enum CiblePlanning {
 }
 
 /// Une ligne du planning (RDV, visite, tâche administrative…).
+/// Dernière commande du magasin : arrivée ou non (`livraison` de `GET /plannings`).
+class LivraisonMagasin {
+  const LivraisonMagasin(this.etat, {this.datePrevue});
+
+  /// « LIVRE », « PAS_LIVRE » ou « PROBLEME ».
+  final String etat;
+
+  /// « yyyy-mm-dd », quand elle est connue.
+  final String? datePrevue;
+
+  /// « Pas livré · 30/12 ».
+  String get libelle {
+    final base = switch (etat) {
+      'LIVRE' => 'Livré',
+      'PAS_LIVRE' => 'Pas livré',
+      _ => 'Problème de livraison',
+    };
+    final d = datePrevue;
+    return d != null && d.length >= 10
+        ? '$base · ${d.substring(8, 10)}/${d.substring(5, 7)}'
+        : base;
+  }
+}
+
 class EtapePlanning {
   const EtapePlanning({
     required this.id,
@@ -34,6 +58,7 @@ class EtapePlanning {
     this.fait = false,
     this.sem,
     this.classe = '',
+    this.livraison,
   });
 
   final String id;
@@ -73,6 +98,9 @@ class EtapePlanning {
   /// Classe du client visé d'après le CRM (« A » à « G »), vide si inconnue ou si la ligne ne vise pas un client.
   final String classe;
 
+  /// Nul quand le CRM n'a pas d'information, ou que la ligne ne vise pas un client.
+  final LivraisonMagasin? livraison;
+
   EtapePlanning copyWith({
     int? jour,
     String? heure,
@@ -111,6 +139,7 @@ class EtapePlanning {
       fait: fait ?? this.fait,
       sem: sem ?? this.sem,
       classe: classe ?? this.classe,
+      livraison: livraison,
     );
   }
 }

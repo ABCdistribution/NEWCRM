@@ -172,7 +172,8 @@ export class PlanningsService {
       },
     });
     const etats = await this.visitesDeLaSemaine(promoteurId, lignes.map((l) => ({ ...l, clientId: l.client.id })), debut, fin);
-    return lignes.map((l) => ({ ...l, ...etats.get(l.id) }));
+    const livraisons = await this.etatsLivraison([...new Set(lignes.map((l) => l.client.id))]);
+    return lignes.map((l) => ({ ...l, ...etats.get(l.id), livraison: livraisons[l.client.id] ?? null }));
   }
 
   /**
@@ -243,7 +244,11 @@ export class PlanningsService {
         select: { clientId: true },
       }),
     ]);
-    const ids = [...new Set([...portefeuille.map((c) => c.id), ...planifies.map((p) => p.clientId)])];
+    return this.etatsLivraison([...new Set([...portefeuille.map((c) => c.id), ...planifies.map((p) => p.clientId)])]);
+  }
+
+  /** État de livraison par magasin (absent = pas d'information). L'appelant a déjà contrôlé le périmètre. */
+  private async etatsLivraison(ids: string[]): Promise<Record<string, EtatLivraisonMagasin>> {
     if (!ids.length) return {};
     const dernieres = await this.prisma.$queryRaw<{ clientId: string; numero: string; dateCommande: Date | null; livreeAdv: boolean }[]>`
       SELECT DISTINCT ON (co."clientId") co."clientId", co.numero, co."dateCommande",

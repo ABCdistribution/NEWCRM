@@ -15,6 +15,7 @@ export 'lanceur_externe.dart';
 export 'libelle_une_ligne.dart';
 export 'liste_paginee.dart';
 export 'pastille_livraison.dart';
+export 'pastille_livraison_magasin.dart';
 export 'page_univers.dart';
 export 'progression.dart';
 export 'recherche.dart';

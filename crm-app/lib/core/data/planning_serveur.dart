@@ -195,6 +195,14 @@ EtapePlanning? etapeDepuisTournee(Map<String, dynamic> j, DateTime lundi) {
   );
 }
 
+/// État de livraison d'une ligne de planning, nul si absent ou inconnu.
+LivraisonMagasin? _livraisonDe(Object? l) {
+  if (l is! Map) return null;
+  final etat = _texte(l['etat']);
+  if (!const ['LIVRE', 'PAS_LIVRE', 'PROBLEME'].contains(etat)) return null;
+  return LivraisonMagasin(etat!, datePrevue: _texte(l['datePrevue']));
+}
+
 /// Classe du client d'une réponse de l'API (`client.niveauClass`), vide si absente ou invalide.
 String _classeDe(Object? client) =>
     client is Map ? classeValide(_texte(client['niveauClass'])) : '';
@@ -217,6 +225,7 @@ EtapePlanning? etapeDepuisPlanning(Map<String, dynamic> j, DateTime lundi) {
     fait: _vrai(j['fait']),
     sem: q.sem,
     classe: _classeDe(client),
+    livraison: _livraisonDe(j['livraison']),
   );
 }
 
