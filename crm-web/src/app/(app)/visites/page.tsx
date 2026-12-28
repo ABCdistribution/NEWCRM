@@ -49,7 +49,7 @@ export default async function VisitesPage({
       <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {avecMes ? <MesToggle libelle="Mes visites" /> : null}
-          <SearchBar placeholder="Client, ville, code…" />
+          <SearchBar placeholder="Client, ville, code, promoteur…" />
         </div>
       </div>
 

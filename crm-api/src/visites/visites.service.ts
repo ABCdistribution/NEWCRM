@@ -79,13 +79,13 @@ export class VisitesService {
       ...(opts.dateDepuis ? { createdAt: { gte: opts.dateDepuis } } : {}),
       ...(opts.search
         ? {
-            client: {
-              OR: [
-                { enseigne: { contains: opts.search, mode: 'insensitive' as const } },
-                { ville: { contains: opts.search, mode: 'insensitive' as const } },
-                { codeAs400: { contains: opts.search, mode: 'insensitive' as const } },
-              ],
-            },
+            // Magasin (enseigne, ville, code) ou nom du promoteur ; le périmètre ci-dessus reste appliqué (ET).
+            OR: [
+              { client: { enseigne: { contains: opts.search, mode: 'insensitive' as const } } },
+              { client: { ville: { contains: opts.search, mode: 'insensitive' as const } } },
+              { client: { codeAs400: { contains: opts.search, mode: 'insensitive' as const } } },
+              { promoteur: { displayName: { contains: opts.search, mode: 'insensitive' as const } } },
+            ],
           }
         : {}),
     };
