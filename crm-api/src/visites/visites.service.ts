@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { Prisma } from '@crm/database';
 import { normaliserReponseChoixMultiple } from '../questionnaire/questionnaire.utils';
 import { PrismaService } from '../prisma/prisma.service';
+import { lienVisiteAncienCrm } from './ancien-crm.util';
 import { perimetreEquipe } from '../common/perimetre-users.util';
 import { filtreModifieDepuis, filtreSupprimes, selectHorodatage, TRI_MODIFIE_DEPUIS } from '../common/modifie-depuis';
 
@@ -229,6 +230,7 @@ export class VisitesService {
     const { colis, kits, promos, pemArticles, reponses, indispensables, ...reste } = v;
     return {
       ...reste,
+      lienAncienCrm: lienVisiteAncienCrm(v.id),
       colis: colis.map((c) => c.code),
       kits: kits.map((k) => ({ code: k.code, libelle: libelleKit.get(k.code) ?? null, references: k.nbReferences })),
       promosOp: promos.map((p) => ({ presente: p.presente, libelle: p.promo?.libelle ?? p.promo?.article?.libelle ?? null })),

@@ -214,7 +214,16 @@ export default async function VisiteDetail({ params }: { params: Promise<{ id: s
         </Section>
       ) : null}
 
-      {groupesPhotos.length > 0 ? (
+      {v.lienAncienCrm && v.photos.length > 0 ? (
+        <Section titre={`Photos · ${v.photos.length}`}>
+          <p className="py-1 text-sm text-neutral-500">
+            Cette visite vient de l&apos;ancien CRM, où ses photos sont restées.{' '}
+            <a href={v.lienAncienCrm} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand underline">
+              Voir les photos sur l&apos;ancien CRM
+            </a>
+          </p>
+        </Section>
+      ) : groupesPhotos.length > 0 ? (
         <Section titre={`Photos · ${v.photos.length}`}>
           <div className="flex flex-col gap-4 py-1">
             {groupesPhotos.map((g) => (

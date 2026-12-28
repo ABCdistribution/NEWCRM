@@ -1822,6 +1822,8 @@ export async function listVisites(params: {
 /** Détail d'une visite (compte rendu complet) : `GET /visites/:id`. */
 export type VisiteDetail = {
   id: string;
+  /** Visite reprise de l'ancien CRM : sa fiche d'origine, où sont les photos. */
+  lienAncienCrm: string | null;
   createdAt: string;
   motif: string | null;
   typeVisite: 'COMMERCIALE' | 'PEM';
