@@ -16,7 +16,7 @@ import 'widgets/bloc_livraisons.dart';
 import 'widgets/bloc_releves_km.dart';
 import 'widgets/bloc_visites_pem.dart';
 
-/// Accueil du promoteur : assistant du jour. Tuile « CA » (objectif du mois) sur toute la largeur,
+/// Accueil du promoteur : assistant du jour. Tuile « Objectif » (CA du mois) sur toute la largeur,
 /// actions « Nouvelle visite » et « Nouvelle commande », recherche d'un client, puis brouillons de visite, tournée du
 /// jour (le planning d'aujourd'hui), visites PEM et suivi des livraisons.
 class AccueilPromoteur extends ConsumerWidget {
@@ -44,7 +44,7 @@ class AccueilPromoteur extends ConsumerWidget {
             const BandeauBonjour(),
             TuilesRangee([
               Tuile(
-                libelle: 'CA',
+                libelle: 'Objectif',
                 valeur: eur(ca),
                 complement: '/ ${eur(cible)}',
                 tailleValeur: 19,

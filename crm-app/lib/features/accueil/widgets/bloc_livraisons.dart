@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/models/models.dart';
-import '../../../core/nav/nav.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/ui/ui.dart';
 import '../accueil_state.dart';
@@ -50,17 +49,6 @@ class BlocLivraisons extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final c in livraisons.take(3)) CarteLivraison(c),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 2.4, 2, 6),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: LienTexte(
-                      "Voir l'historique des commandes ›",
-                      onTap: () =>
-                          AppRoutes.allerOnglet(context, OngletApp.commandes),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

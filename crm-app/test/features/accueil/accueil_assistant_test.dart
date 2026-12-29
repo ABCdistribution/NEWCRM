@@ -255,7 +255,7 @@ void main() {
       );
       expect(tester.takeException(), isNull);
       expect(find.text('Visites'), findsNothing);
-      expect(find.text('CA'), findsOneWidget);
+      expect(find.text('Objectif'), findsOneWidget);
       expect(find.text('25 %'), findsOneWidget);
       final barre = tester.widget<BarreObjectif>(find.byType(BarreObjectif));
       expect([barre.real, barre.cible], [1200, 4800]);

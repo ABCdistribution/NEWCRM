@@ -34,7 +34,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('pas de tuile Visites : la tuile CA prend la largeur', (
+    testWidgets('pas de tuile Visites : la tuile Objectif prend la largeur', (
       tester,
     ) async {
       await monter(tester);
@@ -43,11 +43,11 @@ void main() {
       expect(find.byType(Tuile), findsOneWidget);
     });
 
-    testWidgets('tuile CA : 4 200 € sur 4 900 €, 86 % et barre', (
+    testWidgets('tuile Objectif : 4 200 € sur 4 900 €, 86 % et barre', (
       tester,
     ) async {
       await monter(tester);
-      expect(find.text('CA'), findsOneWidget);
+      expect(find.text('Objectif'), findsOneWidget);
       expect(find.text('86 %'), findsOneWidget);
       expect(find.text('4 200 € / 4 900 €'), findsOneWidget);
       final barre = tester.widget<BarreObjectif>(find.byType(BarreObjectif));
@@ -276,7 +276,7 @@ void main() {
       expect(find.textContaining('CDE-2039'), findsOneWidget);
       expect(find.textContaining('CDE-2027'), findsOneWidget);
       expect(find.text('En préparation'), findsNWidgets(2));
-      expect(find.text("Voir l'historique des commandes ›"), findsOneWidget);
+      expect(find.text("Voir l'historique des commandes ›"), findsNothing);
       expect(conteneurMonte(tester).read(livraisonsOuvertesProvider), isTrue);
 
       await toucher(tester, find.text('▲'));
@@ -341,22 +341,6 @@ void main() {
       expect(find.textContaining('CDE-2039'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
-
-    testWidgets(
-      '« Voir l’historique des commandes » ouvre l’onglet Commandes',
-      (tester) async {
-        await lancerApp(tester, Role.promoteur);
-        await toucher(
-          tester,
-          find.text('🚚 Suivi des livraisons · 2 en cours'),
-        );
-        await toucher(tester, find.text("Voir l'historique des commandes ›"));
-        expect(
-          conteneurMonte(tester).read(ongletProvider),
-          OngletApp.commandes,
-        );
-      },
-    );
 
     testWidgets('le bloc se replie au changement de profil', (tester) async {
       final c = conteneurPour(Role.promoteur);
