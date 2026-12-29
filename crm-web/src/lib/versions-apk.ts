@@ -8,6 +8,14 @@ export type VersionApk = { tag: string; date: string; nouveautes: string[] };
 
 export const VERSIONS_APK: VersionApk[] = [
   {
+    tag: 'apk-20261229-2',
+    date: '2026-12-29',
+    nouveautes: [
+      'Version 1.0.7',
+      'Accueil du promoteur simplifié : le CA sur toute la largeur et les visites du jour (avec la pastille de livraison)',
+    ],
+  },
+  {
     tag: 'apk-20261229-1',
     date: '2026-12-29',
     nouveautes: ['Version 1.0.6', 'Planning et accueil : pastille camion « Livré / Pas livré » sur chaque magasin'],
