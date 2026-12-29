@@ -15,12 +15,10 @@ import 'widgets/bloc_envoi.dart';
 import 'widgets/bloc_livraisons.dart';
 import 'widgets/bloc_releves_km.dart';
 import 'widgets/bloc_visites_pem.dart';
-import 'widgets/carte_clients_a_visiter.dart';
-import 'widgets/carte_planning_accueil.dart';
 
-/// Accueil du promoteur : assistant du jour. Tuiles « Visites » (faites / prévues) et « CA » (objectif du mois),
-/// actions « Nouvelle visite » et « Nouvelle commande », recherche d'un client, carte « Mon planning » de la semaine,
-/// « Mes clients à visiter », puis brouillons de visite, tournée du jour, visites PEM et suivi des livraisons.
+/// Accueil du promoteur : assistant du jour. Tuile « CA » (objectif du mois) sur toute la largeur,
+/// actions « Nouvelle visite » et « Nouvelle commande », recherche d'un client, puis brouillons de visite, tournée du
+/// jour (le planning d'aujourd'hui), visites PEM et suivi des livraisons.
 class AccueilPromoteur extends ConsumerWidget {
   const AccueilPromoteur({super.key});
 
@@ -35,15 +33,6 @@ class AccueilPromoteur extends ConsumerWidget {
     final cible = connecte ? (perf?.cible ?? 0) : moi!.cible;
     final pct = cible > 0 ? (ca / cible * 100).round() : 0;
     final lignes = lignesTournee(etat);
-    final realisees = lignes
-        .where((l) => l.etat == EtatTournee.realisee)
-        .length;
-    // Connecté : planning du CRM sur plusieurs semaines. Démonstration : planning composé pour ce promoteur.
-    final planning = connecte
-        ? etat.planningFenetre
-        : etat.planDe(etat.nomProfil);
-    final faites = connecte ? (perf?.visites ?? 0) : realisees;
-    final prevues = connecte ? visitesPrevuesDuMois(planning) : lignes.length;
     final brouillons = etat.visites
         .where((v) => v.etat == EtatVisite.brouillon)
         .toList();
@@ -54,14 +43,6 @@ class AccueilPromoteur extends ConsumerWidget {
           children: [
             const BandeauBonjour(),
             TuilesRangee([
-              Tuile(
-                libelle: 'Visites',
-                valeur: '$faites',
-                complement: prevues > 0 ? '/ $prevues prévues' : null,
-                tailleComplement: 13,
-                poidsComplement: FontWeight.w600,
-                opaciteComplement: 0.7,
-              ),
               Tuile(
                 libelle: 'CA',
                 valeur: eur(ca),
@@ -142,10 +123,14 @@ class AccueilPromoteur extends ConsumerWidget {
         _BarreRechercheClient(
           onTap: () => AppRoutes.allerOnglet(context, OngletApp.clients),
         ),
-        CartePlanningAccueil(rdv: rdvParJour(planning)),
-        CarteClientsAVisiter(clients: clientsAVisiter(etat)),
-        if (!connecte || lignes.isNotEmpty)
-          const TitreLigne('Ma tournée du jour', taille: 18),
+        const TitreLigne('Ma tournée du jour', taille: 18),
+        if (lignes.isEmpty)
+          AppCarte(
+            child: Text(
+              'Aucune visite prévue aujourd’hui.',
+              style: AppText.sousCarte,
+            ),
+          ),
         for (final l in lignes) _CarteTournee(ligne: l),
         const BlocVisitesPem(),
         BlocLivraisons(livraisons: livraisonsEnCours(etat)),
@@ -232,7 +217,7 @@ class _CarteTournee extends StatelessWidget {
     final enCours = ligne.etat == EtatTournee.enCours;
     void ouvrir() => AppRoutes.demarrerVisite(
       context,
-      ligne.magasin.id,
+      ligne.visite.magasinId,
       planningId: ligne.visite.id,
     );
     return AppCarte(
@@ -262,8 +247,8 @@ class _CarteTournee extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         NomMagasin(
-                          ligne.magasin.nom,
-                          classe: ligne.magasin.classe,
+                          ligne.nom,
+                          classe: ligne.classe,
                           style: AppText.t(15, w: FontWeight.w800),
                         ),
                         const SizedBox(height: 3),
@@ -275,6 +260,7 @@ class _CarteTournee extends StatelessWidget {
                           ].join(' · '),
                           style: AppText.sousCarte,
                         ),
+                        PastilleLivraisonMagasin(ligne.visite.livraison),
                       ],
                     ),
                   ),

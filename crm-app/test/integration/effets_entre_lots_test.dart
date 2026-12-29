@@ -238,7 +238,7 @@ void main() {
       expect(
         lignesTournee(
           store(tester),
-        ).firstWhere((l) => l.magasin.id == 'm1').etat,
+        ).firstWhere((l) => l.visite.magasinId == 'm1').etat,
         EtatTournee.enCours,
       );
       visites.completerVisite(tester, id);
@@ -250,7 +250,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 
-      // Lot accueil : la visite chez m1 est « Réalisée », la tuile « Visites » compte une visite de plus.
+      // Lot accueil : la visite chez m1 est « Réalisée », la tournée compte une visite de plus.
       expect(
         store(tester).visites.firstWhere((v) => v.id == id).etat,
         isNot(EtatVisite.brouillon),
@@ -258,14 +258,16 @@ void main() {
       expect(
         lignesTournee(
           store(tester),
-        ).firstWhere((l) => l.magasin.id == 'm1').etat,
+        ).firstWhere((l) => l.visite.magasinId == 'm1').etat,
         EtatTournee.realisee,
       );
-      expect(ongletCourant(tester), OngletApp.accueil);
-      final tuile = tester.widget<Tuile>(
-        find.byWidgetPredicate((w) => w is Tuile && w.libelle == 'Visites'),
+      expect(
+        lignesTournee(
+          store(tester),
+        ).where((l) => l.etat == EtatTournee.realisee).length,
+        avant + 1,
       );
-      expect(tuile.valeur, '${avant + 1}');
+      expect(ongletCourant(tester), OngletApp.accueil);
 
       // Lot visites : la liste la montre « À envoyer » (puis « Envoyée » après l'envoi simulé).
       AppRoutes.allerOnglet(ctx(tester), OngletApp.visites);

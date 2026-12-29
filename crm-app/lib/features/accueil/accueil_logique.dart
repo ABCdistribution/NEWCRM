@@ -34,7 +34,12 @@ class LigneTournee {
   });
 
   final TourneeVisite visite;
-  final Magasin magasin;
+
+  /// Nul quand le magasin n'est pas dans le portefeuille synchronisé : le nom vient alors du planning.
+  final Magasin? magasin;
+
+  String get nom => magasin?.nom ?? visite.nom;
+  String get classe => magasin?.classe ?? visite.classe;
   final EtatTournee etat;
 
   /// Vrai pour la première visite « À faire » quand aucune n'est « En cours » : le bouton « Démarrer la visite ».
@@ -51,7 +56,7 @@ List<LigneTournee> lignesTournee(CrmEtat e) {
   for (var i = 0; i < e.tournee.length; i++) {
     final t = e.tournee[i];
     final magasin = e.magasinParId(t.magasinId);
-    if (magasin == null) continue;
+    if (magasin == null && t.nom.isEmpty) continue;
     final demarrer = etats[i] == EtatTournee.aFaire && peutDemarrer;
     if (demarrer) peutDemarrer = false;
     lignes.add(
@@ -159,34 +164,6 @@ String? prochaineAction(Prospect p, List<EtapePlanning> etapes) {
   return null;
 }
 
-/// Visites prévues ce mois-ci d'après le planning : les lignes « client » ou « prospect » à visiter dont la date
-/// (lundi de la semaine courante + décalage de semaine `sem` + jour) tombe dans le mois en cours. Les lignes déjà
-/// faites comptent : c'est le total prévu, pas le reste à faire. Limité aux semaines que le planning a téléchargées.
-int visitesPrevuesDuMois(Iterable<EtapePlanning> lignes) {
-  final auj = DemoTemps.aujourdhui;
-  final lundi = DemoTemps.lundi;
-  var n = 0;
-  for (final l in lignes) {
-    if (!l.visite) continue;
-    if (l.cible != CiblePlanning.client && l.cible != CiblePlanning.prospect) {
-      continue;
-    }
-    final date = DateTime(
-      lundi.year,
-      lundi.month,
-      lundi.day + (l.sem ?? 0) * 7 + l.jour,
-    );
-    if (date.year == auj.year && date.month == auj.month) n++;
-  }
-  return n;
-}
-
-/// Nombre de lignes du planning de chacun des cinq jours de la semaine courante (lundi à vendredi).
-List<int> rdvParJour(Iterable<EtapePlanning> lignes) {
-  final liste = lignes.toList();
-  return [for (var i = 0; i < 5; i++) lignesDuJour(liste, i, sem: 0).length];
-}
-
 /// Date d'une visite : le début horodaté (« 04/11/2026 08h30 »), nulle s'il manque.
 DateTime? _dateDeVisite(Visite v) {
   final m = RegExp(
@@ -217,45 +194,4 @@ Map<String, int> joursDepuisDerniereVisite(Iterable<Visite> visites) {
     if (deja == null || j < deja) res[v.magasinId] = j;
   }
   return res;
-}
-
-/// Un client à revoir : le magasin et, s'il est connu, le nombre de jours depuis sa dernière visite.
-class ClientAVisiter {
-  const ClientAVisiter({required this.magasin, this.jours});
-
-  final Magasin magasin;
-
-  /// Jours depuis la dernière visite ; nul quand aucune visite n'est connue.
-  final int? jours;
-}
-
-/// Les `max` clients du portefeuille à revoir en priorité : clients actifs du CRM sans étape de planning à venir
-/// cette semaine, ceux dont la dernière visite est la plus ancienne d'abord. Un client sans visite connue passe après
-/// ceux qui ont une date (le téléphone ne garde que les visites des 60 derniers jours).
-List<ClientAVisiter> clientsAVisiter(CrmEtat e, {int max = 3}) {
-  final lignes = e.planningFenetre.isNotEmpty ? e.planningFenetre : e.etapes;
-  final aujourdhui = DemoTemps.aujourdhui.weekday - 1;
-  final planifies = {
-    for (final l in lignes)
-      if (l.cible == CiblePlanning.client &&
-          l.ref != null &&
-          !l.fait &&
-          (l.sem ?? 0) == 0 &&
-          l.jour >= aujourdhui)
-        l.ref,
-  };
-  final derniere = joursDepuisDerniereVisite(e.visites);
-  final candidats = [
-    for (final m in e.magasins)
-      if (m.reel && m.actif && !planifies.contains(m.id))
-        ClientAVisiter(magasin: m, jours: derniere[m.id]),
-  ];
-  candidats.sort((a, b) {
-    final ja = a.jours;
-    final jb = b.jours;
-    if (ja != null && jb != null && ja != jb) return jb.compareTo(ja);
-    if ((ja == null) != (jb == null)) return ja == null ? 1 : -1;
-    return a.magasin.nom.compareTo(b.magasin.nom);
-  });
-  return candidats.take(max).toList();
 }

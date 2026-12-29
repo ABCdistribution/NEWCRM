@@ -7,12 +7,10 @@ import 'package:crm_app/core/logic/logic.dart';
 import 'package:crm_app/core/models/models.dart';
 import 'package:crm_app/core/nav/nav.dart';
 import 'package:crm_app/core/state/state.dart';
-import 'package:crm_app/core/theme/theme.dart';
 import 'package:crm_app/core/ui/ui.dart';
 import 'package:crm_app/features/accueil/accueil_logique.dart';
 import 'package:crm_app/features/accueil/accueil_screen.dart';
 import 'package:crm_app/features/accueil/widgets/choix_client_visite_sheet.dart';
-import 'package:crm_app/features/planning/state/planning_state.dart';
 import 'package:crm_app/features/visites/visite_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +18,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../support/app_test_support.dart';
 import 'aide_accueil.dart';
 
-/// Accueil « assistant du jour » du promoteur : visites prévues du mois, planning de la semaine, clients à visiter,
+/// Accueil « assistant du jour » du promoteur : visites du jour,
 /// nouvelle visite. Les dates de la démonstration sont figées au mercredi 4 novembre 2026.
 void main() {
   Magasin client(
@@ -86,75 +84,6 @@ void main() {
     visite: visite,
   );
 
-  CrmEtat etatAvec({
-    List<Magasin> magasins = const [],
-    List<EtapePlanning> planning = const [],
-    List<Visite> visites = const [],
-  }) => CrmEtat.initial(
-    Role.promoteur,
-  ).copyWith(magasins: magasins, etapes: planning, visites: visites);
-
-  Finder tuileJour(String libelle) => find
-      .ancestor(of: find.text(libelle), matching: find.byType(Container))
-      .first;
-
-  Color? fondTuile(WidgetTester tester, String libelle) =>
-      (tester.widget<Container>(tuileJour(libelle)).decoration as BoxDecoration)
-          .color;
-
-  group('visitesPrevuesDuMois', () {
-    // Démo : mercredi 4 nov. 2026, le lundi de la semaine est le 2 nov.
-    test(
-      'compte les clients et prospects du mois, semaines voisines comprises',
-      () {
-        final n = visitesPrevuesDuMois([
-          ligne('a', 0), // lun. 2 nov.
-          ligne('b', 4, fait: true), // ven. 6 nov. : une visite faite compte
-          ligne('c', 0, sem: 1), // lun. 9 nov.
-          ligne('d', 2, sem: 3, cible: CiblePlanning.prospect), // mer. 25 nov.
-        ]);
-        expect(n, 4);
-      },
-    );
-
-    test('les semaines d’un autre mois ne comptent pas', () {
-      final n = visitesPrevuesDuMois([
-        ligne('a', 4, sem: -1), // ven. 30 oct.
-        ligne('b', 0, sem: 4), // lun. 30 nov. : encore novembre
-        ligne('c', 1, sem: 4), // mar. 1er déc.
-        ligne('d', 0, sem: -2), // lun. 19 oct.
-      ]);
-      expect(n, 1);
-    });
-
-    test(
-      'ni les tâches administratives, ni les lignes libres, ni les non-visites',
-      () {
-        final n = visitesPrevuesDuMois([
-          ligne('a', 0, cible: CiblePlanning.adm),
-          ligne('b', 1, cible: CiblePlanning.libre),
-          ligne('c', 2, visite: false),
-        ]);
-        expect(n, 0);
-        expect(visitesPrevuesDuMois(const []), 0);
-      },
-    );
-  });
-
-  group('rdvParJour', () {
-    test('cinq jours, semaine courante seulement', () {
-      final rdv = rdvParJour([
-        ligne('a', 0),
-        ligne('b', 2),
-        ligne('c', 2),
-        ligne('d', 4),
-        ligne('e', 2, sem: 1),
-      ]);
-      expect(rdv, [1, 0, 2, 0, 1]);
-      expect(rdvParJour(const []), [0, 0, 0, 0, 0]);
-    });
-  });
-
   group('joursDepuisDerniereVisite', () {
     test(
       'la visite la plus récente de chaque client, jours depuis le 4 nov.',
@@ -193,68 +122,6 @@ void main() {
     });
   });
 
-  group('clientsAVisiter', () {
-    final a = client('a', 'Auchan – Rouen');
-    final b = client('b', 'Biocoop – Caen');
-    final c = client('c', 'Carrefour – Lille');
-    final d = client('d', 'Leclerc – Nantes');
-
-    test(
-      'les plus anciennes visites d’abord, puis ceux sans visite connue',
-      () {
-        final e = etatAvec(
-          magasins: [a, b, c, d],
-          visites: [
-            visite('v1', 'a', '20/10'), // 15 jours
-            visite('v2', 'b', '07/10'), // 28 jours
-            visite('v3', 'd', '01/11'), // 3 jours
-          ],
-        );
-        final l = clientsAVisiter(e, max: 10);
-        expect(l.map((x) => x.magasin.id), ['b', 'a', 'd', 'c']);
-        expect(l.map((x) => x.jours), [28, 15, 3, null]);
-        expect(clientsAVisiter(e).length, 3);
-      },
-    );
-
-    test('un client déjà planifié cette semaine, à venir, est écarté', () {
-      final e = etatAvec(
-        magasins: [a, b, c],
-        planning: [
-          ligne('p1', 3, ref: 'a'), // jeudi à venir
-          ligne('p2', 2, ref: 'b'), // aujourd'hui, pas fait
-          ligne('p3', 0, ref: 'c'), // lundi passé : ne compte pas
-        ],
-      );
-      expect(clientsAVisiter(e).map((x) => x.magasin.id), ['c']);
-    });
-
-    test(
-      'une étape faite, ou d’une autre semaine, ne retire pas le client',
-      () {
-        final e = etatAvec(
-          magasins: [a, b],
-          planning: [
-            ligne('p1', 3, ref: 'a', fait: true),
-            ligne('p2', 3, ref: 'b', sem: 1),
-          ],
-        );
-        expect(clientsAVisiter(e).map((x) => x.magasin.id), ['a', 'b']);
-      },
-    );
-
-    test('ni client de démonstration, ni client inactif', () {
-      final e = etatAvec(
-        magasins: [
-          client('x', 'Démo', reel: false),
-          client('y', 'Inactif', actif: false),
-          a,
-        ],
-      );
-      expect(clientsAVisiter(e).map((x) => x.magasin.id), ['a']);
-      expect(clientsAVisiter(CrmEtat.initial(Role.promoteur)), isEmpty);
-    });
-  });
 
   group('clientsPourVisite', () {
     test(
@@ -280,51 +147,8 @@ void main() {
   });
 
   group('accueil en démonstration', () {
-    testWidgets(
-      'carte « Mon planning » : mercredi mis en avant, compteurs par jour',
-      (tester) async {
-        await pumpEcran(tester, const AccueilScreen(), role: Role.promoteur);
-        expect(find.text('Mon planning'), findsOneWidget);
-        expect(find.text('Voir tout →'), findsOneWidget);
-        final u = tester.element(find.text('Mon planning')).univers;
-        final etat = conteneurMonte(tester).read(crmProvider);
-        final rdv = rdvParJour(etat.planDe(etat.nomProfil));
-        // Lundi 2 … vendredi 6 novembre, avec le nombre de lignes de chaque jour.
-        for (var i = 0; i < 5; i++) {
-          final tuile = tuileJour(joursCourts[i]);
-          expect(tuile, findsOneWidget);
-          expect(
-            find.descendant(of: tuile, matching: find.text('${2 + i}')),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(of: tuile, matching: find.text('${rdv[i]} RDV')),
-            findsOneWidget,
-          );
-          // Seul le jour d'aujourd'hui (mercredi) est rempli à la couleur de l'univers.
-          expect(
-            fondTuile(tester, joursCourts[i]),
-            i == 2 ? u.acc : isNot(u.acc),
-          );
-        }
-      },
-    );
 
-    testWidgets('un appui sur un jour ouvre l’onglet Planning sur ce jour', (
-      tester,
-    ) async {
-      await lancerApp(tester, Role.promoteur);
-      await toucher(tester, find.text('Ven'));
-      expect(conteneurMonte(tester).read(ongletProvider), OngletApp.planning);
-      expect(conteneurMonte(tester).read(jourPlanningProvider), 4);
-      expect(conteneurMonte(tester).read(semainePlanningProvider), 0);
-    });
 
-    testWidgets('« Voir tout » ouvre l’onglet Planning', (tester) async {
-      await lancerApp(tester, Role.promoteur);
-      await toucher(tester, find.text('Voir tout →'));
-      expect(conteneurMonte(tester).read(ongletProvider), OngletApp.planning);
-    });
 
     testWidgets('« Rechercher un client » ouvre l’onglet Clients', (
       tester,
@@ -334,12 +158,6 @@ void main() {
       expect(conteneurMonte(tester).read(ongletProvider), OngletApp.clients);
     });
 
-    testWidgets('démonstration : pas de carte « Mes clients à visiter »', (
-      tester,
-    ) async {
-      await pumpEcran(tester, const AccueilScreen(), role: Role.promoteur);
-      expect(find.text('Mes clients à visiter'), findsNothing);
-    });
 
     testWidgets('« Nouvelle visite » : choix du client puis visite démarrée', (
       tester,
@@ -424,7 +242,7 @@ void main() {
       });
     });
 
-    testWidgets('tuiles, planning de la semaine et clients à visiter', (
+    testWidgets('tuiles, et seules les visites du jour', (
       tester,
     ) async {
       await pumpEcran(
@@ -436,68 +254,18 @@ void main() {
         ],
       );
       expect(tester.takeException(), isNull);
-      // Visites du CRM sur les visites prévues du mois (4 lignes en novembre : 2 nov. à 16 nov.).
-      expect(find.text('2 / 4 prévues'), findsOneWidget);
+      expect(find.text('Visites'), findsNothing);
       expect(find.text('CA'), findsOneWidget);
       expect(find.text('25 %'), findsOneWidget);
       final barre = tester.widget<BarreObjectif>(find.byType(BarreObjectif));
       expect([barre.real, barre.cible], [1200, 4800]);
-      // Planning : un RDV mardi, un jeudi.
-      expect(find.text('1 RDV'), findsNWidgets(2));
-      expect(find.text('0 RDV'), findsNWidgets(3));
-      // r1 (fait mardi) et r2 n'ont aucune étape à venir cette semaine ; r4 est prévu jeudi.
-      expect(find.text('Mes clients à visiter'), findsOneWidget);
-      expect(find.text('Auchan – Rouen'), findsOneWidget);
-      expect(find.text('Biocoop – Caen'), findsOneWidget);
-      expect(find.text('Carrefour – Lille'), findsOneWidget);
-      expect(find.text('Leclerc – Nantes'), findsNothing);
-      expect(find.text('À planifier'), findsNWidgets(3));
-      // Aucune visite synchronisée : pas de date de dernière visite inventée.
-      expect(find.textContaining('Dernière visite'), findsNothing);
+      // Plus de carte de la semaine ni de clients à visiter : seulement les visites du jour (aucune ce mercredi).
+      expect(find.text('Mon planning'), findsNothing);
+      expect(find.text('Mes clients à visiter'), findsNothing);
+      expect(find.text('Ma tournée du jour'), findsOneWidget);
+      expect(find.text('Aucune visite prévue aujourd’hui.'), findsOneWidget);
     });
 
-    testWidgets('la dernière visite se lit sur les visites synchronisées', (
-      tester,
-    ) async {
-      await pumpEcran(
-        tester,
-        const AccueilScreen(),
-        role: Role.promoteur,
-        overrides: [
-          sessionProvider.overrideWith(() => SessionNotifier(utilisateur)),
-        ],
-      );
-      storeMonte(tester).mutate(
-        (e) => e.copyWith(
-          visites: [visite('v1', 'r2', '14/10'), visite('v2', 'r1', '28/10')],
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Dernière visite : il y a 3 semaines'), findsOneWidget);
-      expect(find.text('Dernière visite : il y a 1 semaine'), findsOneWidget);
-      // Le plus ancien d'abord : Biocoop (3 semaines), puis Auchan, puis Carrefour sans date.
-      final y = [
-        for (final nom in [
-          'Biocoop – Caen',
-          'Auchan – Rouen',
-          'Carrefour – Lille',
-        ])
-          tester.getTopLeft(find.text(nom)).dy,
-      ];
-      expect(y, orderedEquals([...y]..sort()));
-    });
 
-    testWidgets('un appui sur un client ouvre sa fiche', (tester) async {
-      await pumpEcran(
-        tester,
-        const AccueilScreen(),
-        role: Role.promoteur,
-        overrides: [
-          sessionProvider.overrideWith(() => SessionNotifier(utilisateur)),
-        ],
-      );
-      await toucher(tester, find.text('Biocoop – Caen'));
-      expect(routeCourante(tester), 'magasin');
-    });
   });
 }

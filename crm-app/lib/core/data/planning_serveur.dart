@@ -398,6 +398,9 @@ PlanningServeur planningDepuisJson(
         magasinId: clientId,
         heure: q.heure,
         type: 'Planifiée',
+        nom: _titre(client as Map<String, dynamic>, repli: 'Client'),
+        classe: _classeDe(client),
+        livraison: _livraisonDe(j['livraison']),
       ),
     );
   }

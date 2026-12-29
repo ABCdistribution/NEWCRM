@@ -13,7 +13,6 @@ enum CiblePlanning {
   final String libelle;
 }
 
-/// Une ligne du planning (RDV, visite, tâche administrative…).
 /// Dernière commande du magasin : arrivée ou non (`livraison` de `GET /plannings`).
 class LivraisonMagasin {
   const LivraisonMagasin(this.etat, {this.datePrevue});
@@ -38,6 +37,7 @@ class LivraisonMagasin {
   }
 }
 
+/// Une ligne du planning (RDV, visite, tâche administrative…).
 class EtapePlanning {
   const EtapePlanning({
     required this.id,
@@ -151,6 +151,9 @@ class TourneeVisite {
     required this.magasinId,
     required this.heure,
     required this.type,
+    this.nom = '',
+    this.classe = '',
+    this.livraison,
   });
 
   final String id;
@@ -159,4 +162,10 @@ class TourneeVisite {
 
   /// « Planifiée », « Appel client », « Passage opportunité », « Urgence »…
   final String type;
+
+  /// Nom et classe donnés par le planning du CRM : servent quand le magasin n'est pas dans le portefeuille.
+  final String nom;
+  final String classe;
+
+  final LivraisonMagasin? livraison;
 }

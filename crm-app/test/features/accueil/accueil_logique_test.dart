@@ -76,7 +76,7 @@ void main() {
 
     test('m4 est faite, m1 est la prochaine à démarrer', () {
       final l = lignesTournee(etat);
-      expect(l.map((x) => x.magasin.id), ['m4', 'm1', 'm8']);
+      expect(l.map((x) => x.visite.magasinId), ['m4', 'm1', 'm8']);
       expect(l.map((x) => x.etat), [
         EtatTournee.realisee,
         EtatTournee.aFaire,

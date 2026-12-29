@@ -34,12 +34,13 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('tuile Visites : faites aujourd’hui sur la tournée', (
+    testWidgets('pas de tuile Visites : la tuile CA prend la largeur', (
       tester,
     ) async {
       await monter(tester);
-      expect(find.text('Visites'), findsOneWidget);
-      expect(find.text('1 / 3 prévues'), findsOneWidget);
+      expect(find.text('Visites'), findsNothing);
+      expect(find.textContaining('prévues'), findsNothing);
+      expect(find.byType(Tuile), findsOneWidget);
     });
 
     testWidgets('tuile CA : 4 200 € sur 4 900 €, 86 % et barre', (
@@ -104,25 +105,15 @@ void main() {
       );
     });
 
-    testWidgets(
-      'aucune étape : la tuile affiche 0 sans « prévues » ni tournée',
-      (tester) async {
-        await monter(tester);
-        storeMonte(tester).mutate((e) => e.copyWith(tournee: const []));
-        await tester.pumpAndSettle();
-        expect(
-          find.descendant(
-            of: find.widgetWithText(Tuile, 'Visites'),
-            matching: find.text('0'),
-          ),
-          findsOneWidget,
-        );
-        expect(find.textContaining('prévues'), findsNothing);
-        expect(find.text('Ma tournée du jour'), findsOneWidget);
-        expect(find.text('Démarrer la visite'), findsNothing);
-        expect(tester.takeException(), isNull);
-      },
-    );
+    testWidgets('aucune étape : message et pas de bouton', (tester) async {
+      await monter(tester);
+      storeMonte(tester).mutate((e) => e.copyWith(tournee: const []));
+      await tester.pumpAndSettle();
+      expect(find.text('Ma tournée du jour'), findsOneWidget);
+      expect(find.text('Aucune visite prévue aujourd’hui.'), findsOneWidget);
+      expect(find.text('Démarrer la visite'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('une visite terminée aujourd’hui compte et passe au suivant', (
       tester,
@@ -146,7 +137,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('2 / 3 prévues'), findsOneWidget);
       expect(find.text('Réalisée'), findsNWidgets(2));
       // Le bouton passe à la visite suivante (m8).
       expect(
@@ -196,8 +186,6 @@ void main() {
       expect(find.text('Démarrer la visite'), findsNothing);
       expect(find.text('En cours'), findsOneWidget);
       expect(find.text('▶'), findsOneWidget);
-      // Un brouillon n'est pas une visite faite : la tuile reste à 1 / 3.
-      expect(find.text('1 / 3 prévues'), findsOneWidget);
       // Section « Brouillons ».
       expect(find.text('Brouillons'), findsOneWidget);
       expect(
