@@ -156,7 +156,9 @@ function pied(doc: PDFKit.PDFDocument, page: number, total: number): void {
   doc.text(`Page ${page}/${total}`, MARGE.g, yb + 6 + 20, { width: A4.l - MARGE.g - MARGE.d - 5, align: 'right', lineBreak: false });
 }
 
-const COL = [80, 200, 40, 60, 100, 140].map((p) => p * PX);
+// Le tableau occupe toute la largeur utile (mêmes proportions que le bon de l'ancien CRM).
+const LARGEUR_TABLEAU = A4.l - MARGE.g - MARGE.d - 8;
+const COL = [0.137, 0.294, 0.083, 0.108, 0.161, 0.217].map((part) => part * LARGEUR_TABLEAU);
 
 export function genererBonCommandePdf(d: DonneesBonCommande): Promise<Buffer> {
   return new Promise((resolve, reject) => {
@@ -220,7 +222,7 @@ export function genererBonCommandePdf(d: DonneesBonCommande): Promise<Buffer> {
         }
         x += COL[i];
       });
-      if (l.ean) dessinerEan13(doc, l.ean, xTab + COL.slice(0, 5).reduce((s, v) => s + v, 0) + 12, y + 6, 30 * MM, 11 * MM);
+      if (l.ean) dessinerEan13(doc, l.ean, xTab + COL.slice(0, 5).reduce((s, v) => s + v, 0) + (COL[5] - 36 * MM) / 2, y + 6, 36 * MM, 11 * MM);
       y += hauteurLigne;
     }
 
