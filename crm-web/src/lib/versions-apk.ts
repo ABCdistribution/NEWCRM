@@ -8,6 +8,11 @@ export type VersionApk = { tag: string; date: string; nouveautes: string[] };
 
 export const VERSIONS_APK: VersionApk[] = [
   {
+    tag: 'apk-20261229-1',
+    date: '2026-12-29',
+    nouveautes: ['Version 1.0.6', 'Planning et accueil : pastille camion « Livré / Pas livré » sur chaque magasin'],
+  },
+  {
     tag: 'apk-20261223-6',
     date: '2026-12-23',
     nouveautes: [
