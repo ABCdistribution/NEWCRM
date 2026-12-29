@@ -8,6 +8,15 @@ export type VersionApk = { tag: string; date: string; nouveautes: string[] };
 
 export const VERSIONS_APK: VersionApk[] = [
   {
+    tag: 'apk-20261229-3',
+    date: '2026-12-29',
+    nouveautes: [
+      'Version 1.0.8',
+      'Accueil du promoteur : la tuile « CA » s’appelle « Objectif »',
+      'Accueil du promoteur : lien « Voir l’historique des commandes » retiré',
+    ],
+  },
+  {
     tag: 'apk-20261229-2',
     date: '2026-12-29',
     nouveautes: [
